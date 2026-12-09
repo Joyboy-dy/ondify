@@ -40,7 +40,7 @@ function Resume() {
         </span>
         <p
           id="resume-title"
-          className="m-0 text-[32px] leading-10 font-medium tracking-[-0.01em] md:text-[40px] md:leading-[48px]"
+          className="m-0 line-clamp-2 text-[32px] leading-10 font-medium tracking-[-0.01em] md:text-[40px] md:leading-[48px]"
         >
           {track.title}
         </p>
@@ -57,10 +57,17 @@ function Resume() {
             <Icon weight="fill" size={16} aria-hidden="true" />
             {playing ? "Pause" : "Reprendre"}
           </button>
-          <button type="button" onClick={() => setExpanded(true)} className={`${quietButton} h-11`}>
-            <QuotesIcon size={18} aria-hidden="true" />
-            Lire les paroles
-          </button>
+          {/* Découvrir's tracks come without lyrics. */}
+          {!track.origin && (
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className={`${quietButton} h-11`}
+            >
+              <QuotesIcon size={18} aria-hidden="true" />
+              Lire les paroles
+            </button>
+          )}
         </div>
       </div>
     </section>
@@ -74,14 +81,14 @@ function HomePage() {
 
   if (recent.length === 0) {
     return (
-      <>
+      <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[28px] leading-[34px] font-medium">Accueil</h1>
-        <p className="m-0 -mt-8 max-w-[480px] text-muted">
+        <p className="m-0 max-w-[480px] text-sm leading-5 text-muted">
           {isAdmin(viewer.role)
             ? "Rien à écouter pour l'instant. Les morceaux que tu importeras apparaîtront ici dès que leur fiche sera remplie."
             : "Rien à écouter pour l'instant. Les morceaux apparaîtront ici dès qu'ils seront ajoutés."}
         </p>
-      </>
+      </div>
     );
   }
 

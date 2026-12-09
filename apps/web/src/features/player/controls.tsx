@@ -41,16 +41,22 @@ import {
 const icon =
   "grid shrink-0 place-items-center rounded-[10px] text-text-2 hover:bg-hover hover:text-text";
 /** Shuffle and repeat light up in the accent while they are on. */
-const mode = `${icon} size-10 data-pressed:text-accent-text`;
+const mode = `${icon} data-pressed:text-accent-text`;
 /** Lyrics and "À suivre" show their panel: pressed means open. */
-const panel = `${icon} size-10 data-pressed:bg-selected data-pressed:text-text`;
+const panel = `${icon} data-pressed:bg-selected data-pressed:text-text`;
+
+/** Small: the bar under the pages. Medium and large: the full-screen player. */
+type Size = "small" | "medium" | "large";
+const SKIP = { small: "size-8", medium: "size-12", large: "size-14" };
+const GLYPH = { small: 18, medium: 24, large: 30 };
+const TOGGLE = { small: "size-8", medium: "size-10", large: "size-10" };
 
 const time = (seconds: number) => formatDuration(seconds * 1000);
 
-export function PlayButton({ size }: { size: "small" | "medium" | "large" }) {
+export function PlayButton({ size }: { size: Size }) {
   const playing = usePlayer((s) => s.playing);
   const Icon = playing ? PauseIcon : PlayIcon;
-  const box = { small: "size-10", medium: "size-14", large: "size-[68px]" }[size];
+  const box = { small: "size-9", medium: "size-14", large: "size-[68px]" }[size];
   return (
     <button
       type="button"
@@ -64,39 +70,38 @@ export function PlayButton({ size }: { size: "small" | "medium" | "large" }) {
   );
 }
 
-export function Transport({ size }: { size: "small" | "medium" | "large" }) {
+export function SkipButton({ to, size }: { to: "previous" | "next"; size: Size }) {
+  const Glyph = to === "next" ? SkipForwardIcon : SkipBackIcon;
+  return (
+    <button
+      type="button"
+      onClick={to === "next" ? next : previous}
+      aria-label={to === "next" ? "Suivant" : "Précédent"}
+      className={`${icon} ${SKIP[size]} text-text`}
+    >
+      <Glyph weight="fill" size={GLYPH[size]} aria-hidden="true" />
+    </button>
+  );
+}
+
+export function Transport({ size }: { size: Size }) {
   const shuffle = usePlayer((s) => s.queue?.shuffle ?? false);
   const repeat = usePlayer((s) => s.queue?.repeat ?? "off");
-  const skip = { small: "size-9", medium: "size-12", large: "size-14" }[size];
-  const glyph = size === "small" ? 18 : size === "medium" ? 24 : 30;
   const RepeatGlyph = repeat === "one" ? RepeatOnceIcon : RepeatIcon;
+  const modeGlyph = { small: 18, medium: 20, large: 22 }[size];
   return (
     <>
       <Toggle
         pressed={shuffle}
         onPressedChange={toggleShuffle}
         aria-label="Lecture aléatoire"
-        className={mode}
+        className={`${mode} ${TOGGLE[size]}`}
       >
-        <ShuffleIcon size={size === "large" ? 22 : 20} aria-hidden="true" />
+        <ShuffleIcon size={modeGlyph} aria-hidden="true" />
       </Toggle>
-      <button
-        type="button"
-        onClick={previous}
-        aria-label="Précédent"
-        className={`${icon} ${skip} text-text`}
-      >
-        <SkipBackIcon weight="fill" size={glyph} aria-hidden="true" />
-      </button>
+      <SkipButton to="previous" size={size} />
       <PlayButton size={size} />
-      <button
-        type="button"
-        onClick={next}
-        aria-label="Suivant"
-        className={`${icon} ${skip} text-text`}
-      >
-        <SkipForwardIcon weight="fill" size={glyph} aria-hidden="true" />
-      </button>
+      <SkipButton to="next" size={size} />
       <Toggle
         pressed={repeat !== "off"}
         onPressedChange={cycleRepeat}
@@ -107,9 +112,9 @@ export function Transport({ size }: { size: "small" | "medium" | "large" }) {
               ? "Répéter la liste"
               : "Répéter"
         }
-        className={mode}
+        className={`${mode} ${TOGGLE[size]}`}
       >
-        <RepeatGlyph size={size === "large" ? 22 : 20} aria-hidden="true" />
+        <RepeatGlyph size={modeGlyph} aria-hidden="true" />
       </Toggle>
     </>
   );
@@ -187,9 +192,11 @@ export function SeekBar({ stacked = false }: { stacked?: boolean }) {
   );
 }
 
-export function Volume() {
+/** In the bar the level slider needs a wide screen; the speaker always mutes. */
+export function Volume({ size = "medium" }: { size?: Size }) {
   const volume = usePlayer((s) => s.volume);
   const Icon = volume === 0 ? SpeakerSlashIcon : volume < 0.5 ? SpeakerLowIcon : SpeakerHighIcon;
+  const small = size === "small";
   return (
     <div className="flex items-center gap-1">
       <button
@@ -197,9 +204,9 @@ export function Volume() {
         onClick={toggleMute}
         aria-label={volume === 0 ? "Remettre le son" : "Couper le son"}
         aria-keyshortcuts="M"
-        className="grid size-10 place-items-center rounded-full border-0 bg-transparent text-text-2 hover:bg-hover hover:text-text"
+        className={`${icon} ${TOGGLE[size]}`}
       >
-        <Icon size={20} aria-hidden="true" />
+        <Icon size={small ? 18 : 20} aria-hidden="true" />
       </button>
       <Slider
         value={volume}
@@ -208,7 +215,7 @@ export function Volume() {
         step={0.05}
         format={{ style: "percent" }}
         onValueChange={(next: number) => setVolume(next)}
-        className="w-24"
+        className={small ? "hidden w-[72px] xl:block" : "w-24"}
       >
         <SliderControl className="volume-control">
           <SliderTrack className="volume-track">
@@ -228,7 +235,7 @@ export function CloseButton() {
       type="button"
       onClick={closePlayer}
       aria-label="Fermer le lecteur"
-      className="grid size-10 flex-none place-items-center rounded-full border-0 bg-transparent text-muted hover:bg-hover hover:text-text"
+      className={`${icon} size-9 text-muted lg:size-8`}
     >
       <XIcon size={18} aria-hidden="true" />
     </button>
@@ -236,9 +243,17 @@ export function CloseButton() {
 }
 
 /** Lyrics (L) and "À suivre" (Q). */
-export function PanelToggles({ lyrics = true }: { lyrics?: boolean }) {
+export function PanelToggles({
+  lyrics = true,
+  size = "medium",
+}: {
+  lyrics?: boolean;
+  size?: Size;
+}) {
   const expanded = usePlayer((s) => s.expanded);
   const queueOpen = usePlayer((s) => s.expanded && s.queueOpen);
+  const box = `${panel} ${TOGGLE[size]}`;
+  const glyph = size === "small" ? 18 : 20;
   return (
     <>
       {lyrics && (
@@ -247,9 +262,9 @@ export function PanelToggles({ lyrics = true }: { lyrics?: boolean }) {
           onPressedChange={toggleLyrics}
           aria-label="Paroles"
           aria-keyshortcuts="L"
-          className={panel}
+          className={box}
         >
-          <QuotesIcon size={20} aria-hidden="true" />
+          <QuotesIcon size={glyph} aria-hidden="true" />
         </Toggle>
       )}
       <Toggle
@@ -257,9 +272,9 @@ export function PanelToggles({ lyrics = true }: { lyrics?: boolean }) {
         onPressedChange={toggleQueue}
         aria-label="À suivre"
         aria-keyshortcuts="Q"
-        className={panel}
+        className={box}
       >
-        <QueueIcon size={20} aria-hidden="true" />
+        <QueueIcon size={glyph} aria-hidden="true" />
       </Toggle>
     </>
   );

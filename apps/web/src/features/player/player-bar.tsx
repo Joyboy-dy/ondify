@@ -13,7 +13,15 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { Artwork } from "@/components/artwork";
 import { OriginCredit } from "@/features/discover/origin-link";
 import { DownloadTrack } from "@/features/offline/download-buttons";
-import { CloseButton, PanelToggles, PlayButton, SeekBar, Transport, Volume } from "./controls";
+import {
+  CloseButton,
+  PanelToggles,
+  PlayButton,
+  SeekBar,
+  SkipButton,
+  Transport,
+  Volume,
+} from "./controls";
 import {
   currentTrack,
   seekBy,
@@ -69,20 +77,39 @@ function TrackLines({ track }: { track: TrackCard }) {
   );
 }
 
-/** A hairline of progress under the phone bar, where the seek bar has no room. */
+/** A hairline of progress under the compact bar, where the seek bar has no room. */
 function MiniProgress() {
   const percent = usePlayer((s) => (s.duration ? (s.position / s.duration) * 100 : 0));
   return (
     <span
       aria-hidden="true"
-      className="absolute inset-x-4 bottom-0 h-0.5 overflow-hidden rounded-full bg-line"
+      className="absolute inset-x-3 bottom-0 h-0.5 overflow-hidden rounded-full bg-line"
     >
       <span className="block h-full bg-accent-text" style={{ width: `${percent}%` }} />
     </span>
   );
 }
 
-/** The floating glass bar: follows the listener from page to page. */
+/** The cover and the title open the full-screen player. */
+function OpenPlayer({ track, cover }: { track: TrackCard; cover: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => setExpanded(true)}
+      aria-label={`Ouvrir le lecteur, ${track.title}`}
+      className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left"
+    >
+      <Artwork image={track.cover} kind="cover" seed={track.id} className={`flex-none ${cover}`} />
+      <TrackLines track={track} />
+    </button>
+  );
+}
+
+/**
+ * The floating glass bar: follows the listener from page to page. On a computer it sits under the
+ * pages, beside the sidebar (see side-panel.ts), so the sidebar keeps its height; on a phone it
+ * sits above the tab bar.
+ */
 export function PlayerBar() {
   const track = usePlayer(currentTrack);
   if (!track) return null;
@@ -91,55 +118,29 @@ export function PlayerBar() {
       <div
         role="region"
         aria-label="Lecteur"
-        className="glass fixed inset-x-3 bottom-3 z-30 rounded-2xl px-3 py-2.5 shadow-[0_16px_48px_rgb(0_0_0/0.35)] md:inset-x-4 md:bottom-4 md:px-4 md:py-3"
+        className="glass fixed inset-x-2 bottom-[calc(8px+var(--nav-space))] z-30 rounded-xl shadow-[0_16px_48px_rgb(0_0_0/0.35)] md:right-3 md:bottom-3 md:left-[288px] md:rounded-2xl"
       >
         <PlayerShortcuts />
-        <div className="flex items-center gap-3 md:hidden">
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            aria-label={`Ouvrir le lecteur, ${track.title}`}
-            className="flex min-w-0 flex-1 items-center gap-3 text-left"
-          >
-            <Artwork
-              image={track.cover}
-              kind="cover"
-              seed={track.id}
-              className="size-11 flex-none !rounded-lg"
-            />
-            <TrackLines track={track} />
-          </button>
+        <div className="relative flex h-14 items-center gap-1 pr-1.5 pl-2 lg:hidden">
+          <OpenPlayer track={track} cover="size-10 !rounded-md" />
           <PlayButton size="small" />
+          <span className="hidden sm:contents">
+            <SkipButton to="next" size="small" />
+          </span>
           <CloseButton />
           <MiniProgress />
         </div>
-        <div className="hidden flex-wrap items-center gap-x-6 gap-y-2 md:flex">
-          <div className="flex min-w-0 flex-[1_1_200px] items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setExpanded(true)}
-              aria-label="Ouvrir le lecteur"
-              className="flex-none rounded-lg"
-            >
-              <Artwork
-                image={track.cover}
-                kind="cover"
-                seed={track.id}
-                className="size-13 !rounded-lg"
-              />
-            </button>
-            <TrackLines track={track} />
-          </div>
-          <div className="flex flex-[2_1_360px] flex-col items-center gap-1">
-            <div className="flex items-center gap-2">
+        <div className="hidden h-[72px] grid-cols-[minmax(180px,1fr)_minmax(0,520px)_minmax(180px,1fr)] items-center gap-4 px-3 lg:grid">
+          <OpenPlayer track={track} cover="size-12 !rounded-lg" />
+          <div className="flex min-w-0 flex-col items-center gap-0.5">
+            <div className="flex items-center gap-1.5">
               <Transport size="small" />
             </div>
             <SeekBar />
           </div>
-          <div className="flex flex-[1_1_200px] items-center justify-end gap-1">
-            <DownloadTrack track={track} />
-            <PanelToggles />
-            <Volume />
+          <div className="flex items-center justify-end">
+            <PanelToggles size="small" />
+            <Volume size="small" />
             <CloseButton />
           </div>
         </div>

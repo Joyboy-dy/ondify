@@ -112,15 +112,23 @@ body {
   }
 }
 
+/* What the floating player and the phone tab bar cover at the bottom of the screen: pages end
+   above them. The player is 56px high below 1024px, 72px above, plus its gap. */
 :root {
   --player-space: 0px;
+  --nav-space: 0px;
 }
 [data-player] {
-  --player-space: 88px;
+  --player-space: 64px;
 }
-@media (min-width: 768px) {
+@media (min-width: 64rem) {
   [data-player] {
-    --player-space: 112px;
+    --player-space: 84px;
+  }
+}
+@media (width < 48rem) {
+  :root:has([data-tab-bar]) {
+    --nav-space: calc(56px + env(safe-area-inset-bottom));
   }
 }
 

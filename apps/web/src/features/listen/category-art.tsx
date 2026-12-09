@@ -17,18 +17,20 @@ export function CategoryArt({
   id,
   covers,
   className,
+  tone,
   children,
 }: {
   id: string;
   covers: Covers;
   className: string;
+  tone?: string;
   children?: React.ReactNode;
 }) {
   const [front, back] = covers;
   return (
     <div
       aria-hidden={children ? undefined : "true"}
-      style={{ "--tone": toneFor(id) } as CSSProperties}
+      style={{ "--tone": tone ?? toneFor(id) } as CSSProperties}
       className={`relative overflow-hidden bg-[var(--tone)] ${className}`}
     >
       {children}
@@ -52,28 +54,31 @@ export function CategoryArt({
   );
 }
 
+/** Category and genre tiles share one shape: two across on a phone, four on a computer. A
+ *  minimum height keeps a two-line name inside the tile on a narrow column; the set width stops
+ *  that minimum from widening the tile to keep its ratio. */
+export const tileGrid = "m-0 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4 lg:gap-4";
+export const tileShape = "aspect-[5/2] min-h-20 w-full rounded-xl";
+export const tileLabel =
+  "relative z-10 block p-3 text-base leading-6 font-medium text-text [overflow-wrap:break-word] xl:p-4 xl:text-lg";
+
 /** The tiles that open each category: its name on its tone, the covers in the corner. */
 export function CategoryGrid({ categories }: { categories: ShelfCategory[] }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(160px,100%),1fr))] gap-4">
+    <ul className={tileGrid}>
       {categories.map((category) => (
-        <Link
-          key={category.id}
-          to="/categories/$id"
-          params={{ id: category.id }}
-          className="group block rounded-xl no-underline"
-        >
-          <CategoryArt
-            id={category.id}
-            covers={category.covers}
-            className="aspect-[4/3] rounded-xl"
+        <li key={category.id}>
+          <Link
+            to="/categories/$id"
+            params={{ id: category.id }}
+            className="group block rounded-xl no-underline"
           >
-            <span className="relative z-10 block p-4 text-lg leading-6 font-medium text-text [overflow-wrap:break-word]">
-              {categoryName(category)}
-            </span>
-          </CategoryArt>
-        </Link>
+            <CategoryArt id={category.id} covers={category.covers} className={tileShape}>
+              <span className={tileLabel}>{categoryName(category)}</span>
+            </CategoryArt>
+          </Link>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

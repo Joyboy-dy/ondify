@@ -59,19 +59,12 @@ test("écouter avec les paroles en direct", async ({ page }) => {
   const player = page.getByRole("region", { name: "Lecteur" });
   await player.getByRole("button", { name: "Paroles" }).click();
   const lyrics = page.getByRole("dialog").getByRole("region", { name: "Paroles" });
-  // The lines were placed about 1.5 s apart: the third one is not sung yet when it starts.
-  await expect(lyrics.getByRole("button", { name: "Troisième ligne" })).not.toHaveAttribute(
-    "aria-current",
-    "true",
-  );
-  await expect(lyrics.getByRole("button", { name: "Troisième ligne" })).toHaveAttribute(
-    "aria-current",
-    "true",
-    { timeout: 15_000 },
-  );
-  await lyrics.getByRole("button", { name: "Première ligne" }).click();
-  await expect(lyrics.getByRole("button", { name: "Première ligne" })).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  const first = lyrics.getByRole("button", { name: "Première ligne" });
+  const third = lyrics.getByRole("button", { name: "Troisième ligne" });
+  // The track resumes where the editor left it: a touch on the first line goes back there.
+  await first.click();
+  await expect(first).toHaveAttribute("aria-current", "true");
+  // The lines were placed about 1.5 s apart: the third one follows a moment later.
+  await expect(third).not.toHaveAttribute("aria-current", "true");
+  await expect(third).toHaveAttribute("aria-current", "true", { timeout: 15_000 });
 });

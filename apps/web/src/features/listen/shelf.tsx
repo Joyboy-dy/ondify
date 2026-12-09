@@ -22,7 +22,11 @@ export function ShelfList({ shelf, heading }: { shelf: Shelf; heading: "h1" | "h
   const Heading = heading;
   const empty = shelf.categories.length === 0 && shelf.artists.length === 0;
   return (
-    <section aria-labelledby="shelf-title" className="flex min-h-0 flex-1 flex-col gap-3">
+    // As a page, the rows' hover box reaches into the margin so the text lines up with other pages.
+    <section
+      aria-labelledby="shelf-title"
+      className={`flex min-h-0 flex-1 flex-col gap-3 ${heading === "h1" ? "-mx-2" : ""}`}
+    >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2">
         <Heading
           id="shelf-title"

@@ -33,7 +33,15 @@ export function startQueue(
   settings: Pick<Queue, "shuffle" | "repeat">,
   random = Math.random,
 ): Queue {
-  const queue: Queue = { tracks, index, unshuffled: null, source, ...settings, shuffle: false };
+  // Only the two settings: the player passes its whole previous queue here.
+  const queue: Queue = {
+    tracks,
+    index,
+    unshuffled: null,
+    source,
+    shuffle: false,
+    repeat: settings.repeat,
+  };
   return settings.shuffle ? setShuffle(queue, true, random) : queue;
 }
 

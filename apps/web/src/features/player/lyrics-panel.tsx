@@ -27,6 +27,8 @@ function lyricsOf(trackId: string): Promise<LyricLine[] | null> {
 }
 
 const lineText = "m-0 text-xl leading-8 font-medium md:text-[28px] md:leading-10";
+/** A note about the lyrics is not a sung line: plain text size. */
+const notice = "m-0 text-base leading-6 text-text-2";
 
 /** The words of the track playing: the sung line in full light, a touch on a line goes there. */
 export function LyricsPanel({ trackId, className = "" }: { trackId: string; className?: string }) {
@@ -49,9 +51,9 @@ export function LyricsPanel({ trackId, className = "" }: { trackId: string; clas
       className={`relative flex flex-col overflow-y-auto overscroll-contain ${className}`}
     >
       {lines === undefined ? null : lines === null ? (
-        <p className={`${lineText} text-text-2`}>Les paroles ne se chargent pas pour l'instant.</p>
+        <p className={notice}>Les paroles ne se chargent pas pour l'instant.</p>
       ) : lines.length === 0 ? (
-        <p className={`${lineText} text-text-2`}>
+        <p className={notice}>
           {fromPlatform(trackId)
             ? "Pas de paroles pour les morceaux de Découvrir."
             : "Pas encore de paroles pour ce morceau."}

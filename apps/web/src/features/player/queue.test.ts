@@ -52,6 +52,15 @@ describe("queue", () => {
     expect(back.index).toBe(ids(back).indexOf(ids(mixed)[2] as string));
   });
 
+  test("a new queue replaces the playing one, keeping only its settings", () => {
+    const playing = startQueue(tracks, 0, source, { shuffle: false, repeat: "all" });
+    const other = { label: "Découvrir", href: "/decouvrir" };
+    const queue = startQueue(tracks.slice(1), 2, other, playing);
+    expect(queue.tracks[queue.index]?.id).toBe("d");
+    expect(queue.source).toEqual(other);
+    expect(queue.repeat).toBe("all");
+  });
+
   test("a queue started while shuffling is shuffled", () => {
     const queue = startQueue(tracks, 1, source, { shuffle: true, repeat: "all" }, first);
     expect(queue.shuffle).toBe(true);

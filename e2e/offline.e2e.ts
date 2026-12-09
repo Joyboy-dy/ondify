@@ -39,10 +39,14 @@ test("écouter hors ligne", async ({ page, context }) => {
     .click();
   const player = page.getByRole("region", { name: "Lecteur" });
   await player.getByRole("button", { name: "Pause" }).click();
-  await player.getByRole("button", { name: "Télécharger ce morceau" }).click();
-  await expect(
-    player.getByRole("button", { name: "Retirer ce morceau de l'appareil" }),
-  ).toBeVisible({ timeout: 15_000 });
+  // The slim bar keeps the essentials: one track is downloaded from the full-screen player.
+  await player.getByRole("button", { name: /^Ouvrir le lecteur/ }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Télécharger ce morceau" }).click();
+  await expect(sheet.getByRole("button", { name: "Retirer ce morceau de l'appareil" })).toBeVisible(
+    { timeout: 15_000 },
+  );
+  await page.keyboard.press("Escape");
   await expect
     .poll(() => page.evaluate(async () => (await caches.match("/hors-ligne")) !== undefined))
     .toBe(true);

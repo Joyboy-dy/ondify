@@ -232,9 +232,22 @@ export function stopPlayer() {
   set(initial);
 }
 
-export function playTracks(tracks: TrackCard[], index: number, source: QueueSource, startAt = 0) {
+export function playTracks(
+  tracks: TrackCard[],
+  index: number,
+  source: QueueSource,
+  startAt?: number,
+) {
   const settings = state.queue ?? { shuffle: false, repeat: "off" as const };
-  load(startQueue(tracks, index, source, settings), true, startAt);
+  const queue = startQueue(tracks, index, source, settings);
+  // The track already in the player: its row pauses or resumes it, like its play button.
+  if (startAt === undefined && currentTrack(state)?.id === tracks[index]?.id) {
+    set({ queue });
+    save();
+    togglePlay();
+    return;
+  }
+  load(queue, true, startAt);
 }
 
 /** Plays a track from `seconds`, staying in it when it is already the one loaded. */
