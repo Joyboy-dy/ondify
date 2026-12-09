@@ -78,6 +78,40 @@ body {
   outline-offset: 2px;
 }
 
+/* Cursor by intent: a hand on what acts, "not allowed" on what is disabled, a wait cursor while
+   something runs. :where() keeps the first two at zero specificity so the busy rule always wins,
+   and the base layer lets a component or a utility class still choose its own. */
+@layer base {
+  :where(
+    a[href],
+    button,
+    summary,
+    select,
+    label[for],
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [role="option"],
+    [role="menuitem"]
+  ) {
+    cursor: pointer;
+  }
+  :where(button, select, input, textarea, [role="button"], [role="radio"], [role="tab"]):where(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
+    cursor: not-allowed;
+  }
+  [aria-busy="true"],
+  [aria-busy="true"] *,
+  [data-pending] {
+    cursor: progress;
+  }
+}
+
 .glass {
   background: var(--glass);
   -webkit-backdrop-filter: blur(28px) saturate(160%);
@@ -159,7 +193,6 @@ body {
   border-radius: 10px;
   background: none;
   color: var(--muted);
-  cursor: pointer;
 }
 [data-slot="password-input-toggle"]:hover {
   color: var(--text);
@@ -181,7 +214,6 @@ body {
   background: none;
   color: var(--muted);
   font: 500 14px/20px var(--font-sans);
-  cursor: pointer;
 }
 [data-slot="segmented-control-item"][data-checked] {
   color: var(--text);
@@ -207,7 +239,6 @@ body {
 }
 
 [data-slot="button"][data-pending] {
-  cursor: progress;
   opacity: 0.8;
 }
 
@@ -259,7 +290,6 @@ body {
     background: none;
     color: var(--text-2);
     font: 500 14px/20px var(--font-sans);
-    cursor: pointer;
     white-space: nowrap;
   }
   .row-action:hover {
