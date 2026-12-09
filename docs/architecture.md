@@ -6,7 +6,7 @@ Monorepo Bun. `apps/` contient ce qui tourne, `packages/` ce qui se partage. Une
 
 | Nom | Rôle | Framework | Port local | Conteneur | Domaine |
 |---|---|---|---|---|---|
-| `web` | Écoute (accueil, recherche, lecteur, hors ligne), connexion, invitation, espace admin, outils WebMCP | TanStack Start, UI SDK, Phosphor | 3190 | oui | à choisir (`ondify.app` était libre le 2026-12-08) |
+| `web` | Écoute (accueil, recherche, Découvrir, lecteur, hors ligne), connexion, invitation, espace admin, outils WebMCP | TanStack Start, UI SDK, Phosphor | 3190 | oui | à choisir (`ondify.app` était libre le 2026-12-08) |
 | `api` | Comptes (Better Auth), fiches, import, lecture des fichiers et des images, invitations, quota, file de tâches, recherche d'images (MusicBrainz, Wikidata et Commons) | Elysia sous Bun | 3191 | oui | aucun : relayée par `web` sur `/api` |
 | `worker` | Conversion WAV/FLAC → AAC 256 kbit/s, extraction des pochettes et des métadonnées, calage des paroles confié à `align` | Bun + ffmpeg | aucun | oui | aucun |
 | `align` | Calage automatique des paroles connues sur le morceau | Python, faster-whisper (MIT), FastAPI | aucun (8000 dans le conteneur) | oui | aucun : appelé par le worker seulement |
@@ -61,6 +61,7 @@ navigateur ──► web (TanStack Start) ──/api──► api (Elysia) ─�
 - **Images par défaut :** sans image, une pochette ou une photo d'artiste est dessinée dans le navigateur par DiceBear (style Waves, aux tons de la marque), à partir de l'identifiant ; un compte a un visage Notionists Neutral. Rien n'est stocké ni demandé à un service extérieur. Une catégorie se dessine avec sa propre teinte et ses deux dernières pochettes publiées, que `/shelf` renvoie.
 - **Stockage de secours :** les variables `S3_*` pointent vers R2 au lieu de RustFS. La recopie se fait avec `rclone sync`, documentée dans Admin · Stockage et dans le README.
 - **Agents :** chaque action admin est une route de l'API validée par un schéma Zod. Les outils WebMCP (`features/admin/agent-tools.ts` : lister, remplir et publier une fiche, catégories, artistes, pochettes et photos, lien d'invitation) sont enregistrés dans le layout `/admin` quand `document.modelContext` existe, et retirés en le quittant. Ils appellent ces mêmes routes avec la session de l'admin, puis rafraîchissent la page. Aucun outil ne supprime.
+- **Découvrir :** `GET /api/discover?genre=&q=` (comptes connectés) interroge Jamendo (`JAMENDO_CLIENT_ID`) et Audius (sans clé) en parallèle, 8 s au plus chacun, et traduit leurs réponses en `TrackCard` avec un `origin` : plateforme, page, flux, licence. Les tendances restent 15 minutes en mémoire de l'API ; une plateforme muette n'empêche pas l'autre. Le lecteur lit le flux directement chez la plateforme (Audius redirige vers un nœud qui sert les plages). Ces morceaux n'ont ni paroles, ni téléchargement, ni service worker, comme l'exigent les conditions de Jamendo et d'Audius ; chaque ligne et le lecteur plein écran renvoient vers la page du morceau.
 - Pas d'e-mail, pas de paiement, pas de webhook.
 
 ## Développement local

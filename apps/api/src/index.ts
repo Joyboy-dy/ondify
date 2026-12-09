@@ -6,6 +6,7 @@ import { ImageError } from "./images";
 import { announceOwnerSetup } from "./owner";
 import { adminRoutes } from "./routes/admin";
 import { artistRoutes } from "./routes/artists";
+import { discoverRoutes } from "./routes/discover";
 import { imageRoutes } from "./routes/images";
 import { importRoutes } from "./routes/imports";
 import { libraryRoutes } from "./routes/library";
@@ -36,7 +37,8 @@ export const app = new Elysia({ prefix: "/api" })
   .use(artistRoutes)
   .use(imageRoutes)
   .use(storageRoutes)
-  .use(listenRoutes);
+  .use(listenRoutes)
+  .use(discoverRoutes);
 
 if (import.meta.main) {
   const env = getEnv();

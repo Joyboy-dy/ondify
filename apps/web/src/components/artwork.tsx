@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { MusicNotesSimpleIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import type { ImageView } from "@ondify/shared";
 import { coverArt } from "@/lib/generated-art";
@@ -20,8 +20,11 @@ export function Artwork({
   className: string;
 }) {
   const shape = kind === "photo" ? "rounded-full" : "rounded-xl";
-  const drawn = useMemo(() => (!image && seed ? coverArt(seed) : null), [image, seed]);
-  const src = image?.url ?? drawn;
+  // An image that does not load (another platform's server is down) gives way to the drawing.
+  const [failed, setFailed] = useState<string | null>(null);
+  const shown = image && image.url !== failed ? image.url : null;
+  const drawn = useMemo(() => (!shown && seed ? coverArt(seed) : null), [shown, seed]);
+  const src = shown ?? drawn;
   if (src) {
     return (
       <img
@@ -29,6 +32,7 @@ export function Artwork({
         alt=""
         loading="lazy"
         decoding="async"
+        onError={shown ? () => setFailed(shown) : undefined}
         className={`${className} ${shape} bg-hover object-cover`}
       />
     );

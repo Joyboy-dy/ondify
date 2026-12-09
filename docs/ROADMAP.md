@@ -124,6 +124,17 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   Mêmes routes et mêmes droits que l'admin connecté ; une suppression demande une confirmation dans la page.
 - Tests E2E : écouter hors ligne (réseau coupé dans le navigateur de test).
 
+## Phase 7 — Découvrir ✅
+
+Demandée par le propriétaire le 2026-12-09 : écouter aussi des morceaux venus d'autres plateformes, à part des catégories d'Ondify.
+
+- Page Découvrir dans l'espace d'écoute : des morceaux d'artistes indépendants venus de Jamendo (licences Creative Commons) et d'Audius. Tendances de la semaine, par genre, et recherche.
+- Les morceaux passent par le lecteur d'Ondify (file, reprise, commandes du système) ; le navigateur lit directement le flux de la plateforme.
+- Ni téléchargement, ni copie dans la bibliothèque, ni paroles : les conditions de Jamendo interdisent l'écoute hors ligne, celles d'Audius tout cache au-delà de la session. Pour garder un morceau, on le télécharge sur le site de la plateforme quand elle le permet, puis on l'importe.
+- Chaque morceau crédite l'artiste et la plateforme, avec un lien vers sa page (exigé par Jamendo).
+- L'API interroge les plateformes : Jamendo avec `JAMENDO_CLIENT_ID` (gratuit, sur devportal.jamendo.com ; vide, Jamendo n'apparaît pas), Audius sans clé. Elle garde les tendances quelques minutes en mémoire, et la page reste utilisable quand une plateforme ne répond pas.
+- Tests : la traduction des réponses des deux plateformes en morceaux, sans réseau. Pas de test E2E : il dépendrait de services extérieurs.
+
 ## Journal
 
 - **2026-12-09 · Phase 0 terminée.** Setup Groundwork, `bun run check` au vert, dépôt GitHub privé créé à la demande du propriétaire.
@@ -197,3 +208,10 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   - les outils WebMCP (15, noms en anglais, descriptions en français) appellent les routes de l'admin ; ils sont écrits à la main plutôt que par le pont d'UI SDK, qui ne voit pas les boutons simples de l'admin. Aucun outil ne supprime : les suppressions restent dans la page ;
   - test E2E : télécharger le morceau qui joue, couper le réseau, retrouver la page Hors ligne et l'écouter. Les outils WebMCP sont vérifiés par des tests unitaires et dans le navigateur avec un `document.modelContext` simulé ;
   - pas vérifié : un vrai navigateur avec WebMCP, Safari et iOS, l'installation sur un téléphone.
+- **2026-12-09 · Phase 7 terminée.** Page Découvrir : tendances de la semaine, huit genres et recherche, une colonne par plateforme ; entrée dans le menu (boussole) sur ordinateur et sur téléphone. Écarts et précisions :
+  - le lecteur lit le flux directement chez la plateforme, sans passer par l'API : moins de code et pas de bande passante du serveur ; seule l'origine du site est transmise à la plateforme ;
+  - une pochette qui ne se charge pas (nœud Audius en panne) laisse place à l'onde dessinée ;
+  - une recherche dans Découvrir couvre tous les genres : le choix du genre se cache pendant qu'elle est active ;
+  - le champ de recherche des listes passe dans `components/`, partagé par l'admin et Découvrir ;
+  - vérifié dans le navigateur, de 390 à 1440 px : tendances, genre, recherche et lecture réelle d'un morceau Audius, sans débordement ;
+  - pas vérifié : Jamendo en vrai (l'identifiant de test publié par Jamendo est suspendu ; il faut celui du propriétaire), ni les mots-clés de genre de Jamendo.

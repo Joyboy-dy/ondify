@@ -19,6 +19,7 @@ import { Route as PremierCompteTokenRouteImport } from './routes/premier-compte.
 import { Route as ReinitialiserTokenRouteImport } from './routes/reinitialiser.$token'
 import { Route as AppListenIndexRouteImport } from './routes/_app/_listen/index'
 import { Route as AppListenBibliothequeRouteImport } from './routes/_app/_listen/bibliotheque'
+import { Route as AppListenDecouvrirRouteImport } from './routes/_app/_listen/decouvrir'
 import { Route as AppListenHorsLigneRouteImport } from './routes/_app/_listen/hors-ligne'
 import { Route as AppListenRechercheRouteImport } from './routes/_app/_listen/recherche'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
@@ -81,6 +82,11 @@ const AppListenIndexRoute = AppListenIndexRouteImport.update({
 const AppListenBibliothequeRoute = AppListenBibliothequeRouteImport.update({
   id: '/bibliotheque',
   path: '/bibliotheque',
+  getParentRoute: () => AppListenRoute,
+} as any)
+const AppListenDecouvrirRoute = AppListenDecouvrirRouteImport.update({
+  id: '/decouvrir',
+  path: '/decouvrir',
   getParentRoute: () => AppListenRoute,
 } as any)
 const AppListenHorsLigneRoute = AppListenHorsLigneRouteImport.update({
@@ -170,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/premier-compte/$token': typeof PremierCompteTokenRoute
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
   '/bibliotheque': typeof AppListenBibliothequeRoute
+  '/decouvrir': typeof AppListenDecouvrirRoute
   '/hors-ligne': typeof AppListenHorsLigneRoute
   '/recherche': typeof AppListenRechercheRoute
   '/admin/categories': typeof AppAdminCategoriesRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/premier-compte/$token': typeof PremierCompteTokenRoute
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
   '/bibliotheque': typeof AppListenBibliothequeRoute
+  '/decouvrir': typeof AppListenDecouvrirRoute
   '/hors-ligne': typeof AppListenHorsLigneRoute
   '/recherche': typeof AppListenRechercheRoute
   '/admin/categories': typeof AppAdminCategoriesRoute
@@ -221,6 +229,7 @@ export interface FileRoutesById {
   '/premier-compte/$token': typeof PremierCompteTokenRoute
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
   '/_app/_listen/bibliotheque': typeof AppListenBibliothequeRoute
+  '/_app/_listen/decouvrir': typeof AppListenDecouvrirRoute
   '/_app/_listen/hors-ligne': typeof AppListenHorsLigneRoute
   '/_app/_listen/recherche': typeof AppListenRechercheRoute
   '/_app/admin/categories': typeof AppAdminCategoriesRoute
@@ -249,6 +258,7 @@ export interface FileRouteTypes {
     | '/premier-compte/$token'
     | '/reinitialiser/$token'
     | '/bibliotheque'
+    | '/decouvrir'
     | '/hors-ligne'
     | '/recherche'
     | '/admin/categories'
@@ -273,6 +283,7 @@ export interface FileRouteTypes {
     | '/premier-compte/$token'
     | '/reinitialiser/$token'
     | '/bibliotheque'
+    | '/decouvrir'
     | '/hors-ligne'
     | '/recherche'
     | '/admin/categories'
@@ -299,6 +310,7 @@ export interface FileRouteTypes {
     | '/premier-compte/$token'
     | '/reinitialiser/$token'
     | '/_app/_listen/bibliotheque'
+    | '/_app/_listen/decouvrir'
     | '/_app/_listen/hors-ligne'
     | '/_app/_listen/recherche'
     | '/_app/admin/categories'
@@ -396,6 +408,13 @@ declare module '@tanstack/react-router' {
       path: '/bibliotheque'
       fullPath: '/bibliotheque'
       preLoaderRoute: typeof AppListenBibliothequeRouteImport
+      parentRoute: typeof AppListenRoute
+    }
+    '/_app/_listen/decouvrir': {
+      id: '/_app/_listen/decouvrir'
+      path: '/decouvrir'
+      fullPath: '/decouvrir'
+      preLoaderRoute: typeof AppListenDecouvrirRouteImport
       parentRoute: typeof AppListenRoute
     }
     '/_app/_listen/hors-ligne': {
@@ -508,6 +527,7 @@ declare module '@tanstack/react-router' {
 
 interface AppListenRouteChildren {
   AppListenBibliothequeRoute: typeof AppListenBibliothequeRoute
+  AppListenDecouvrirRoute: typeof AppListenDecouvrirRoute
   AppListenHorsLigneRoute: typeof AppListenHorsLigneRoute
   AppListenRechercheRoute: typeof AppListenRechercheRoute
   AppListenIndexRoute: typeof AppListenIndexRoute
@@ -517,6 +537,7 @@ interface AppListenRouteChildren {
 
 const AppListenRouteChildren: AppListenRouteChildren = {
   AppListenBibliothequeRoute: AppListenBibliothequeRoute,
+  AppListenDecouvrirRoute: AppListenDecouvrirRoute,
   AppListenHorsLigneRoute: AppListenHorsLigneRoute,
   AppListenRechercheRoute: AppListenRechercheRoute,
   AppListenIndexRoute: AppListenIndexRoute,

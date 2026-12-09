@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { CheckCircleIcon } from "@phosphor-icons/react/ssr";
 import { formatDuration, trackSubtitle, type ArtistRow, type TrackCard } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
+import { OriginLink } from "@/features/discover/origin-link";
 import { useDownloads } from "@/features/offline/downloads";
 import { currentTrack, playTracks, usePlayer } from "@/features/player/player-store";
 import { PlayingWave } from "@/features/player/playing-wave";
@@ -25,13 +26,13 @@ export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: Que
           // Rows out of view skip layout and paint: a category can hold hundreds of tracks.
           <li
             key={track.id}
-            className="[contain-intrinsic-size:auto_56px] [content-visibility:auto]"
+            className="flex items-center gap-1 [contain-intrinsic-size:auto_56px] [content-visibility:auto]"
           >
             <button
               type="button"
               onClick={() => playTracks(tracks, index, source)}
               aria-current={playing ? "true" : undefined}
-              className="grid h-14 w-full grid-cols-[24px_40px_minmax(0,1fr)_auto] items-center gap-4 rounded-[10px] px-3 text-left tabular-nums hover:bg-hover"
+              className="grid h-14 min-w-0 flex-1 grid-cols-[24px_40px_minmax(0,1fr)_auto] items-center gap-4 rounded-[10px] px-3 text-left tabular-nums hover:bg-hover"
             >
               {playing ? (
                 <PlayingWave />
@@ -66,6 +67,7 @@ export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: Que
                 {formatDuration(track.durationMs)}
               </span>
             </button>
+            {track.origin && <OriginLink origin={track.origin} title={track.title} />}
           </li>
         );
       })}

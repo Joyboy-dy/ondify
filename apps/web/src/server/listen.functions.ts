@@ -1,6 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { ArtistPage, CategoryPage, HomePage, SearchResults, Shelf } from "@ondify/shared";
+import type {
+  ArtistPage,
+  CategoryPage,
+  DiscoverPage,
+  HomePage,
+  SearchResults,
+  Shelf,
+} from "@ondify/shared";
 import { getFromApi } from "./api";
 
 const id = z.string().min(1).max(64);
@@ -21,6 +28,16 @@ export const searchCatalog = createServerFn({ method: "GET" })
       (await getFromApi<SearchResults>(`/search?q=${encodeURIComponent(data)}`)) ?? {
         tracks: [],
         artists: [],
+      },
+  );
+
+/** No shelf when the API does not answer: the page says so. */
+export const getDiscover = createServerFn({ method: "GET" })
+  .validator(z.object({ genre: z.string().max(20), q: z.string().max(100) }))
+  .handler(
+    async ({ data }): Promise<DiscoverPage> =>
+      (await getFromApi<DiscoverPage>(`/discover?${new URLSearchParams(data).toString()}`)) ?? {
+        shelves: [],
       },
   );
 

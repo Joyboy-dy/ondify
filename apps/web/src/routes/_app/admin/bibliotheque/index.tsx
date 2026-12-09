@@ -13,7 +13,7 @@ import {
   type LibraryState,
 } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
-import { ListSearch, Pager } from "@/features/admin/list-tools";
+import { ListSearch, Pager } from "@/components/list-tools";
 import { getLibrary } from "@/server/library.functions";
 
 export const Route = createFileRoute("/_app/admin/bibliotheque/")({

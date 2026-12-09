@@ -60,6 +60,7 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET (32 characters or more)}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-${APP_URL}}
       SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:?Set SUPER_ADMIN_EMAIL}
+      JAMENDO_CLIENT_ID: ${JAMENDO_CLIENT_ID:-}
     depends_on:
       postgres:
         condition: service_healthy

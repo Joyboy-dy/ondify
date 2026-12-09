@@ -6,7 +6,7 @@ import { Input } from "@ui-sdk/react/input";
 import { listQuerySchema, type ArtistOption } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { FormAlert } from "@/components/form-alert";
-import { ListSearch, Pager } from "@/features/admin/list-tools";
+import { ListSearch, Pager } from "@/components/list-tools";
 import { quietButton } from "@/components/quiet-button";
 import { callApi } from "@/lib/api";
 import { useSubmit } from "@/lib/use-submit";

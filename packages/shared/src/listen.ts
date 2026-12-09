@@ -8,6 +8,21 @@ export type TrackCard = {
   cover: ImageView | null;
   durationMs: number;
   isAi: boolean;
+  /** Only for a track from another platform (Découvrir): it streams from there. */
+  origin?: TrackOrigin;
+};
+
+export const PLATFORMS = ["jamendo", "audius"] as const;
+export type Platform = (typeof PLATFORMS)[number];
+export const platformNames: Record<Platform, string> = { jamendo: "Jamendo", audius: "Audius" };
+
+export type TrackOrigin = {
+  platform: Platform;
+  /** The track's page on the platform: every credit links there. */
+  page: string;
+  audio: string;
+  /** "CC BY-NC 3.0", when the platform gives the licence. */
+  license: string | null;
 };
 
 /** The line under a title: the artist, or what is known without one. */
@@ -34,3 +49,24 @@ export type ArtistPage = {
   artist: { id: string; name: string; bio: string; links: string[]; photo: ImageView | null };
   tracks: TrackCard[];
 };
+
+/** Découvrir's genres, with the word each platform uses for them. */
+export const DISCOVER_GENRES = [
+  { id: "pop", label: "Pop", jamendo: "pop", audius: "Pop" },
+  { id: "electro", label: "Électro", jamendo: "electronic", audius: "Electronic" },
+  { id: "hip-hop", label: "Hip-hop", jamendo: "hiphop", audius: "Hip-Hop/Rap" },
+  { id: "rock", label: "Rock", jamendo: "rock", audius: "Rock" },
+  { id: "chill", label: "Chill", jamendo: "chillout", audius: "Lo-Fi" },
+  { id: "jazz", label: "Jazz", jamendo: "jazz", audius: "Jazz" },
+  { id: "ambient", label: "Ambient", jamendo: "ambient", audius: "Ambient" },
+  { id: "classique", label: "Classique", jamendo: "classical", audius: "Classical" },
+] as const;
+export type DiscoverGenre = (typeof DISCOVER_GENRES)[number];
+
+export const genreById = (id: string | undefined): DiscoverGenre | null =>
+  DISCOVER_GENRES.find((genre) => genre.id === id) ?? null;
+
+/** One platform's tracks; `failed` when it did not answer. */
+export type DiscoverShelf = { platform: Platform; tracks: TrackCard[]; failed: boolean };
+
+export type DiscoverPage = { shelves: DiscoverShelf[] };

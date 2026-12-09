@@ -78,6 +78,8 @@ const icon =
 export function DownloadTrack({ track }: { track: TrackCard }) {
   const item = useDownloads().find((each) => each.track.id === track.id);
   const online = useOnline();
+  // Découvrir's tracks stay on their platform: Jamendo forbids offline listening.
+  if (track.origin) return null;
   if (item?.state === "done") {
     return (
       <button

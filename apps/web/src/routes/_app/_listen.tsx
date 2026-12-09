@@ -1,6 +1,7 @@
 import { Link, Outlet, createFileRoute } from "@tanstack/react-router";
 import {
   BooksIcon,
+  CompassIcon,
   DownloadSimpleIcon,
   GearSixIcon,
   HouseIcon,
@@ -55,6 +56,10 @@ function ListenLayout() {
             <MagnifyingGlassIcon size={20} aria-hidden="true" />
             Rechercher
           </Link>
+          <Link to="/decouvrir" className={item} activeOptions={{ includeSearch: false }}>
+            <CompassIcon size={20} aria-hidden="true" />
+            Découvrir
+          </Link>
           <Link to="/hors-ligne" reloadDocument={offline} className={item}>
             <DownloadSimpleIcon size={20} aria-hidden="true" />
             Hors ligne
@@ -77,6 +82,14 @@ function ListenLayout() {
               </Link>
               <Link to="/bibliotheque" className={item} aria-label="Bibliothèque">
                 <BooksIcon size={20} aria-hidden="true" />
+              </Link>
+              <Link
+                to="/decouvrir"
+                className={item}
+                activeOptions={{ includeSearch: false }}
+                aria-label="Découvrir"
+              >
+                <CompassIcon size={20} aria-hidden="true" />
               </Link>
               <Link
                 to="/hors-ligne"

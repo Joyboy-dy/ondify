@@ -182,7 +182,7 @@ function createAudio(): HTMLAudioElement {
 function load(queue: Queue, play: boolean, startAt = 0) {
   const track = queue.tracks[queue.index];
   if (!track || !audio) return;
-  const src = `/api/tracks/${track.id}/audio`;
+  const src = track.origin?.audio ?? `/api/tracks/${track.id}/audio`;
   // A failed load keeps its src: setting it again is what retries.
   if (audio.getAttribute("src") !== src || audio.error) audio.src = src;
   audio.currentTime = startAt;
