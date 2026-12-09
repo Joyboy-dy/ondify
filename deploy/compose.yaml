@@ -5,20 +5,20 @@
 #
 # IMAGE_PREFIX names the images, e.g. ghcr.io/<owner>/ondify (see .github/workflows/release.yml).
 # Only the web app is published on the host, bound to 127.0.0.1: put a TLS reverse proxy
-# (Caddy, Traefik, Dokploy…) in front of it. The API and the database stay internal.
+# (Caddy, Traefik, Dokploy…) in front of it. The API, the worker, the database and RustFS stay
+# internal; RustFS is reachable from the server itself only (SSH tunnel for its console).
 name: ondify
 
-x-app-environment: &app-environment
+# What the API and the worker share: the database and the file storage. The S3_* variables
+# point to RustFS by default; to fall back on Cloudflare R2, set them in .env.prod.
+x-storage-environment: &storage-environment
   NODE_ENV: production
-  APP_URL: ${APP_URL:?Set APP_URL to the public address, e.g. https://example.com}
   DATABASE_URL: postgresql://ondify:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/ondify
-  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
-  BETTER_AUTH_URL: ${BETTER_AUTH_URL:-}
-  S3_ENDPOINT: ${S3_ENDPOINT:?Set S3_ENDPOINT to the R2 endpoint}
+  S3_ENDPOINT: ${S3_ENDPOINT:-http://rustfs:9000}
   S3_REGION: ${S3_REGION:-auto}
-  S3_BUCKET: ${S3_BUCKET:?Set S3_BUCKET}
-  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID}
-  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY}
+  S3_BUCKET: ${S3_BUCKET:-ondify}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-${RUSTFS_ACCESS_KEY:?Set RUSTFS_ACCESS_KEY}}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-${RUSTFS_SECRET_KEY:?Set RUSTFS_SECRET_KEY}}
 
 services:
   postgres:
@@ -36,12 +36,46 @@ services:
       timeout: 5s
       retries: 20
 
+  # S3 storage on the server's own disk. The API creates the bucket at startup.
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?Set RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?Set RUSTFS_SECRET_KEY}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      # Server only: rclone reaches the S3 API, an SSH tunnel reaches the console.
+      - "127.0.0.1:${RUSTFS_PORT:-9000}:9000"
+      - "127.0.0.1:${RUSTFS_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - rustfs-data:/data
+
   api:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-api:${VERSION:-latest}
     restart: unless-stopped
-    environment: *app-environment
+    environment:
+      <<: *storage-environment
+      APP_URL: ${APP_URL:?Set APP_URL to the public address, e.g. https://example.com}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET (32 characters or more)}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-${APP_URL}}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:?Set SUPER_ADMIN_EMAIL}
     depends_on:
       postgres:
+        condition: service_healthy
+      # The API stops if RustFS is not answering yet; the restart policy tries again.
+      rustfs:
+        condition: service_started
+
+  worker:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-worker:${VERSION:-latest}
+    restart: unless-stopped
+    environment: *storage-environment
+    # Lets a conversion in progress finish; an interrupted one is picked up again later.
+    stop_grace_period: 1m
+    # The API applies the database migrations before it reports healthy.
+    depends_on:
+      api:
         condition: service_healthy
 
   web:
@@ -59,3 +93,4 @@ services:
 
 volumes:
   postgres-data:
+  rustfs-data:

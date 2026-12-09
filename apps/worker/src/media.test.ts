@@ -1,0 +1,44 @@
+import { describe, expect, test } from "bun:test";
+import { keepsItsAudio, parseProbe, progressFrom } from "./media";
+
+describe("media", () => {
+  test("parseProbe finds the audio codec, the cover and the tags in any case", () => {
+    const probe = parseProbe({
+      streams: [
+        { codec_type: "audio", codec_name: "flac", tags: { TITLE: "Nuit claire", ARTIST: " " } },
+        { codec_type: "video", codec_name: "mjpeg", disposition: { attached_pic: 1 } },
+      ],
+      format: { duration: "212.5", tags: { album: "Heures lentes" } },
+    });
+    expect(probe).toEqual({
+      durationMs: 212_500,
+      codec: "flac",
+      tags: { title: "Nuit claire", album: "Heures lentes" },
+      cover: "mjpeg",
+    });
+  });
+
+  test("parseProbe without audio nor duration", () => {
+    expect(parseProbe({ streams: [], format: {} })).toEqual({
+      durationMs: null,
+      codec: null,
+      tags: {},
+      cover: null,
+    });
+  });
+
+  test("only MP3 and AAC in M4A keep their audio", () => {
+    expect(keepsItsAudio("mp3", "mp3")).toBe(true);
+    expect(keepsItsAudio("m4a", "aac")).toBe(true);
+    expect(keepsItsAudio("m4a", "alac")).toBe(false);
+    expect(keepsItsAudio("wav", "pcm_s16le")).toBe(false);
+    expect(keepsItsAudio("wav", "mp3")).toBe(false);
+  });
+
+  test("progressFrom reads out_time_us against the duration, capped below 100", () => {
+    expect(progressFrom("out_time_us=45000000", 100_000)).toBe(45);
+    expect(progressFrom("out_time_us=999000000", 100_000)).toBe(99);
+    expect(progressFrom("speed=1.2x", 100_000)).toBeNull();
+    expect(progressFrom("out_time_us=1000", null)).toBeNull();
+  });
+});

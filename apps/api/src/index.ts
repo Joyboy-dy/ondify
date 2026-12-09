@@ -1,21 +1,37 @@
 import { Elysia } from "elysia";
+import { MAX_UPLOAD_BYTES } from "@ondify/shared";
 import { auth } from "./auth";
 import { getEnv } from "./env";
 import { announceOwnerSetup } from "./owner";
 import { adminRoutes } from "./routes/admin";
+import { importRoutes } from "./routes/imports";
 import { linkRoutes } from "./routes/links";
+import { storageRoutes } from "./routes/storage";
+import { ensureBucket } from "./storage";
+import { dropInterruptedUploads } from "./tracks";
 
 /** Every API route lives under /api: the web app forwards /api/* here. */
 export const app = new Elysia({ prefix: "/api" })
+  // An unexpected error is logged here; the browser only gets a sentence, never its details.
+  .onError(({ code, error, status }) => {
+    if (code === "NOT_FOUND" || code === "VALIDATION" || code === "PARSE") return;
+    console.error(error);
+    return status(500, { message: "Une erreur est survenue. Réessaie dans un instant." });
+  })
   .get("/health", () => ({ ok: true as const }))
   // Better Auth reads the raw request itself: Elysia must not consume the body first.
   .all("/auth/*", ({ request }) => auth.handler(request), { parse: "none" })
   .use(linkRoutes)
-  .use(adminRoutes);
+  .use(adminRoutes)
+  .use(importRoutes)
+  .use(storageRoutes);
 
 if (import.meta.main) {
   const env = getEnv();
-  app.listen(env.API_PORT);
+  await ensureBucket();
+  await dropInterruptedUploads();
+  // Bun refuses bodies over 128 MB by default: imports may be as large as MAX_UPLOAD_BYTES.
+  app.listen({ port: env.API_PORT, maxRequestBodySize: MAX_UPLOAD_BYTES + 1024 * 1024 });
   console.info(`API ready on http://localhost:${env.API_PORT}/api/health`);
   await announceOwnerSetup();
 }

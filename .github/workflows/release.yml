@@ -27,7 +27,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        target: [api, web]
+        target: [api, web, worker]
     steps:
       - uses: actions/checkout@v5
 

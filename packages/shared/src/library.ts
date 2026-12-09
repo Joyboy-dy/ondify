@@ -1,0 +1,85 @@
+import { z } from "zod";
+
+/** Formats Ondify takes: WAV and FLAC are converted to AAC, MP3 and M4A are kept. */
+export const AUDIO_FORMATS = ["wav", "flac", "mp3", "m4a"] as const;
+export type AudioFormat = (typeof AUDIO_FORMATS)[number];
+
+export const GIB = 1024 ** 3;
+/** Largest file one import accepts. */
+export const MAX_UPLOAD_BYTES = 2 * GIB;
+
+/** The format of a file from its name, or null when Ondify does not take it. */
+export function audioFormatOf(fileName: string): AudioFormat | null {
+  const extension = /\.([^.]+)$/.exec(fileName.toLowerCase())?.[1];
+  return AUDIO_FORMATS.find((format) => format === extension) ?? null;
+}
+
+/** Title shown until the sheet is filled in: the file name, without extension or dashes. */
+export function titleFromFileName(fileName: string): string {
+  const base = fileName
+    .replace(/\.[^.]+$/, "")
+    .replace(/[_-]+/g, " ")
+    .trim();
+  return base || fileName;
+}
+
+const UNITS = ["o", "Ko", "Mo", "Go", "To"];
+const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+
+/** "7,2 Go", "512 Mo": base 1024, as the operating systems show it. */
+export function formatBytes(bytes: number): string {
+  let value = Math.max(0, bytes);
+  let unit = 0;
+  while (value >= 1024 && unit < UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${decimal.format(unit === 0 ? Math.round(value) : value)} ${UNITS[unit]}`;
+}
+
+/** "il reste 2,8 Go sur les 10 Go", the reason given when an import is refused. */
+export const roomLeft = ({ usedBytes, quotaBytes }: Usage) =>
+  `il reste ${formatBytes(Math.max(0, quotaBytes - usedBytes))} sur les ${formatBytes(quotaBytes)}`;
+
+export const TRACK_STATUSES = ["UPLOADING", "PROCESSING", "READY", "FAILED"] as const;
+export type TrackStatus = (typeof TRACK_STATUSES)[number];
+
+/** One line of Admin · Importer. Sizes in bytes. */
+export type ImportRow = {
+  id: string;
+  originalName: string;
+  title: string;
+  status: TrackStatus;
+  sourceFormat: string;
+  sourceBytes: number;
+  audioFormat: string | null;
+  audioBytes: number | null;
+  progress: number;
+  error: string | null;
+  isAi: boolean;
+  createdAt: string;
+};
+
+export type Usage = { usedBytes: number; quotaBytes: number };
+
+export type ImportsPage = { rows: ImportRow[]; usage: Usage };
+
+/** Answer of an upload: a new track, or the track that already holds this file. */
+export type ImportResponse =
+  { outcome: "accepted"; row: ImportRow } | { outcome: "duplicate"; title: string };
+
+export type StorageBackend = "rustfs" | "r2" | "other";
+
+/** Admin · Stockage, for the super admin. */
+export type StorageInfo = Usage & {
+  trackCount: number;
+  /** Average stored size of a track, null before the first one. */
+  averageTrackBytes: number | null;
+  /** Free space on the server's disk, null when it cannot be read. */
+  serverFreeBytes: number | null;
+  backend: StorageBackend;
+};
+
+export const trackPatchSchema = z.strictObject({ isAi: z.boolean() });
+
+export const quotaSchema = z.object({ quotaGib: z.number().int().min(1).max(100_000) });

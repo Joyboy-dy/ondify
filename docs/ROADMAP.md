@@ -67,7 +67,7 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   - connexion et déconnexion ;
   - un auditeur refusé sur `/admin`.
 
-## Phase 2 — Stockage, import et conversion ⏳
+## Phase 2 — Stockage, import et conversion ✅
 
 - Client S3 (`Bun.S3Client`) sur les variables `S3_*`, bucket `ondify` créé au démarrage en local.
 - RustFS 1.0.7 ajouté au Compose de production (volume sur le disque du serveur, console non publiée), quota sur le bucket en filet de sécurité.
@@ -136,3 +136,12 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   - le seed crée l'admin et l'auditeur de test, jamais le propriétaire : son compte passe toujours par le lien de premier compte ;
   - tests E2E pas encore écrits (Playwright n'est pas installé) : les parcours ont été vérifiés à la main dans le navigateur, en clair et en sombre, de 390 à 1440 px, et par les tests de l'API.
 - **2026-12-09 · Phase 1 terminée.** Tests E2E Playwright (`bun run test:e2e`) : premier compte, connexion et déconnexion, invitation puis rejoindre, lien déjà servi ou expiré, auditeur refusé sur `/admin` (page et API). Ils tournent dans Edge déjà installé, sur une base `ondify_e2e` à part, et pas dans la CI. Les formulaires d'accès envoient en `post` : un envoi avant le chargement complet ne met jamais le mot de passe dans l'adresse.
+- **2026-12-09 · Phase 2 terminée.** Écarts au plan ci-dessus :
+  - l'empreinte (doublons) est calculée par l'API pendant l'envoi, pas par le worker : un doublon est signalé tout de suite, et l'original n'attend pas une tâche pour être écarté ;
+  - la place est réservée à l'envoi, sous un verrou PostgreSQL : deux envois simultanés ne dépassent jamais le quota ;
+  - le bucket est créé au démarrage, en local comme en production, par une requête S3 signée à la main (`Bun.S3Client` ne sait pas créer de bucket) ;
+  - le quota du bucket RustFS ne se règle pas par l'appli : il se pose à la main dans la console, par tunnel SSH (README) ; l'API et la console RustFS sont liées à `127.0.0.1` du serveur, pour rclone et le tunnel ;
+  - le quota de l'appli va de 1 Go à 100 000 Go, en Go entiers ;
+  - l'image du worker part d'Alpine (ffmpeg bien plus léger que sous Debian) ;
+  - le Compose de production transmet enfin `SUPER_ADMIN_EMAIL` à l'API (oubli de la phase 1, l'API aurait refusé de démarrer) ;
+  - tests E2E : import d'un morceau IA (conversion, case IA, doublon) et import refusé quota plein, puis quota agrandi.

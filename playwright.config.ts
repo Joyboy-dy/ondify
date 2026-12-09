@@ -11,7 +11,7 @@ export default defineConfig({
   use: { baseURL: E2E_URL, channel: "msedge", locale: "fr-FR", trace: "retain-on-failure" },
   webServer: [
     {
-      command: "bun e2e/support.ts prepare && bun apps/api/src/index.ts",
+      command: "bun e2e/serve-api.ts",
       url: `http://localhost:${E2E_API_PORT}/api/health`,
       env: e2eEnv,
       reuseExistingServer: false,

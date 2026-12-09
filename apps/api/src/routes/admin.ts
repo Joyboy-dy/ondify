@@ -1,31 +1,18 @@
 import { Elysia } from "elysia";
-import type { InvitationRow, MemberRow, Role } from "@ondify/shared";
+import type { InvitationRow, MemberRow } from "@ondify/shared";
 import {
   canManageUser,
   createInvitationSchema,
   invitableRoles,
-  isAdmin,
   setAccessSchema,
   toRole,
 } from "@ondify/shared";
-import { auth } from "../auth";
 import { prisma } from "../db";
 import { createLink } from "../links";
+import { adminGuard } from "./guard";
 
-/** The signed-in person and their role, or null. */
-async function currentActor(headers: Headers): Promise<{ id: string; role: Role } | null> {
-  const session = await auth.api.getSession({ headers });
-  return session ? { id: session.user.id, role: toRole(session.user.role) } : null;
-}
-
-/** Admin space: every route checks the role here, not only the interface. */
 export const adminRoutes = new Elysia({ prefix: "/admin" })
-  .resolve(async ({ request, status }) => {
-    const actor = await currentActor(request.headers);
-    if (!actor) return status(401, { message: "Connecte-toi pour continuer." });
-    if (!isAdmin(actor.role)) return status(403, { message: "Cet espace est réservé aux admins." });
-    return { actor };
-  })
+  .use(adminGuard)
 
   .get("/invitations", async (): Promise<InvitationRow[]> => {
     const links = await prisma.accessLink.findMany({

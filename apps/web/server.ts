@@ -6,6 +6,7 @@
  * needs no node_modules. Excluded from the app's tsconfig: dist/ only exists after a build.
  */
 import { join, normalize, sep } from "node:path";
+import { MAX_UPLOAD_BYTES } from "@ondify/shared";
 import handler from "./dist/server/server.js";
 
 const port = Number(process.env.PORT ?? 3000);
@@ -43,6 +44,8 @@ async function staticFile(pathname: string) {
 Bun.serve({
   port,
   hostname: "0.0.0.0",
+  // Imports stream through /api: Bun's default limit (128 MB) would cut large WAV files.
+  maxRequestBodySize: MAX_UPLOAD_BYTES + 1024 * 1024,
   async fetch(request) {
     const { pathname } = new URL(request.url);
     if (request.method === "GET" || request.method === "HEAD") {

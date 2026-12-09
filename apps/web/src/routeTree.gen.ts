@@ -19,7 +19,9 @@ import { Route as PremierCompteTokenRouteImport } from './routes/premier-compte.
 import { Route as ReinitialiserTokenRouteImport } from './routes/reinitialiser.$token'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminEquipeRouteImport } from './routes/_app/admin/equipe'
+import { Route as AppAdminImporterRouteImport } from './routes/_app/admin/importer'
 import { Route as AppAdminInvitationsRouteImport } from './routes/_app/admin/invitations'
+import { Route as AppAdminStockageRouteImport } from './routes/_app/admin/stockage'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -70,9 +72,19 @@ const AppAdminEquipeRoute = AppAdminEquipeRouteImport.update({
   path: '/equipe',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminImporterRoute = AppAdminImporterRouteImport.update({
+  id: '/importer',
+  path: '/importer',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminInvitationsRoute = AppAdminInvitationsRouteImport.update({
   id: '/invitations',
   path: '/invitations',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminStockageRoute = AppAdminStockageRouteImport.update({
+  id: '/stockage',
+  path: '/stockage',
   getParentRoute: () => AppAdminRoute,
 } as any)
 
@@ -85,7 +97,9 @@ export interface FileRoutesByFullPath {
   '/premier-compte/$token': typeof PremierCompteTokenRoute
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
   '/admin/equipe': typeof AppAdminEquipeRoute
+  '/admin/importer': typeof AppAdminImporterRoute
   '/admin/invitations': typeof AppAdminInvitationsRoute
+  '/admin/stockage': typeof AppAdminStockageRoute
   '/admin/': typeof AppAdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -96,7 +110,9 @@ export interface FileRoutesByTo {
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
   '/': typeof AppIndexRoute
   '/admin/equipe': typeof AppAdminEquipeRoute
+  '/admin/importer': typeof AppAdminImporterRoute
   '/admin/invitations': typeof AppAdminInvitationsRoute
+  '/admin/stockage': typeof AppAdminStockageRoute
   '/admin': typeof AppAdminIndexRoute
 }
 export interface FileRoutesById {
@@ -110,7 +126,9 @@ export interface FileRoutesById {
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/equipe': typeof AppAdminEquipeRoute
+  '/_app/admin/importer': typeof AppAdminImporterRoute
   '/_app/admin/invitations': typeof AppAdminInvitationsRoute
+  '/_app/admin/stockage': typeof AppAdminStockageRoute
   '/_app/admin/': typeof AppAdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -124,7 +142,9 @@ export interface FileRouteTypes {
     | '/premier-compte/$token'
     | '/reinitialiser/$token'
     | '/admin/equipe'
+    | '/admin/importer'
     | '/admin/invitations'
+    | '/admin/stockage'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -135,7 +155,9 @@ export interface FileRouteTypes {
     | '/reinitialiser/$token'
     | '/'
     | '/admin/equipe'
+    | '/admin/importer'
     | '/admin/invitations'
+    | '/admin/stockage'
     | '/admin'
   id:
     | '__root__'
@@ -148,7 +170,9 @@ export interface FileRouteTypes {
     | '/reinitialiser/$token'
     | '/_app/'
     | '/_app/admin/equipe'
+    | '/_app/admin/importer'
     | '/_app/admin/invitations'
+    | '/_app/admin/stockage'
     | '/_app/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -233,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminEquipeRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/importer': {
+      id: '/_app/admin/importer'
+      path: '/importer'
+      fullPath: '/admin/importer'
+      preLoaderRoute: typeof AppAdminImporterRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/invitations': {
       id: '/_app/admin/invitations'
       path: '/invitations'
@@ -240,18 +271,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminInvitationsRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/stockage': {
+      id: '/_app/admin/stockage'
+      path: '/stockage'
+      fullPath: '/admin/stockage'
+      preLoaderRoute: typeof AppAdminStockageRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
   }
 }
 
 interface AppAdminRouteChildren {
   AppAdminEquipeRoute: typeof AppAdminEquipeRoute
+  AppAdminImporterRoute: typeof AppAdminImporterRoute
   AppAdminInvitationsRoute: typeof AppAdminInvitationsRoute
+  AppAdminStockageRoute: typeof AppAdminStockageRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminEquipeRoute: AppAdminEquipeRoute,
+  AppAdminImporterRoute: AppAdminImporterRoute,
   AppAdminInvitationsRoute: AppAdminInvitationsRoute,
+  AppAdminStockageRoute: AppAdminStockageRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }
 

@@ -1,0 +1,101 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { MediaError, convertToAac, extractCover, keepsItsAudio, probe } from "./media";
+import { incomingKey, prisma, s3 } from "./services";
+
+/** Copies a stored file to disk without holding it in memory (originals can weigh 2 GB). */
+async function download(key: string, path: string): Promise<void> {
+  const sink = Bun.file(path).writer();
+  for await (const chunk of s3.file(key).stream()) sink.write(chunk);
+  await sink.end();
+}
+
+/**
+ * An imported file becomes a playable track: converted to AAC when it is WAV or FLAC, its
+ * cover and tags read, the original deleted. Safe to run again after a crash.
+ */
+export async function processTrack(trackId: string): Promise<void> {
+  const track = await prisma.track.findUnique({ where: { id: trackId } });
+  if (!track || track.status !== "PROCESSING") return;
+
+  const dir = await mkdtemp(join(tmpdir(), "ondify-"));
+  try {
+    const source = join(dir, `source.${track.sourceFormat}`);
+    await download(incomingKey(track.id), source);
+    const info = await probe(source);
+    if (!info.codec) throw new MediaError("No audio stream.");
+
+    let audioPath = source;
+    let audioFormat = info.codec === "mp3" ? "mp3" : "aac";
+    if (!keepsItsAudio(track.sourceFormat, info.codec)) {
+      audioPath = join(dir, "audio.m4a");
+      audioFormat = "aac";
+      let shown = 0;
+      let lastWrite = 0;
+      await convertToAac(source, audioPath, info.durationMs, (percent) => {
+        if (percent === shown || Date.now() - lastWrite < 1000) return;
+        shown = percent;
+        lastWrite = Date.now();
+        prisma.track
+          .update({ where: { id: track.id }, data: { progress: percent } })
+          .catch(() => {});
+      });
+    }
+    const audioKey = `audio/${track.id}.${audioFormat === "mp3" ? "mp3" : "m4a"}`;
+    const audioBytes = Bun.file(audioPath).size;
+    await s3.write(audioKey, Bun.file(audioPath), {
+      type: audioFormat === "mp3" ? "audio/mpeg" : "audio/mp4",
+    });
+
+    let coverKey: string | null = null;
+    let coverBytes = 0;
+    if (info.cover) {
+      // A broken cover picture must not cost the track: it simply has none.
+      const cover = await extractCover(source, dir, info.cover).catch(() => null);
+      if (cover) {
+        coverKey = `covers/${track.id}.${cover.extension}`;
+        coverBytes = Bun.file(cover.path).size;
+        await s3.write(coverKey, Bun.file(cover.path), { type: cover.type });
+      }
+    }
+
+    // The admin may have removed the track while it was converted.
+    const { count } = await prisma.track.updateMany({
+      where: { id: track.id, status: "PROCESSING" },
+      data: {
+        status: "READY",
+        title: info.tags.title ?? track.title,
+        tags: info.tags,
+        durationMs: info.durationMs,
+        audioKey,
+        audioFormat,
+        audioBytes: BigInt(audioBytes),
+        coverKey,
+        storedBytes: BigInt(audioBytes + coverBytes),
+        progress: 100,
+        error: null,
+      },
+    });
+    if (count === 0) {
+      await Promise.all([s3.delete(audioKey), coverKey ? s3.delete(coverKey) : undefined]);
+      return;
+    }
+    await s3.delete(incomingKey(track.id));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** After the last try: the track says why, and its original stops counting in the quota. */
+export async function markTrackFailed(trackId: string, error: unknown): Promise<void> {
+  const message =
+    error instanceof MediaError
+      ? "Ce fichier est abîmé ou ne contient pas de son lisible."
+      : "La conversion a échoué plusieurs fois. Retire le fichier puis réessaie.";
+  const { count } = await prisma.track.updateMany({
+    where: { id: trackId, status: "PROCESSING" },
+    data: { status: "FAILED", error: message, storedBytes: 0n, progress: 0 },
+  });
+  if (count > 0) await s3.delete(incomingKey(trackId)).catch(() => {});
+}

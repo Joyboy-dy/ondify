@@ -3,6 +3,7 @@
 # Ondify production images. The build context is the repository root:
 #   docker build -f deploy/Dockerfile --target api -t ondify-api .
 #   docker build -f deploy/Dockerfile --target web -t ondify-web .
+#   docker build -f deploy/Dockerfile --target worker -t ondify-worker .
 # The context filter is deploy/Dockerfile.dockerignore (read next to this file).
 # Apps are bundled into single files: the runtime stages carry no node_modules.
 
@@ -61,3 +62,12 @@ EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
   CMD ["bun", "-e", "const r = await fetch('http://127.0.0.1:' + (process.env.PORT ?? 3000) + '/'); process.exit(r.ok ? 0 : 1)"]
 CMD ["bun", "dist/serve.js"]
+
+# ── Worker runtime: Alpine, because its ffmpeg package is a fraction of Debian's ─────────
+FROM oven/bun:${BUN_VERSION}-alpine AS worker
+RUN apk add --no-cache ffmpeg
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build --chown=bun:bun /repo/apps/worker/dist ./dist
+USER bun
+CMD ["bun", "dist/index.js"]

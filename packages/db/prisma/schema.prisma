@@ -107,3 +107,83 @@ model AccessLink {
   @@index([kind, createdAt])
   @@map("access_link")
 }
+
+// ── Library: imported tracks (phase 2), their sheets come in phase 3 ──
+
+enum TrackStatus {
+  /// Bytes are arriving; the row already reserves their place in the quota.
+  UPLOADING
+  /// Waiting for the worker, or being converted.
+  PROCESSING
+  READY
+  FAILED
+}
+
+model Track {
+  id           String      @id @default(cuid())
+  status       TrackStatus @default(UPLOADING)
+  title        String
+  originalName String
+  /// "wav" | "flac" | "mp3" | "m4a", read from the file name and checked by the worker.
+  sourceFormat String
+  sourceBytes  BigInt
+  /// SHA-256 of the uploaded file: the same file is never imported twice.
+  fingerprint  String?     @unique
+  audioKey     String?
+  /// "aac" | "mp3": what listeners receive.
+  audioFormat  String?
+  audioBytes   BigInt?
+  coverKey     String?
+  /// Bytes the track holds in storage right now (the original while it is converted, then the
+  /// audio and the cover). The quota is the sum of this column.
+  storedBytes  BigInt
+  durationMs   Int?
+  /// Conversion progress, 0 to 100.
+  progress     Int         @default(0)
+  /// Title, artist and album read from the file's tags, offered when the sheet is filled in.
+  tags         Json?
+  isAi         Boolean     @default(false)
+  error        String?
+  createdById  String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([createdAt])
+  @@map("track")
+}
+
+// ── Background jobs, read by the worker with FOR UPDATE SKIP LOCKED ──
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+}
+
+model Job {
+  id        String    @id @default(cuid())
+  kind      String
+  payload   Json
+  status    JobStatus @default(PENDING)
+  attempts  Int       @default(0)
+  runAt     DateTime  @default(now())
+  lockedAt  DateTime?
+  error     String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status, runAt])
+  @@map("job")
+}
+
+// ── Settings of the whole app: one row ──
+
+model AppSettings {
+  id         Int      @id @default(1)
+  /// Storage the app may use, set by the super admin (10 GiB to start).
+  quotaBytes BigInt   @default(10737418240)
+  updatedAt  DateTime @updatedAt
+
+  @@map("app_settings")
+}

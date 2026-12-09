@@ -6,3 +6,4 @@ export const healthSchema = z.object({ ok: z.literal(true) });
 export type Health = z.infer<typeof healthSchema>;
 
 export * from "./auth";
+export * from "./library";

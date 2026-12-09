@@ -55,6 +55,11 @@
     },
     "apps/worker": {
       "name": "@ondify/worker",
+      "dependencies": {
+        "@ondify/db": "workspace:*",
+        "@ondify/shared": "workspace:*",
+        "zod": "^4.6.7",
+      },
     },
     "packages/db": {
       "name": "@ondify/db",

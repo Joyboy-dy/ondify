@@ -38,12 +38,15 @@ export async function proxyToApi(request: Request): Promise<Response> {
   if (ip) headers.set("x-forwarded-for", ip);
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
-  const upstream = await fetch(target, {
+  // The body is passed on as a stream: an imported file never sits whole in memory here.
+  const init: RequestInit & { duplex?: "half" } = {
     method: request.method,
     headers,
-    body: hasBody ? await request.arrayBuffer() : undefined,
+    body: hasBody ? request.body : undefined,
+    duplex: hasBody ? "half" : undefined,
     redirect: "manual",
-  });
+  };
+  const upstream = await fetch(target, init);
 
   // fetch() already decoded the body: drop headers describing the original encoding.
   const responseHeaders = new Headers(upstream.headers);

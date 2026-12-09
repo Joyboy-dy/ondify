@@ -24,7 +24,7 @@ Plus tard : un service `align` (Python, WhisperX, BSD-2-Clause) pour caler les p
 | Service | Image | Port local | En production |
 |---|---|---|---|
 | PostgreSQL | `postgres:17-alpine` | 5452 | Conteneur interne, volume nommé, sans port publié |
-| RustFS (S3) | `rustfs/rustfs` (1.0.5 au setup, 1.0.7 en phase 2) | API 9019, console 9119 | Conteneur interne sur le disque du serveur, quota sur le bucket ; console accessible seulement par tunnel SSH |
+| RustFS (S3) | `rustfs/rustfs` (1.0.5 en local, 1.0.7 en production) | API 9019, console 9119 | Conteneur sur le disque du serveur, API et console sur `127.0.0.1` seulement (rclone, tunnel SSH) ; quota du bucket réglé à la main dans la console |
 
 Pas de Mailpit : l'appli n'envoie pas d'e-mail.
 
@@ -50,11 +50,11 @@ navigateur ──► web (TanStack Start) ──/api──► api (Elysia) ─�
                     └─ WebMCP (document.modelContext) : outils admin ──/api──► mêmes routes que l'interface
 ```
 
-- **Import :** le fichier est envoyé en flux à `POST /api/imports`. L'API vérifie le quota avant d'écrire, puis enregistre l'original temporaire dans RustFS et crée une tâche. Le worker la reprend : empreinte (doublons), conversion si WAV ou FLAC, pochette intégrée, durée. Il écrit le fichier final et supprime l'original.
+- **Import :** le fichier est envoyé en flux à `POST /api/admin/imports`. L'API réserve la place sous un verrou (quota), enregistre l'original temporaire dans RustFS en calculant son empreinte SHA-256 (doublons), puis crée une tâche. Le worker la reprend : conversion si WAV ou FLAC, tags, pochette intégrée, durée. Il écrit le fichier final et supprime l'original.
 - **Écoute :** `GET /api/tracks/:id/audio` vérifie la session et lit RustFS par plages (`Range`). Le relais `/api` doit transmettre `Range` et la réponse en flux, à vérifier en phase 4. Les URL signées directes vers RustFS sont écartées, car elles exigeraient d'exposer RustFS.
 - **Hors ligne :** le service worker garde les fichiers téléchargés et les pochettes dans Cache Storage, et la liste dans IndexedDB.
 - **Images :** une copie de chaque image choisie va dans RustFS, avec sa source, son auteur et sa licence. L'appli ne pointe jamais vers une image distante.
-- **Stockage de secours :** les variables `S3_*` pointent vers R2 au lieu de RustFS. La recopie se fait avec `rclone sync`, documentée dans l'admin (phase 2).
+- **Stockage de secours :** les variables `S3_*` pointent vers R2 au lieu de RustFS. La recopie se fait avec `rclone sync`, documentée dans Admin · Stockage et dans le README.
 - **Agents :** chaque action admin est une route de l'API validée par un schéma Zod. Les outils WebMCP, enregistrés dans le layout `/admin` quand le navigateur les propose, appellent ces mêmes routes avec la session de l'admin. Une suppression demande une confirmation dans la page.
 - Pas d'e-mail, pas de paiement, pas de webhook.
 

@@ -252,7 +252,41 @@ body {
 }
 
 /* In the components layer so Tailwind utilities (position, size) win over them */
+[data-slot="checkbox"] {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--bg);
+}
+
+[data-slot="checkbox"][data-checked] {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+[data-slot="number-input-control"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
 @layer components {
+  /* Space used against the quota (UI SDK Meter: the indicator sets its own width) */
+  .usage-track {
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--line);
+  }
+
+  .usage-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--text);
+  }
+
   /* Code-drawn covers of the sign-in shelf (decoration from the validated screens) */
   .cv {
     position: relative;

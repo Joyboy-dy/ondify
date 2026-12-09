@@ -1,2 +1,59 @@
-// Worker Ondify : conversion audio et tâches longues (phase 2 de docs/ROADMAP.md).
-console.log("worker Ondify prêt");
+// Ondify worker: takes jobs from the `job` table and runs them one at a time.
+import type { Job } from "@ondify/db";
+import { z } from "zod";
+import { claimJob, failJob, finishJob, heartbeat, housekeeping } from "./jobs";
+import { MediaError } from "./media";
+import { markTrackFailed, processTrack } from "./process-track";
+
+const IDLE_MS = 2000;
+const HOUSEKEEPING_MS = 60_000;
+
+const trackPayload = z.object({ trackId: z.string() });
+
+/** After the last try, the track shows why it is not playable. */
+async function afterGivingUp(job: Job, error: unknown): Promise<void> {
+  const payload = trackPayload.safeParse(job.payload);
+  if (payload.success) await markTrackFailed(payload.data.trackId, error);
+}
+
+let stopping = false;
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => {
+    stopping = true;
+  });
+}
+
+console.info("Worker ready: waiting for jobs.");
+let lastHousekeeping = 0;
+while (!stopping) {
+  if (Date.now() - lastHousekeeping > HOUSEKEEPING_MS) {
+    const abandoned = await housekeeping().catch((error) => {
+      console.error("Housekeeping failed", error);
+      return [];
+    });
+    for (const old of abandoned) await afterGivingUp(old, new Error("Worker stopped."));
+    lastHousekeeping = Date.now();
+  }
+  const job = await claimJob().catch((error) => {
+    console.error("Could not read the job queue", error);
+    return null;
+  });
+  if (!job) {
+    await Bun.sleep(IDLE_MS);
+    continue;
+  }
+
+  const stop = heartbeat(job);
+  try {
+    if (job.kind !== "process-track") throw new Error(`Unknown job kind: ${job.kind}`);
+    await processTrack(trackPayload.parse(job.payload).trackId);
+    await finishJob(job);
+  } catch (error) {
+    console.error(`Job ${job.id} (${job.kind}) failed, try ${job.attempts}`, error);
+    if (await failJob(job, error, error instanceof MediaError)) await afterGivingUp(job, error);
+  } finally {
+    stop();
+  }
+}
+console.info("Worker stopped.");
+process.exit(0);
