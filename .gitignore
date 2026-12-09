@@ -11,3 +11,6 @@ coverage/
 packages/*/src/generated/
 test-results/
 playwright-report/
+
+# Python (service align)
+__pycache__/
