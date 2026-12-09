@@ -41,6 +41,8 @@ cp .env.production.example .env.prod   # remplir les secrets, sur le serveur uni
 docker compose -f deploy/compose.yaml --env-file .env.prod up -d
 ```
 
+Le guide pas à pas pour le serveur est dans `docs/deploiement.md`.
+
 Seul `web` est publié, sur `127.0.0.1:3000` : un proxy TLS (Caddy, Traefik…) le sert au public.
 L'API crée le bucket `ondify` au démarrage. Le premier calage automatique des paroles télécharge le
 modèle de transcription (environ 500 Mo) dans le volume `align-models` : il prend quelques minutes de plus.

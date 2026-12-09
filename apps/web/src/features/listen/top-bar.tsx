@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react/ssr";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
@@ -8,23 +8,31 @@ import type { Viewer } from "@/server/viewer.functions";
 import { AccountMenu } from "./account-menu";
 import { SEARCH_FIELD_ID } from "./search-field";
 
+const NO_NAVIGATION_API = -1;
+const hasNavigationApi = () => typeof window !== "undefined" && "navigation" in window;
+
+function subscribe(change: () => void) {
+  if (!hasNavigationApi()) return () => {};
+  navigation.addEventListener("currententrychange", change);
+  return () => navigation.removeEventListener("currententrychange", change);
+}
+
+/** One number, so React sees the same snapshot while nothing moves: 1 = back, 2 = ahead. */
+const reach = () =>
+  hasNavigationApi()
+    ? (navigation.canGoBack ? 1 : 0) + (navigation.canGoForward ? 2 : 0)
+    : NO_NAVIGATION_API;
+
 /**
- * Whether the browser has a page ahead. History keeps no such count, so the bar remembers the
- * furthest page reached since a new page dropped the ones ahead.
- * shortcut: after a reload the pages ahead are unknown until the listener goes back once.
+ * Whether the browser has an Ondify page behind and ahead. The browser knows it across reloads
+ * (and only counts pages of this site); the router alone forgets everything before the last load.
+ * shortcut: a browser older than 2026 (no Navigation API) gets the router's back and no forward.
  */
-function useCanGoForward() {
-  const { history } = useRouter();
-  const [ahead, setAhead] = useState(false);
-  useEffect(() => {
-    let furthest = history.location.state.__TSR_index;
-    return history.subscribe(({ location, action }) => {
-      const index = location.state.__TSR_index;
-      furthest = action.type === "PUSH" ? index : Math.max(furthest, index);
-      setAhead(index < furthest);
-    });
-  }, [history]);
-  return ahead;
+function useHistoryReach() {
+  const routerBack = useCanGoBack();
+  const pages = useSyncExternalStore(subscribe, reach, () => 0);
+  if (pages === NO_NAVIGATION_API) return { back: routerBack, forward: false };
+  return { back: (pages & 1) !== 0, forward: (pages & 2) !== 0 };
 }
 
 const step =
@@ -36,8 +44,7 @@ const step =
  */
 export function TopBar({ viewer }: { viewer: Viewer }) {
   const { history } = useRouter();
-  const back = useCanGoBack();
-  const forward = useCanGoForward();
+  const { back, forward } = useHistoryReach();
   const navigate = useNavigate();
   // From any page "/" opens the search, whose field takes the focus on arrival.
   useShortcut(
@@ -54,7 +61,7 @@ export function TopBar({ viewer }: { viewer: Viewer }) {
       <BrandLogo className="block h-8 w-[88px] md:hidden" />
       <div className="hidden gap-2 md:flex">
         <IconTip
-          label="Précédent"
+          label="Page précédente"
           side="bottom"
           className={step}
           aria-disabled={!back || undefined}
@@ -63,7 +70,7 @@ export function TopBar({ viewer }: { viewer: Viewer }) {
           <CaretLeftIcon size={18} aria-hidden="true" />
         </IconTip>
         <IconTip
-          label="Suivant"
+          label="Page suivante"
           side="bottom"
           className={step}
           aria-disabled={!forward || undefined}

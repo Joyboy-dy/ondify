@@ -162,6 +162,13 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
 - Playlists personnelles : créer, renommer, supprimer ; ajouter un morceau depuis une liste ou le lecteur, retirer, réordonner. Elles se lisent et se téléchargent comme une catégorie.
 - Chaque auditeur voit seulement les siennes, dans sa bibliothèque.
 
+## Phase 12 — Mise en ligne 🚧
+
+- Guide pas à pas pour le KVM Hostinger : `docs/deploiement.md` (images GHCR, `.env.prod`, proxy HTTPS, premier compte, mises à jour). ✅
+- Première version publiée (étiquette `v1.0.0`, images `latest`).
+- Domaine, serveur et premier démarrage, par le propriétaire.
+- Sauvegarde automatique de la base et des morceaux hors du serveur, avec un essai de restauration.
+
 ## Journal
 
 - **2026-12-09 · Phase 0 terminée.** Setup Groundwork, `bun run check` au vert, dépôt GitHub privé créé à la demande du propriétaire.
@@ -299,3 +306,7 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - admin · Artistes : un bouton « Nouvel artiste » en haut à droite ouvre une fenêtre, comme pour les catégories et les genres ; la fiche d'un artiste montre la pochette de chaque morceau et leur nombre (les 50 premiers, la bibliothèque montre le reste) ;
   - admin · Importer : chaque ligne des imports récents montre la pochette du morceau ;
   - vérifié dans le navigateur à 1280 px : couleurs d'une pochette (playlist, catégorie IA), titres likés, renommage sur place (puis nom d'origine remis), Échap, onglets de la bibliothèque, page et fiche artiste, fenêtre « Nouvel artiste », pochettes des imports récents ; une vraie recherche Deezer pour « Move » d'Adam Port ; pas vérifié : un import réel qui reçoit une pochette Deezer, les couleurs dans Firefox et Safari.
+- **2026-12-09 · Flèches de navigation et préparation de la mise en ligne.**
+  - « Page précédente » restait éteinte après un rechargement, alors que le navigateur avait bien une page avant : le routeur ne connaît que les pages ouvertes depuis le dernier chargement. Les flèches lisent maintenant l'historique du navigateur (Navigation API, tous les navigateurs depuis janvier 2026), à travers les rechargements et seulement pour les pages d'Ondify ; elles s'appellent « Page précédente » et « Page suivante », pour ne plus porter le nom des boutons du lecteur ;
+  - les flèches du clavier (reculer ou avancer de 5 s dans le morceau) marchaient déjà ;
+  - `docs/deploiement.md` : le guide de mise en ligne ; pas vérifié : un démarrage des images de production, en local comme sur le serveur.
