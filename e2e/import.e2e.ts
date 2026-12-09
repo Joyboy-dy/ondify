@@ -20,7 +20,7 @@ test("importer un morceau IA : conversion, catégorie IA et doublon", async ({ p
   const wav = support("wav", "3");
   await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
   await expect(page).toHaveURL("/");
-  await open(page, "/admin/importer");
+  await open(page, "/admin/importer?mode=fichiers");
   await expect(page.getByRole("heading", { name: "Importer" })).toBeVisible();
 
   await chooseFile(page, wav);
@@ -36,7 +36,7 @@ test("importer un morceau IA : conversion, catégorie IA et doublon", async ({ p
   await row.getByRole("checkbox", { name: "IA" }).click();
   await expect(row.getByRole("checkbox", { name: "IA" })).toBeChecked();
   expect((await saved).ok()).toBe(true);
-  await open(page, "/admin/importer");
+  await open(page, "/admin/importer?mode=fichiers");
   await expect(
     page
       .getByRole("listitem")
@@ -50,7 +50,11 @@ test("importer un morceau IA : conversion, catégorie IA et doublon", async ({ p
   await expect(page.getByText(/Déjà dans la bibliothèque : /)).toHaveCount(0);
 
   // The sheet keeps the IA choice, and saving it shows the track to listeners.
-  await page.getByRole("link", { name: /^Décrire ondify-e2e-\d+\.wav$/ }).click();
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: /ondify-e2e-\d+\.wav/ })
+    .getByRole("link", { name: "Remplir la fiche" })
+    .click();
   await expect(page.getByRole("switch", { name: "Généré par IA" })).toBeChecked();
   const trackId = new URL(page.url()).pathname.split("/").at(-1);
   await page.getByRole("combobox", { name: "Licence" }).click();
@@ -82,7 +86,7 @@ test("import refusé, quota plein", async ({ page }) => {
   const wav = support("wav", "2");
   await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
   await expect(page).toHaveURL("/");
-  await open(page, "/admin/importer");
+  await open(page, "/admin/importer?mode=fichiers");
 
   await chooseFile(page, wav);
   await expect(page.getByText(/Refusé : il reste 0 o sur les 1 Ko/)).toBeVisible();

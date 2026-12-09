@@ -2,6 +2,7 @@ import { Elysia } from "elysia";
 import type { Image, Prisma } from "@ondify/db";
 import {
   ADMIN_PAGE_SIZE,
+  CHOICE_KINDS,
   LIBRARY_STATES,
   LICENSES,
   bulkTracksSchema,
@@ -17,6 +18,7 @@ import {
   type BulkTracksResponse,
   type CategoryRow,
   type License,
+  type LibraryQuery,
   type LibraryPage,
   type LibrarySort,
   type LibraryState,
@@ -75,6 +77,24 @@ const SORTS: Record<LibrarySort, Prisma.TrackOrderByWithRelationInput[]> = {
   duree: [{ durationMs: { sort: "asc", nulls: "last" } }, { id: "asc" }],
 };
 
+/** What the search and the filters keep, whatever the state. */
+function narrowedBy({ q = "", genre, categorie, artiste, paroles }: LibraryQuery) {
+  const words = searchFold(q);
+  return [
+    words
+      ? {
+          OR: [{ searchKey: { contains: words } }, { artist: { searchKey: { contains: words } } }],
+        }
+      : {},
+    genre ? { genreId: genre } : {},
+    categorie ? { categories: { some: { id: categorie } } } : {},
+    artiste ? { artistId: artiste } : {},
+    paroles === "sans" ? { OR: [{ lyrics: null }, { lyrics: "" }] } : {},
+  ] satisfies Prisma.TrackWhereInput[];
+}
+
+const NAMED = { select: { id: true, name: true } } as const;
+
 /** Puts a new cover on a track and deletes the one it replaces. */
 async function setCover(trackId: string, image: Image): Promise<boolean> {
   const track = await prisma.track.findUnique({ where: { id: trackId }, include: { cover: true } });
@@ -93,42 +113,18 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
   // shortcut: the search scans folded titles and names (LIKE), fine for some tens of thousands
   // of tracks; past that, a trigram index on searchKey.
   .get("/library", async ({ query }): Promise<LibraryPage> => {
-    const {
-      q = "",
-      etat = "tous",
-      tri = "recents",
-      page: asked = 1,
-      genre,
-      categorie,
-      artiste,
-      paroles,
-    } = libraryQuerySchema.parse(query);
-    const words = searchFold(q);
-    const narrowed: Prisma.TrackWhereInput[] = [
-      words
-        ? {
-            OR: [
-              { searchKey: { contains: words } },
-              { artist: { searchKey: { contains: words } } },
-            ],
-          }
-        : {},
-      genre ? { genreId: genre } : {},
-      categorie ? { categories: { some: { id: categorie } } } : {},
-      artiste ? { artistId: artiste } : {},
-      paroles === "sans" ? { OR: [{ lyrics: null }, { lyrics: "" }] } : {},
-    ];
-    const [counted, genres, categories, artist] = await Promise.all([
+    const parsed = libraryQuerySchema.parse(query);
+    const { etat = "tous", tri = "recents", page: asked = 1, genre, categorie, artiste } = parsed;
+    const narrowed = narrowedBy(parsed);
+    const [counted, genreChoice, category, artist] = await Promise.all([
       Promise.all(
         LIBRARY_STATES.map((state) =>
           prisma.track.count({ where: { AND: [STATE_FILTERS[state], ...narrowed] } }),
         ),
       ),
-      prisma.genre.findMany({ orderBy: { position: "asc" }, select: { id: true, name: true } }),
-      prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
-      artiste
-        ? prisma.artist.findUnique({ where: { id: artiste }, select: { id: true, name: true } })
-        : null,
+      genre ? prisma.genre.findUnique({ where: { id: genre }, ...NAMED }) : null,
+      categorie ? prisma.category.findUnique({ where: { id: categorie }, ...NAMED }) : null,
+      artiste ? prisma.artist.findUnique({ where: { id: artiste }, ...NAMED }) : null,
     ]);
     const counts = Object.fromEntries(
       LIBRARY_STATES.map((state, index) => [state, counted[index] ?? 0]),
@@ -158,16 +154,49 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
       page,
       pageSize: ADMIN_PAGE_SIZE,
       counts,
-      filters: { genres, categories, artist },
+      filters: { genre: genreChoice, category, artist },
     };
   })
 
-  // One page of tracks at most. Showing needs a licence: a sheet to fill in waits for it.
+  // The filters' lists, searched by name: the first few that match, never the whole list.
+  // shortcut: genres and categories match their name without folding accents (ILIKE); give them
+  // a searchKey like artists' if that misses.
+  .get("/choices/:kind", async ({ params, query, status }) => {
+    const kind = CHOICE_KINDS.find((entry) => entry === params.kind);
+    if (!kind) return status(404, { message: "Cette liste n'existe pas." });
+    const q = (typeof query.q === "string" ? query.q : "").trim().slice(0, 100);
+    const take = 30;
+    const named = q ? { name: { contains: q, mode: "insensitive" as const } } : {};
+    if (kind === "genres") {
+      return prisma.genre.findMany({
+        where: named,
+        orderBy: [{ position: "asc" }, { name: "asc" }],
+        take,
+        ...NAMED,
+      });
+    }
+    if (kind === "categories") {
+      return prisma.category.findMany({ where: named, orderBy: { name: "asc" }, take, ...NAMED });
+    }
+    return prisma.artist.findMany({
+      where: q ? { searchKey: { contains: searchFold(q) } } : {},
+      orderBy: { name: "asc" },
+      take,
+      ...NAMED,
+    });
+  })
+
+  // The tracks chosen on a page, or every track a search and filters keep. Showing needs a
+  // licence: a sheet to fill in waits for it.
+  // shortcut: deleting runs track by track in the request, fine for some hundreds; move it to the
+  // worker if whole libraries get deleted at once.
   .post("/tracks/bulk", async ({ body, status }) => {
     const parsed = bulkTracksSchema.safeParse(body);
     if (!parsed.success) return status(400, { message: "Cette action n'est pas valide." });
-    const { ids, action } = parsed.data;
-    const chosen = { id: { in: ids } };
+    const { ids, filter, action } = parsed.data;
+    const chosen: Prisma.TrackWhereInput = ids
+      ? { id: { in: ids } }
+      : { AND: [STATE_FILTERS[filter?.etat ?? "tous"], ...narrowedBy(filter ?? {})] };
     const done = (changed: number, skipped = 0): BulkTracksResponse => ({ changed, skipped });
 
     if (action.type === "show") {

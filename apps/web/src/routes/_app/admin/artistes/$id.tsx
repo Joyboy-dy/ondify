@@ -7,7 +7,6 @@ import { Input } from "@ui-sdk/react/input";
 import { Textarea } from "@ui-sdk/react/textarea";
 import type { ArtistInput, ArtistSheet, ImageView } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
-import { ConfirmAction } from "@/components/confirm-action";
 import { FormAlert } from "@/components/form-alert";
 import { ImagePicker } from "@/features/admin/image-picker";
 import { SheetGone, SheetHeader } from "@/features/admin/sheet-header";
@@ -74,7 +73,19 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
 
   return (
     <>
-      <SheetHeader list={LIST} form="artist-sheet" pending={save.pending} canSave={canSave} />
+      <SheetHeader
+        list={LIST}
+        form="artist-sheet"
+        pending={save.pending}
+        canSave={canSave}
+        remove={{
+          label: "Supprimer l'artiste",
+          title: `Supprimer ${artist.name} ?`,
+          description:
+            "Sa fiche et sa photo disparaissent. Ses morceaux restent dans la bibliothèque, sans artiste.",
+          onConfirm: () => void remove(),
+        }}
+      />
 
       <h1 className="m-0 text-[28px] leading-[34px] font-medium [overflow-wrap:anywhere]">
         {name.trim() || artist.name}
@@ -227,16 +238,6 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
           </ul>
         )}
       </section>
-
-      <div className="-ml-3">
-        <ConfirmAction
-          label="Supprimer l'artiste"
-          title={`Supprimer ${artist.name} ?`}
-          description="Sa fiche et sa photo disparaissent. Ses morceaux restent dans la bibliothèque, sans artiste."
-          confirmLabel="Supprimer"
-          onConfirm={() => void remove()}
-        />
-      </div>
     </>
   );
 }

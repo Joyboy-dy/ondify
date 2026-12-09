@@ -3,6 +3,7 @@ import { Link, Outlet, createFileRoute, redirect, useRouter } from "@tanstack/re
 import {
   ArrowLeftIcon,
   HardDrivesIcon,
+  HeadphonesIcon,
   LinkSimpleIcon,
   MicrophoneStageIcon,
   MusicNotesIcon,
@@ -31,6 +32,7 @@ const NAV = [
   { to: "/admin/artistes", label: "Artistes", Icon: MicrophoneStageIcon, ownerOnly: false },
   { to: "/admin/invitations", label: "Invitations", Icon: LinkSimpleIcon, ownerOnly: false },
   { to: "/admin/equipe", label: "Équipe", Icon: UsersIcon, ownerOnly: false },
+  { to: "/admin/auditeurs", label: "Auditeurs", Icon: HeadphonesIcon, ownerOnly: false },
   { to: "/admin/stockage", label: "Stockage", Icon: HardDrivesIcon, ownerOnly: true },
 ] as const;
 
@@ -56,7 +58,7 @@ function AdminLayout() {
           </Link>
         </div>
         {/* One scrolling row on a phone, a column on a computer. */}
-        <nav className="-mx-3 flex gap-0.5 overflow-x-auto px-3 md:mx-0 md:flex-col md:overflow-visible md:px-0">
+        <nav className="rail fade-x -mx-3 flex gap-0.5 px-3 md:mx-0 md:flex-col md:overflow-visible md:px-0 md:[mask-image:none]">
           {nav.map(({ to, label, Icon }) => (
             <Link key={to} to={to} className={navItem}>
               <Icon size={20} aria-hidden="true" />

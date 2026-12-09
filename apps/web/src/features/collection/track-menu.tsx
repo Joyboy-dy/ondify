@@ -12,18 +12,17 @@ import {
 } from "@ui-sdk/react/menu";
 import { toast } from "@ui-sdk/react/toast";
 import type { PlaylistRow, TrackCard } from "@ondify/shared";
+import { menuContent, menuItem } from "@/components/menu-styles";
 import { setExpanded } from "@/features/player/player-store";
 import { callApi } from "@/lib/api";
 import { setLiked, useLiked } from "./likes";
-import { PlaylistDialog } from "./playlist-dialog";
+import { NameDialog } from "@/components/name-dialog";
 
 /** Where the track sits, when the menu opens from its playlist's page. */
 export type PlaylistPlace = { id: string; name: string; first: boolean; last: boolean };
 
-const item =
-  "flex h-10 flex-none items-center gap-3 rounded-lg px-3 text-sm leading-5 text-text outline-none data-disabled:opacity-45 data-highlighted:bg-hover";
-const content =
-  "glass z-50 flex max-h-[min(420px,var(--available-height))] max-w-[min(320px,calc(100vw-24px))] min-w-56 flex-col overflow-y-auto rounded-xl p-1.5 shadow-[0_16px_48px_rgb(0_0_0/0.35)]";
+const item = menuItem;
+const content = menuContent;
 
 /** "⋯" beside a track: like it, add it to a playlist, and on a playlist's page, order it. */
 export function TrackMenu({
@@ -176,7 +175,7 @@ export function TrackMenu({
           ) : null}
         </MenuContent>
       </Menu>
-      <PlaylistDialog
+      <NameDialog
         open={creating}
         onOpenChange={setCreating}
         title="Nouvelle playlist"

@@ -24,20 +24,43 @@ export type ShelfCategory = CategoryRow & { covers: CoverRef[] };
 /** A genre tile: the picture chosen in the admin, else the cover of its latest track. */
 export type GenreTile = { id: string; name: string; trackCount: number; cover: CoverRef };
 
-/** What the sidebar and the browse pages list: only what has something to play, and the
- *  listener's own playlists and liked tracks. */
+/** How many of each kind the sidebar shows; past that it links to the whole library. */
+export const SHELF_LIMIT = 20;
+
+/** The sidebar: the listener's playlists and liked tracks, then the categories and artists that
+ *  have something to play, the first SHELF_LIMIT of each, with how many there are in all. */
 export type Shelf = {
+  playlists: PlaylistRow[];
   categories: ShelfCategory[];
   artists: ArtistRow[];
-  genres: GenreTile[];
-  playlists: PlaylistRow[];
   likedCount: number;
+  totals: { playlists: number; categories: number; artists: number };
+};
+
+export const LIBRARY_TYPES = ["playlists", "categories", "artists"] as const;
+export type LibraryType = (typeof LIBRARY_TYPES)[number];
+export const LIBRARY_PAGE_SIZE = 48;
+
+export type LibraryItem =
+  | ({ kind: "playlist" } & PlaylistRow)
+  | ({ kind: "category" } & ShelfCategory)
+  | ({ kind: "artist" } & ArtistRow);
+
+/** Explorer: a first look at each kind, the rest a page away. */
+export type ExplorePage = {
+  genres: GenreTile[];
+  categories: ShelfCategory[];
+  artists: ArtistRow[];
+  totals: { genres: number; categories: number; artists: number };
 };
 
 export type HomePage = {
   recent: TrackCard[];
   /** Null until the IA category holds a published track. */
   ai: { id: string; trackCount: number; tracks: TrackCard[] } | null;
+  categories: ShelfCategory[];
+  genres: GenreTile[];
+  artists: ArtistRow[];
 };
 
 /** What a search found, the closest first. `best` is set only for a clear match, never for a

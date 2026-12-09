@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { MagnifyingGlassIcon, UploadSimpleIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@ui-sdk/react/button";
 import {
@@ -21,6 +21,7 @@ import {
   type ImageView,
 } from "@ondify/shared";
 import { FormAlert } from "@/components/form-alert";
+import { IconTip } from "@/components/icon-tip";
 import { quietButton } from "@/components/quiet-button";
 import { callApi, sendFile } from "@/lib/api";
 
@@ -40,6 +41,7 @@ export function ImagePicker({
   round = false,
   triggerClassName = quietButton,
   ariaLabel,
+  icon,
   removable,
   onChanged,
 }: {
@@ -52,6 +54,8 @@ export function ImagePicker({
   triggerClassName?: string;
   /** The name a screen reader hears when the visible label repeats on every row. */
   ariaLabel?: string;
+  /** Shows the trigger as this icon, with `label` as its tooltip. */
+  icon?: ReactNode;
   removable?: { label: string; onRemoved: () => void };
   onChanged: (image: ImageView) => void;
 }) {
@@ -131,9 +135,15 @@ export function ImagePicker({
         }
       }}
     >
-      <DialogTrigger className={triggerClassName} aria-label={ariaLabel}>
-        {label}
-      </DialogTrigger>
+      {icon ? (
+        <IconTip label={label} render={<DialogTrigger />} className={triggerClassName}>
+          {icon}
+        </IconTip>
+      ) : (
+        <DialogTrigger className={triggerClassName} aria-label={ariaLabel}>
+          {label}
+        </DialogTrigger>
+      )}
       <DialogBackdrop />
       <DialogContent>
         <div className="flex flex-col gap-1">

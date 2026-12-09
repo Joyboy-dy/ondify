@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
+import { ArrowLeftIcon, TrashIcon } from "@phosphor-icons/react/ssr";
+import { ConfirmAction } from "@/components/confirm-action";
+import { IconTip } from "@/components/icon-tip";
 
 /** Where Annuler and the back link lead: a list, or the sheet a page belongs to. */
 export type SheetList =
@@ -19,28 +22,62 @@ function BackLink({ list }: { list: SheetList }) {
   );
 }
 
-/** The top of a sheet: back to its list, Annuler, and the save button, which submits `form`.
- *  It stays off while there is nothing to save; the form checks `canSave` too (Enter submits). */
+/** Deleting the record: a trash icon that asks first. */
+export type SheetRemove = {
+  label: string;
+  title: string;
+  description: string;
+  onConfirm: () => void;
+};
+
+function RemoveButton({ remove }: { remove: SheetRemove }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <IconTip label={remove.label} onClick={() => setAsking(true)} className={iconDanger}>
+        <TrashIcon size={20} aria-hidden="true" />
+      </IconTip>
+      <ConfirmAction
+        open={asking}
+        onOpenChange={setAsking}
+        title={remove.title}
+        description={remove.description}
+        confirmLabel="Supprimer"
+        onConfirm={remove.onConfirm}
+      />
+    </>
+  );
+}
+
+const iconDanger =
+  "grid size-10 flex-none place-items-center rounded-[10px] text-text-2 hover:bg-hover hover:text-danger";
+
+/** The top of a sheet: back to its list, the trash, Annuler, and the save button, which submits
+ *  `form`. It stays off while there is nothing to save; the form checks `canSave` too (Enter). */
 export function SheetHeader({
   list,
   form,
   pending,
   canSave,
   label = "Enregistrer",
+  remove,
 }: {
   list: SheetList;
   form: string;
   pending: boolean;
   canSave: boolean;
   label?: string;
+  remove?: SheetRemove;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <BackLink list={list} />
+      <span className="ml-auto" />
+      {remove ? <RemoveButton remove={remove} /> : null}
       <Link
         to={list.to}
         params={"params" in list ? list.params : undefined}
-        className="ml-auto inline-flex h-10 items-center rounded-[10px] px-4 text-sm leading-5 font-medium text-text-2 no-underline hover:bg-hover hover:text-text"
+        className="inline-flex h-10 items-center rounded-[10px] px-4 text-sm leading-5 font-medium text-text-2 no-underline hover:bg-hover hover:text-text"
       >
         Annuler
       </Link>

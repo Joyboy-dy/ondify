@@ -507,7 +507,11 @@ body {
 [data-slot="select-content"],
 [data-slot="combobox-content"] {
   --list-height: var(--available-height);
-  width: var(--anchor-width);
+  /* At least as wide as its field, wider for a long name, never past the screen: an item never
+     wraps (see below). */
+  min-width: var(--anchor-width);
+  width: max-content;
+  max-width: min(360px, calc(100vw - 24px));
   max-height: min(320px, var(--list-height));
   overflow-y: auto;
   margin: 0;
@@ -536,6 +540,7 @@ body {
   border-radius: 8px;
   font-size: 15px;
   line-height: 22px;
+  white-space: nowrap;
   cursor: pointer;
 }
 :is(
@@ -753,4 +758,144 @@ body {
 .search-input::-webkit-search-cancel-button,
 .search-input::-webkit-search-decoration {
   appearance: none;
+}
+
+/* Scrollbars: thin, on a transparent track, drawn from the text colour (one dark background, so
+   no overlay layer). Old Chromium only gets the -webkit fallback; Safari keeps its own. */
+:root {
+  --scrollbar-thumb: color-mix(in oklch, var(--text) 22%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--text) 45%, transparent);
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+/* In the base layer, so a rail's "none" wins. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+  }
+}
+@supports not ((scrollbar-color: auto) or (font: -apple-system-body)) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--scrollbar-thumb) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --scrollbar-thumb: color-mix(in oklch, var(--text) 55%, transparent);
+  }
+}
+@media (forced-colors: active) {
+  :root {
+    scrollbar-color: auto;
+  }
+}
+
+/* In the components layer: a Tailwind class can still switch them off at a breakpoint. */
+@layer components {
+  /* A row of tabs or links that scrolls sideways: wheel, touch and keyboard, never a bar. */
+  .rail {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Where a list scrolls, its cut edge fades out instead of stopping dead. The fade follows the
+     scroll: none at the top until there is something above, none at the end once it is reached.
+     shortcut: without scroll-driven animations (older Firefox) the edges stay sharp, add a small
+     observer if that browser matters. */
+  .fade-y,
+  .fade-x {
+    --fade: 28px;
+    mask-image: linear-gradient(
+      var(--fade-direction),
+      transparent 0,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent 100%
+    );
+  }
+  .fade-y {
+    --fade-direction: to bottom;
+  }
+  .fade-x {
+    --fade: 24px;
+    --fade-direction: to right;
+  }
+  @supports (animation-timeline: scroll()) {
+    .fade-y {
+      animation:
+        fade-start linear both,
+        fade-end linear both;
+      animation-timeline: scroll(self block), scroll(self block);
+      animation-range:
+        0 var(--fade),
+        calc(100% - var(--fade)) 100%;
+    }
+    .fade-x {
+      animation:
+        fade-start linear both,
+        fade-end linear both;
+      animation-timeline: scroll(self inline), scroll(self inline);
+      animation-range:
+        0 var(--fade),
+        calc(100% - var(--fade)) 100%;
+    }
+  }
+}
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes fade-start {
+  from {
+    --fade-start: 0px;
+  }
+  to {
+    --fade-start: var(--fade);
+  }
+}
+@keyframes fade-end {
+  from {
+    --fade-end: var(--fade);
+  }
+  to {
+    --fade-end: 0px;
+  }
+}
+
+/* A picker's search field sits inside its popup, above the list: part of the popup, not a
+   form field. */
+.picker-content [data-slot="combobox-input"] {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  font-size: 14px;
+  line-height: 20px;
 }

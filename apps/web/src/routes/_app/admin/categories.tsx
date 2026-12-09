@@ -13,6 +13,8 @@ const TEXTS = {
   intro:
     "Elles classent la bibliothèque des auditeurs. Un morceau peut en avoir plusieurs. Sans image, une catégorie montre les pochettes de ses morceaux.",
   newLabel: "Nouvelle catégorie",
+  renameTitle: "Renommer la catégorie",
+  empty: "Aucune catégorie pour l'instant.",
   listLabel: "Liste des catégories",
   searchLabel: "Chercher une catégorie",
   deleteTitle: (name: string) => `Supprimer la catégorie ${name} ?`,

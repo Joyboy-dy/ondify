@@ -6,6 +6,7 @@ import {
   newPlaylistSchema,
   playlistNameSchema,
   playlistTrackSchema,
+  type PlaylistChoice,
   type PlaylistPage,
   type PlaylistRow,
   type Role,
@@ -20,12 +21,18 @@ const gone = { message: "Cette playlist n'existe plus." };
 const badName = { message: "Donne-lui un nom de 60 caractères au plus." };
 const unavailable = { message: "Ce morceau n'est plus disponible." };
 
-/** The listener's playlists by name, each with its first four covers for its mosaic. */
-export async function playlistRows(ownerId: string, role: Role): Promise<PlaylistRow[]> {
+/** The listener's playlists by name (all, the first `take`, or those `ids`), each with its first
+ *  four covers for its mosaic. */
+export async function playlistRows(
+  ownerId: string,
+  role: Role,
+  { ids, take }: { ids?: string[]; take?: number } = {},
+): Promise<PlaylistRow[]> {
   const heard = { track: audibleBy(role) };
   const playlists = await prisma.playlist.findMany({
-    where: { ownerId },
+    where: { ownerId, ...(ids ? { id: { in: ids } } : {}) },
     orderBy: { name: "asc" },
+    take,
     include: {
       _count: { select: { entries: { where: heard } } },
       entries: {
@@ -95,6 +102,20 @@ export const collectionRoutes = new Elysia()
   })
 
   .get("/playlists", ({ actor }) => playlistRows(actor.id, actor.role))
+
+  // "Enregistrer dans": every playlist by name, and which ones already hold the track.
+  .get("/playlists/holding/:trackId", async ({ actor, params }): Promise<PlaylistChoice[]> => {
+    const playlists = await prisma.playlist.findMany({
+      where: { ownerId: actor.id },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        entries: { where: { trackId: params.trackId }, select: { trackId: true }, take: 1 },
+      },
+    });
+    return playlists.map(({ id, name, entries }) => ({ id, name, holds: entries.length > 0 }));
+  })
 
   // shortcut: the limit is counted before the insert, two creations at once may pass it by one.
   .post("/playlists", async ({ actor, body, status }) => {

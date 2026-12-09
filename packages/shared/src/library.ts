@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Paged } from "./catalog";
 
 /**
  * Formats Ondify takes. MP3, and AAC in an M4A or MP4 file, are kept as they are: converting
@@ -103,8 +104,8 @@ export const wasConverted = (track: { sourceBytes: number; audioBytes: number | 
 
 export type Usage = { usedBytes: number; quotaBytes: number };
 
-export type ImportsPage = {
-  rows: ImportRow[];
+/** The latest imports first, one page at a time. */
+export type ImportsPage = Paged<ImportRow> & {
   usage: Usage;
   /** The downloader is set up: Admin · Importer offers to paste a link. */
   linkImport: boolean;

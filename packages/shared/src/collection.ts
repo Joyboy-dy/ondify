@@ -4,6 +4,9 @@ import type { CoverRef, TrackCard } from "./listen";
 /** A listener's own playlist, with its latest covers for its mosaic. */
 export type PlaylistRow = { id: string; name: string; trackCount: number; covers: CoverRef[] };
 
+/** One of the listener's playlists in "Enregistrer dans", and whether it holds the track. */
+export type PlaylistChoice = { id: string; name: string; holds: boolean };
+
 export type PlaylistPage = {
   playlist: { id: string; name: string; trackCount: number };
   tracks: TrackCard[];

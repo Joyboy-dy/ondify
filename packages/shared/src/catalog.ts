@@ -127,9 +127,13 @@ export type Choice = { id: string; name: string };
 export type LibraryPage = Paged<LibraryRow> & {
   /** Tracks under each state, for the current search and filters. */
   counts: Record<LibraryState, number>;
-  /** What the filters offer, and the artist the list is narrowed to. */
-  filters: { genres: Choice[]; categories: Choice[]; artist: Choice | null };
+  /** What the list is narrowed to, named for the filters' buttons. */
+  filters: { genre: Choice | null; category: Choice | null; artist: Choice | null };
 };
+
+/** The lists a filter or a bulk action picks from, searched by name a few at a time. */
+export const CHOICE_KINDS = ["genres", "categories", "artists"] as const;
+export type ChoiceKind = (typeof CHOICE_KINDS)[number];
 
 /** What may change on several tracks at once, deleting aside (agents are offered these). */
 export const trackChangeSchema = z.discriminatedUnion("type", [
@@ -140,13 +144,18 @@ export const trackChangeSchema = z.discriminatedUnion("type", [
 ]);
 
 /** Changes made to several tracks at once, from Admin · Bibliothèque (one page at most). */
-export const bulkTracksSchema = z.strictObject({
-  ids: z.array(z.string().min(1).max(40)).min(1).max(ADMIN_PAGE_SIZE),
-  action: z.discriminatedUnion("type", [
-    ...trackChangeSchema.options,
-    z.strictObject({ type: z.literal("delete") }),
-  ]),
-});
+export const bulkTracksSchema = z
+  .strictObject({
+    /** The tracks chosen on one page… */
+    ids: z.array(z.string().min(1).max(40)).min(1).max(ADMIN_PAGE_SIZE).optional(),
+    /** …or every track the list holds with these search and filters, across its pages. */
+    filter: libraryQuerySchema.omit({ page: true, tri: true }).optional(),
+    action: z.discriminatedUnion("type", [
+      ...trackChangeSchema.options,
+      z.strictObject({ type: z.literal("delete") }),
+    ]),
+  })
+  .refine((input) => (input.ids === undefined) !== (input.filter === undefined));
 export type BulkTracksInput = z.infer<typeof bulkTracksSchema>;
 
 /** How many tracks changed, and how many were left as they were (a sheet to fill first). */

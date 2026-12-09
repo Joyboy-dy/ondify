@@ -27,12 +27,14 @@ import {
   SelectValue,
 } from "@ui-sdk/react/select";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { toast } from "@ui-sdk/react/toast";
 import {
   LICENSES,
   formatDuration,
   licenseLabels,
   nameKey,
   type ArtistOption,
+  type BulkTracksResponse,
   type CategoryRow,
   type GenreOption,
   type ImageView,
@@ -109,6 +111,18 @@ function SheetForm({
   const artistName = (id: string) => artists.find((a) => a.id === id)?.name ?? "";
   const categoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? "";
 
+  const remove = async () => {
+    const result = await callApi<BulkTracksResponse>("/admin/tracks/bulk", {
+      ids: [track.id],
+      action: { type: "delete" },
+    });
+    if (!result.ok) return setError(result.message);
+    if (result.data.skipped)
+      return setError("Ce morceau est encore en cours d'envoi : réessaie dans un instant.");
+    toast(`« ${track.title} » supprimé`);
+    await navigate({ to: "/admin/bibliotheque" });
+  };
+
   const createArtist = async (name: string) => {
     const result = await callApi<ArtistOption>("/admin/artists", { name });
     if (!result.ok) throw new Error(result.message);
@@ -169,6 +183,13 @@ function SheetForm({
         pending={save.pending}
         canSave={canSave}
         label={track.published ? "Enregistrer" : "Publier"}
+        remove={{
+          label: "Supprimer le morceau",
+          title: `Supprimer « ${track.title} » ?`,
+          description:
+            "Le fichier, la pochette importée et les paroles sont effacés pour de bon. Les auditeurs ne pourront plus l'écouter, même hors ligne.",
+          onConfirm: () => void remove(),
+        }}
       />
 
       <div className="flex flex-col gap-1">

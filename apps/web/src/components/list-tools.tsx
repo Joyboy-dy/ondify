@@ -31,11 +31,14 @@ export function ListSearch({
   label,
   placeholder,
   onSearch,
+  size = "w-full flex-none sm:w-[360px]",
 }: {
   value: string;
   label: string;
   placeholder: string;
   onSearch: (query: string) => void;
+  /** Its width; beside other tools, it can grow and shrink with the room left. */
+  size?: string;
 }) {
   const [text, setText] = useState(value);
   const field = useRef<HTMLInputElement>(null);
@@ -56,7 +59,7 @@ export function ListSearch({
     <form
       role="search"
       onSubmit={(event) => event.preventDefault()}
-      className="flex h-10 w-full max-w-full flex-none items-center gap-2.5 rounded-[10px] border border-line bg-hover px-3 text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] sm:w-[360px]"
+      className={`${size} flex h-10 max-w-full items-center gap-2.5 rounded-[10px] border border-line bg-hover px-3 text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)]`}
     >
       <MagnifyingGlassIcon size={18} aria-hidden="true" className="flex-none" />
       <Input
@@ -165,7 +168,7 @@ export function FilterSelect<V extends string>({
       <SelectContent>
         {items.map((item) => (
           <SelectItem key={item.value} value={item.value}>
-            {item.label}
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
             <SelectItemIndicator>
               <CheckIcon size={16} aria-hidden="true" />
             </SelectItemIndicator>

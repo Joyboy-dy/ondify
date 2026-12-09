@@ -52,7 +52,8 @@ export function QueuePanel({ className = "" }: { className?: string }) {
             value={upcoming.map((track) => track.id)}
             onValueChange={reorder}
             label={(id) => byId.get(id)?.title}
-            className="-mt-2 m-0 flex min-h-0 list-none flex-col gap-0.5 overflow-y-auto p-0"
+            // A dragged track moves up and down only, so nothing spills sideways.
+            className="fade-y -mt-2 m-0 flex min-h-0 list-none flex-col gap-0.5 overflow-x-hidden overflow-y-auto p-0"
           >
             {(state) =>
               state.order.map((id) => {
@@ -62,7 +63,7 @@ export function QueuePanel({ className = "" }: { className?: string }) {
                   <parts.Item
                     key={id}
                     value={id}
-                    className="flex items-center gap-2 rounded-[10px] py-1.5 pr-2 hover:bg-hover data-dragging:relative data-dragging:z-10 data-dragging:bg-surface data-dragging:shadow-lg data-dragging:[translate:var(--drag-x,0)_var(--drag-y,0)] data-moving:bg-selected"
+                    className="flex items-center gap-2 rounded-[10px] py-1.5 pr-2 hover:bg-hover data-dragging:relative data-dragging:z-10 data-dragging:bg-surface data-dragging:shadow-lg data-dragging:[translate:0_var(--drag-y,0)] data-moving:bg-selected"
                   >
                     <parts.Handle
                       value={id}

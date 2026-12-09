@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Paged } from "./catalog";
 
 /** Stored roles (Better Auth `user.role`). Never shown as-is: use `roleLabels`. */
 export const ROLES = ["superadmin", "admin", "listener"] as const;
@@ -102,6 +103,9 @@ export const memberRowSchema = z.object({
   createdAt: z.string(),
 });
 export type MemberRow = z.infer<typeof memberRowSchema>;
+
+/** Admin · Auditeurs: the people who only listen, newest first. */
+export type ListenersPage = Paged<MemberRow>;
 
 /** A freshly created link: the only moment its address is known. */
 export const createdLinkSchema = z.object({ url: z.string(), expiresAt: z.string() });

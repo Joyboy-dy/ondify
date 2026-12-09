@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   artistsQuerySchema,
   libraryQuerySchema,
+  listQuerySchema,
   type ArtistSheet,
   type ArtistsPage,
   type CategoryRow,
@@ -14,15 +15,6 @@ import {
   type TrackSheetPage,
 } from "@ondify/shared";
 import { getFromApi } from "./api";
-
-export const getImports = createServerFn({ method: "GET" }).handler(
-  async (): Promise<ImportsPage> =>
-    (await getFromApi<ImportsPage>("/admin/imports")) ?? {
-      rows: [],
-      usage: { usedBytes: 0, quotaBytes: 0 },
-      linkImport: false,
-    },
-);
 
 export const getStorage = createServerFn({ method: "GET" }).handler(() =>
   getFromApi<StorageInfo>("/admin/storage"),
@@ -42,6 +34,17 @@ function queryString(values: Record<string, string | number | undefined>): strin
 
 const emptyPage = { rows: [], total: 0, page: 1, pageSize: 50 };
 
+export const getImports = createServerFn({ method: "GET" })
+  .validator(listQuerySchema.pick({ page: true }))
+  .handler(
+    async ({ data }): Promise<ImportsPage> =>
+      (await getFromApi<ImportsPage>(`/admin/imports${queryString(data)}`)) ?? {
+        ...emptyPage,
+        usage: { usedBytes: 0, quotaBytes: 0 },
+        linkImport: false,
+      },
+  );
+
 export const getLibrary = createServerFn({ method: "GET" })
   .validator(libraryQuerySchema)
   .handler(
@@ -49,7 +52,7 @@ export const getLibrary = createServerFn({ method: "GET" })
       (await getFromApi<LibraryPage>(`/admin/library${queryString(data)}`)) ?? {
         ...emptyPage,
         counts: { tous: 0, "a-remplir": 0, visibles: 0, masques: 0, "en-conversion": 0 },
-        filters: { genres: [], categories: [], artist: null },
+        filters: { genre: null, category: null, artist: null },
       },
   );
 

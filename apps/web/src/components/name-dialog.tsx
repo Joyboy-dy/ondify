@@ -12,13 +12,15 @@ import { FormAlert } from "@/components/form-alert";
 import { PrimaryButton } from "@/components/primary-button";
 import { useSubmit } from "@/lib/use-submit";
 
-/** Names a new playlist or renames one. `save` returns the error to show, or null. */
-export function PlaylistDialog({
+/** Names something new or renames it, like a playlist or a genre. `save` returns the error to
+ *  show, or null. */
+export function NameDialog({
   open,
   onOpenChange,
   title,
   name = "",
   saveLabel,
+  maxLength = 60,
   save,
 }: {
   open: boolean;
@@ -26,6 +28,7 @@ export function PlaylistDialog({
   title: string;
   name?: string;
   saveLabel: string;
+  maxLength?: number;
   save: (name: string) => Promise<string | null>;
 }) {
   const [text, setText] = useState(name);
@@ -52,7 +55,7 @@ export function PlaylistDialog({
               value={text}
               onValueChange={(value: string) => setText(value)}
               required
-              maxLength={60}
+              maxLength={maxLength}
               autoComplete="off"
               autoFocus
             />

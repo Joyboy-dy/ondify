@@ -8,18 +8,23 @@ import {
   AlertDialogTrigger,
 } from "@ui-sdk/react/alert-dialog";
 
-/** A row action that asks before it runs, like removing someone's access. */
+type Opened =
+  /** A text button opens it; `ariaLabel` names it when the same label repeats on every row. */
+  | { label: string; ariaLabel?: string; open?: never; onOpenChange?: never }
+  /** Something else opens it, like a menu item or an icon. */
+  | { label?: never; ariaLabel?: never; open: boolean; onOpenChange: (open: boolean) => void };
+
+/** An action that asks before it runs, like removing someone's access. */
 export function ConfirmAction({
   label,
   ariaLabel,
+  open,
+  onOpenChange,
   title,
   description,
   confirmLabel,
   onConfirm,
-}: {
-  label: string;
-  /** The name a screen reader hears when the visible label repeats on every row. */
-  ariaLabel?: string;
+}: Opened & {
   title: string;
   description: string;
   confirmLabel: string;
@@ -27,13 +32,17 @@ export function ConfirmAction({
 }) {
   return (
     <AlertDialog
-      onOpenChange={(open, details) => {
-        if (!open && details.returnValue === "confirm") onConfirm();
+      open={open}
+      onOpenChange={(next, details) => {
+        onOpenChange?.(next);
+        if (!next && details.returnValue === "confirm") onConfirm();
       }}
     >
-      <AlertDialogTrigger className="row-action" aria-label={ariaLabel}>
-        {label}
-      </AlertDialogTrigger>
+      {label !== undefined && (
+        <AlertDialogTrigger className="row-action" aria-label={ariaLabel}>
+          {label}
+        </AlertDialogTrigger>
+      )}
       <AlertDialogBackdrop />
       <AlertDialogContent>
         <div className="flex flex-col gap-2">

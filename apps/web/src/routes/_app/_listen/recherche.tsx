@@ -1,9 +1,10 @@
-import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
-import type { SearchPage } from "@ondify/shared";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import type { GenreTile, SearchPage } from "@ondify/shared";
 import { CategoryGrid, GenreGrid } from "@/features/listen/category-art";
 import { ArtistCards, BestResult } from "@/features/listen/search-results";
+import { Section as Block, pageTitle, seeAll, sectionTitle } from "@/features/listen/section";
 import { TrackList } from "@/features/listen/track-list";
-import { searchCatalog } from "@/server/listen.functions";
+import { getExplore, searchCatalog } from "@/server/listen.functions";
 
 const TYPES = [
   { id: "tout", label: "Tout" },
@@ -20,7 +21,8 @@ type Search = { q: string; type?: Narrowed };
 const isNarrowed = (value: unknown): value is Narrowed =>
   TYPES.some((item) => item.id !== "tout" && item.id === value);
 
-/** One search over the library, ranked like a music app: the closest name first. */
+/** One search over the library, ranked like a music app: the closest name first. The field
+ *  itself sits in the layout (SearchHero), so it keeps its focus while results load. */
 export const Route = createFileRoute("/_app/_listen/recherche")({
   validateSearch: (search: Record<string, unknown>): Search => {
     const q = typeof search.q === "string" ? search.q.slice(0, 100) : "";
@@ -28,47 +30,37 @@ export const Route = createFileRoute("/_app/_listen/recherche")({
   },
   // The type only changes what shows: switching it searches nothing again.
   loaderDeps: ({ search }) => ({ q: search.q.trim() }),
-  loader: async ({ deps }) => (deps.q ? await searchCatalog({ data: deps.q }) : null),
+  loader: async ({ deps }) =>
+    deps.q
+      ? { found: await searchCatalog({ data: deps.q }), genres: [] }
+      : { found: null, genres: (await getExplore()).genres.slice(0, 8) },
   head: () => ({ meta: [{ title: "Rechercher · Ondify" }] }),
   component: SearchRoute,
 });
 
-const layout = getRouteApi("/_app/_listen");
-const pageTitle = "m-0 text-[28px] leading-[34px] font-medium [overflow-wrap:anywhere]";
-const sectionTitle = "m-0 text-xl leading-7 font-medium";
 const quiet = "m-0 text-sm leading-5 text-muted";
 
 function SearchRoute() {
   const { q } = Route.useLoaderDeps();
-  const found = Route.useLoaderData();
-  return found ? <Results q={q} found={found} /> : <Browse />;
+  const { found, genres } = Route.useLoaderData();
+  return found ? <Results q={q} found={found} /> : <Browse genres={genres} />;
 }
 
-function Browse() {
-  const { categories, genres } = layout.useLoaderData();
+/** Before typing: a way in by genre, as music apps offer under their search. */
+function Browse({ genres }: { genres: GenreTile[] }) {
+  if (genres.length === 0) return null;
   return (
-    <>
-      <div className="flex flex-col gap-1">
-        <h1 className={pageTitle}>Rechercher</h1>
-        <p className={quiet}>Un titre, un artiste, une catégorie ou un genre.</p>
-      </div>
-      {categories.length > 0 && (
-        <section aria-labelledby="browse-categories" className="flex flex-col gap-4">
-          <h2 id="browse-categories" className={sectionTitle}>
-            Catégories
-          </h2>
-          <CategoryGrid categories={categories} />
-        </section>
-      )}
-      {genres.length > 0 && (
-        <section aria-labelledby="browse-genres" className="flex flex-col gap-4">
-          <h2 id="browse-genres" className={sectionTitle}>
-            Genres
-          </h2>
-          <GenreGrid genres={genres} />
-        </section>
-      )}
-    </>
+    <Block
+      id="browse"
+      title="Parcourir les genres"
+      more={
+        <Link to="/genres" className={seeAll}>
+          Tout voir
+        </Link>
+      }
+    >
+      <GenreGrid genres={genres} />
+    </Block>
   );
 }
 
@@ -194,12 +186,7 @@ function Section({
           {title}
         </h2>
         {more && (
-          <Link
-            to="/recherche"
-            search={{ q, type: more }}
-            replace
-            className="text-sm leading-5 font-medium text-muted no-underline hover:text-text hover:underline"
-          >
+          <Link to="/recherche" search={{ q, type: more }} replace className={seeAll}>
             Tout voir
           </Link>
         )}

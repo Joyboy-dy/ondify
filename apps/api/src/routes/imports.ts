@@ -1,12 +1,15 @@
 import { Elysia } from "elysia";
 import {
+  ADMIN_PAGE_SIZE,
   MAX_UPLOAD_BYTES,
   FORMAT_NAMES,
   ReclipError,
   audioFormatOf,
   callReclip,
+  clampPage,
   formatBytes,
   linkImportSchema,
+  listQuerySchema,
   readReclip,
   reclipProbeSchema,
   roomLeft,
@@ -28,16 +31,23 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
   .use(adminGuard)
 
   // A file still uploading is shown by the tab that sends it, with its progress.
-  .get("/imports", async (): Promise<ImportsPage> => {
+  .get("/imports", async ({ query }): Promise<ImportsPage> => {
+    const where = { status: { not: "UPLOADING" as const } };
+    const total = await prisma.track.count({ where });
+    const page = clampPage(listQuerySchema.parse(query).page ?? 1, total);
     const tracks = await prisma.track.findMany({
-      where: { status: { not: "UPLOADING" } },
-      orderBy: { createdAt: "desc" },
-      take: 100,
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * ADMIN_PAGE_SIZE,
+      take: ADMIN_PAGE_SIZE,
       include: withAiFlag,
     });
     const { RECLIP_URL, RECLIP_API_KEY } = getEnv();
     return {
       rows: tracks.map(toImportRow),
+      total,
+      page,
+      pageSize: ADMIN_PAGE_SIZE,
       usage: await getUsage(),
       linkImport: RECLIP_URL !== "" && RECLIP_API_KEY !== "",
     };

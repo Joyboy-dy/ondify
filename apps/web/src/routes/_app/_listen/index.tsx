@@ -4,6 +4,7 @@ import { formatDuration, isAdmin, trackSubtitle } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { quietButton } from "@/components/quiet-button";
 import { CategoryGrid, GenreGrid } from "@/features/listen/category-art";
+import { Section, seeAll as seeAllLink } from "@/features/listen/section";
 import { ArtistList, TrackGrid, TrackList, trackCount } from "@/features/listen/track-list";
 import { currentTrack, setExpanded, togglePlay, usePlayer } from "@/features/player/player-store";
 import { getHome } from "@/server/listen.functions";
@@ -68,9 +69,8 @@ function Resume() {
 }
 
 function HomePage() {
-  const { recent, ai } = Route.useLoaderData();
+  const { recent, ai, categories, genres, artists } = Route.useLoaderData();
   const { viewer } = layout.useRouteContext();
-  const { artists, categories, genres } = layout.useLoaderData();
 
   if (recent.length === 0) {
     return (
@@ -96,20 +96,30 @@ function HomePage() {
         <TrackGrid tracks={recent} source={{ label: "Ajoutés récemment", href: "/" }} />
       </section>
       {categories.length > 0 && (
-        <section aria-labelledby="categories-title" className="flex flex-col gap-4">
-          <h2 id="categories-title" className={sectionTitle}>
-            Catégories
-          </h2>
+        <Section
+          id="categories"
+          title="Catégories"
+          more={
+            <Link to="/bibliotheque" search={{ type: "categories" }} className={seeAllLink}>
+              Tout voir
+            </Link>
+          }
+        >
           <CategoryGrid categories={categories} />
-        </section>
+        </Section>
       )}
       {genres.length > 0 && (
-        <section aria-labelledby="genres-title" className="flex flex-col gap-4">
-          <h2 id="genres-title" className={sectionTitle}>
-            Genres
-          </h2>
+        <Section
+          id="genres"
+          title="Genres"
+          more={
+            <Link to="/genres" className={seeAllLink}>
+              Tout voir
+            </Link>
+          }
+        >
           <GenreGrid genres={genres} />
-        </section>
+        </Section>
       )}
       <div className="flex flex-wrap gap-10">
         {ai && (
@@ -137,10 +147,15 @@ function HomePage() {
             aria-labelledby="artists-title"
             className="flex min-w-0 flex-[1_1_260px] flex-col gap-3"
           >
-            <h2 id="artists-title" className={sectionTitle}>
-              Artistes
-            </h2>
-            <ArtistList artists={artists.slice(0, 6)} />
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id="artists-title" className={sectionTitle}>
+                Artistes
+              </h2>
+              <Link to="/bibliotheque" search={{ type: "artists" }} className={seeAllLink}>
+                Tout voir
+              </Link>
+            </div>
+            <ArtistList artists={artists} />
           </section>
         )}
       </div>

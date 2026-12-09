@@ -1,6 +1,7 @@
 import { Link, Outlet, createFileRoute, useLocation } from "@tanstack/react-router";
 import {
   BooksIcon,
+  CompassIcon,
   DownloadSimpleIcon,
   GearSixIcon,
   HouseIcon,
@@ -10,13 +11,13 @@ import type { Icon } from "@phosphor-icons/react";
 import { isAdmin } from "@ondify/shared";
 import { BrandLogo } from "@/components/brand-logo";
 import { navItem, sidePanel } from "@/components/side-panel";
-import { AccountMenu } from "@/features/listen/account-menu";
-import { SearchField } from "@/features/listen/search-field";
+import { SearchHero } from "@/features/listen/search-hero";
 import { ShelfList } from "@/features/listen/shelf";
+import { TopBar } from "@/features/listen/top-bar";
 import { useOnline } from "@/lib/use-online";
 import { getShelf } from "@/server/listen.functions";
 
-/** The listening space: the sidebar on a computer, a tab bar on a phone, search and account on top. */
+/** The listening space: the sidebar on a computer, a tab bar on a phone, the account on top. */
 export const Route = createFileRoute("/_app/_listen")({
   loader: () => getShelf(),
   component: ListenLayout,
@@ -53,6 +54,9 @@ function NavLinks({ tabs }: { tabs: boolean }) {
       >
         {label(MagnifyingGlassIcon, "Rechercher", size)}
       </Link>
+      <Link to="/explorer" className={className}>
+        {label(CompassIcon, "Explorer", size)}
+      </Link>
       {/* On a computer the library lives in the sidebar. */}
       {tabs && (
         <Link to="/bibliotheque" className={className}>
@@ -69,7 +73,7 @@ function NavLinks({ tabs }: { tabs: boolean }) {
 function ListenLayout() {
   const { viewer } = Route.useRouteContext();
   const shelf = Route.useLoaderData();
-  // On a phone the search field takes a whole row: it shows on the search page only.
+  // Outside the page itself, so the field keeps its focus while the results load.
   const searching = useLocation({ select: (location) => location.pathname === "/recherche" });
   return (
     <div className="flex min-h-svh">
@@ -81,7 +85,7 @@ function ListenLayout() {
         <nav aria-label="Principale" className="flex flex-col gap-0.5">
           <NavLinks tabs={false} />
         </nav>
-        <ShelfList shelf={shelf} heading="h2" />
+        <ShelfList shelf={shelf} />
         {isAdmin(viewer.role) && (
           <Link to="/admin" className={navItem}>
             <GearSixIcon size={20} aria-hidden="true" />
@@ -91,18 +95,9 @@ function ListenLayout() {
       </aside>
       {/* Centered in the space beside the sidebar, so a wide screen keeps a readable width. */}
       <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-3 md:px-8 md:pt-6">
-          <BrandLogo className="block h-8 w-[88px] md:hidden" />
-          <div
-            className={`${searching ? "flex" : "hidden md:flex"} order-last w-full md:order-none md:w-auto md:flex-1`}
-          >
-            <SearchField />
-          </div>
-          <div className="ml-auto">
-            <AccountMenu viewer={viewer} />
-          </div>
-        </header>
-        <main className="flex flex-col gap-10 px-4 pt-6 pb-[calc(40px+var(--player-space)+var(--nav-space))] md:px-8 md:pt-8">
+        <TopBar viewer={viewer} />
+        <main className="flex flex-col gap-10 px-4 pt-3 pb-[calc(40px+var(--player-space)+var(--nav-space))] md:px-8 md:pt-8">
+          {searching && <SearchHero shelf={shelf} />}
           <Outlet />
         </main>
       </div>

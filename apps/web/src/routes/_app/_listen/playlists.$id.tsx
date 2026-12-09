@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { DotsThreeVerticalIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { toast } from "@ui-sdk/react/toast";
 import { ConfirmAction } from "@/components/confirm-action";
-import { PlaylistDialog } from "@/features/collection/playlist-dialog";
+import { IconTip } from "@/components/icon-tip";
+import { menuContent, menuDanger, menuItem } from "@/components/menu-styles";
+import { NameDialog } from "@/components/name-dialog";
 import { CategoryCover } from "@/features/listen/category-art";
 import { GonePage, PlayAll } from "@/features/listen/play-all";
 import { TrackList, trackCount } from "@/features/listen/track-list";
@@ -22,6 +26,7 @@ function PlaylistPage() {
   const router = useRouter();
   const navigate = useNavigate();
   const [renaming, setRenaming] = useState(false);
+  const [removing, setRemoving] = useState(false);
   if (!page) return <GonePage message="Cette playlist a été supprimée." />;
   const { playlist, tracks } = page;
   const source = { label: playlist.name, href: `/playlists/${playlist.id}` };
@@ -42,13 +47,33 @@ function PlaylistPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-end gap-8">
+      {/* Changing or removing the playlist sits apart from playing it, in its corner menu. */}
+      <div className="relative flex flex-wrap items-end gap-8">
+        <Menu>
+          <IconTip
+            label="Plus d'options"
+            render={<MenuTrigger />}
+            className="absolute top-0 right-0 grid size-10 place-items-center rounded-full text-text-2 hover:bg-hover hover:text-text"
+          >
+            <DotsThreeVerticalIcon size={22} weight="bold" aria-hidden="true" />
+          </IconTip>
+          <MenuContent className={menuContent}>
+            <MenuItem onSelect={() => setRenaming(true)} className={menuItem}>
+              <PencilSimpleIcon size={18} aria-hidden="true" />
+              Modifier
+            </MenuItem>
+            <MenuItem onSelect={() => setRemoving(true)} className={menuDanger}>
+              <TrashIcon size={18} aria-hidden="true" />
+              Supprimer
+            </MenuItem>
+          </MenuContent>
+        </Menu>
         <CategoryCover
           id={playlist.id}
           covers={tracks.slice(0, 12).map((track) => ({ id: track.id, cover: track.cover }))}
           className="size-40 flex-none !rounded-xl shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
         />
-        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 pb-1">
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 pb-1 sm:pr-12">
           <span className="text-sm leading-5 text-text-2">Playlist</span>
           <h1 className="m-0 text-[32px] leading-10 font-medium [overflow-wrap:anywhere] md:text-[40px] md:leading-[48px]">
             {playlist.name}
@@ -56,21 +81,15 @@ function PlaylistPage() {
           <p className="m-0 text-sm leading-5 text-muted">{trackCount(playlist.trackCount)}</p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <PlayAll tracks={tracks} source={source} />
-        <div className="flex items-center">
-          <button type="button" onClick={() => setRenaming(true)} className="row-action">
-            Renommer
-          </button>
-          <ConfirmAction
-            label="Supprimer"
-            title={`Supprimer « ${playlist.name} » ?`}
-            description="La playlist disparaît. Ses morceaux restent dans la bibliothèque."
-            confirmLabel="Supprimer"
-            onConfirm={() => void remove()}
-          />
-        </div>
-      </div>
+      <PlayAll tracks={tracks} source={source} />
+      <ConfirmAction
+        open={removing}
+        onOpenChange={setRemoving}
+        title={`Supprimer « ${playlist.name} » ?`}
+        description="La playlist disparaît. Ses morceaux restent dans la bibliothèque."
+        confirmLabel="Supprimer"
+        onConfirm={() => void remove()}
+      />
       {tracks.length === 0 ? (
         <p className="m-0 text-muted">
           Cette playlist est vide. Ajoute des morceaux depuis leur menu, avec « Ajouter à une
@@ -83,11 +102,11 @@ function PlaylistPage() {
           playlist={{ id: playlist.id, name: playlist.name }}
         />
       )}
-      <PlaylistDialog
+      <NameDialog
         key={playlist.name}
         open={renaming}
         onOpenChange={setRenaming}
-        title="Renommer la playlist"
+        title="Modifier la playlist"
         name={playlist.name}
         saveLabel="Enregistrer"
         save={rename}

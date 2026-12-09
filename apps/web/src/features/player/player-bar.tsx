@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { CaretDownIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { trackSubtitle, type TrackCard } from "@ondify/shared";
 import {
   Drawer,
@@ -11,7 +11,8 @@ import {
 } from "@ui-sdk/react/drawer";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { Artwork } from "@/components/artwork";
-import { LikeButton } from "@/features/collection/like-button";
+import { IconTip } from "@/components/icon-tip";
+import { SaveButton } from "@/features/collection/save-button";
 import { TrackMenu } from "@/features/collection/track-menu";
 import { DownloadTrack } from "@/features/offline/download-buttons";
 import {
@@ -24,6 +25,7 @@ import {
   Volume,
 } from "./controls";
 import {
+  closePlayer,
   currentTrack,
   seekBy,
   setExpanded,
@@ -36,15 +38,33 @@ import {
 import { LyricsPanel } from "./lyrics-panel";
 import { QueuePanel } from "./queue-panel";
 
+/** The button the keyboard reached: Space must press it. One just clicked keeps the focus without
+ *  the ring, and then Space means play or pause, as in music apps. */
+const PRESSABLE =
+  "button, [role=button], [role=checkbox], [role=switch], [role=radio], [role=tab], [role=menuitem], [role=option], summary";
+const keyboardButton = () =>
+  !!document.activeElement?.closest(PRESSABLE)?.matches(":focus-visible");
+
+/** Play or pause from the keyboard. A button left focused by a click lets go of the focus first,
+ *  to its dialog when there is one, so its own Space press does not follow. */
+function spaceToPlay() {
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && focused.closest(PRESSABLE)) {
+    const dialog = focused.closest<HTMLElement>("[role=dialog]");
+    if (dialog) dialog.focus({ preventScroll: true });
+    else focused.blur();
+  }
+  togglePlay();
+}
+
 /** Space, ← →, L, Q and M. Inside the full-screen player they belong to its layer. */
 function PlayerShortcuts({ layer }: { layer?: React.RefObject<HTMLElement | null> }) {
   const ready = usePlayer((s) => s.queue !== null);
   const keys = (key: string) => (ready ? key : null);
-  useShortcut(keys("space"), togglePlay, {
+  useShortcut(keys("space"), spaceToPlay, {
     description: "Lecture ou pause",
     layer,
-    // Space on a focused button presses that button.
-    when: () => !document.activeElement?.closest("button"),
+    when: () => !keyboardButton(),
   });
   useShortcut(keys("arrowleft"), () => seekBy(-5), {
     description: "Reculer de 5 secondes",
@@ -91,14 +111,14 @@ function MiniProgress() {
   );
 }
 
-/** The cover and the title open the full-screen player. */
+/** The cover and the title open the full-screen player; "Enregistrer" follows the title. */
 function OpenPlayer({ track, cover }: { track: TrackCard; cover: string }) {
   return (
     <button
       type="button"
       onClick={() => setExpanded(true)}
       aria-label={`Ouvrir le lecteur, ${track.title}`}
-      className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left"
+      className="flex min-w-0 items-center gap-3 rounded-lg text-left"
     >
       <Artwork image={track.cover} kind="cover" seed={track.id} className={`flex-none ${cover}`} />
       <TrackLines track={track} />
@@ -119,12 +139,14 @@ export function PlayerBar() {
       <div
         role="region"
         aria-label="Lecteur"
-        className="glass fixed inset-x-2 bottom-[calc(8px+var(--nav-space))] z-30 rounded-xl shadow-[0_16px_48px_rgb(0_0_0/0.35)] md:right-3 md:bottom-3 md:left-[288px] md:rounded-2xl"
+        className="group/bar glass fixed inset-x-2 bottom-[calc(8px+var(--nav-space))] z-30 rounded-xl shadow-[0_16px_48px_rgb(0_0_0/0.35)] md:right-3 md:bottom-3 md:left-[288px] md:rounded-2xl"
       >
         <PlayerShortcuts />
         <div className="relative flex h-14 items-center gap-1 pr-1.5 pl-2 lg:hidden">
-          <OpenPlayer track={track} cover="size-10 !rounded-md" />
-          <LikeButton trackId={track.id} />
+          <div className="flex min-w-0 flex-1 items-center gap-1">
+            <OpenPlayer track={track} cover="size-10 !rounded-md" />
+            <SaveButton track={track} />
+          </div>
           <PlayButton size="small" />
           <span className="hidden sm:contents">
             <SkipButton to="next" size="small" />
@@ -133,9 +155,9 @@ export function PlayerBar() {
           <MiniProgress />
         </div>
         <div className="hidden h-[72px] grid-cols-[minmax(180px,1fr)_minmax(0,520px)_minmax(180px,1fr)] items-center gap-4 px-3 lg:grid">
-          <div className="flex min-w-0 items-center gap-1">
+          <div className="flex min-w-0 items-center gap-2">
             <OpenPlayer track={track} cover="size-12 !rounded-lg" />
-            <LikeButton trackId={track.id} />
+            <SaveButton track={track} />
           </div>
           <div className="flex min-w-0 flex-col items-center gap-0.5">
             <div className="flex items-center gap-1.5">
@@ -146,12 +168,31 @@ export function PlayerBar() {
           <div className="flex items-center justify-end">
             <PanelToggles size="small" />
             <Volume size="small" />
-            <CloseButton />
           </div>
         </div>
+        <CloseBubble />
       </div>
       <FullPlayer />
     </>
+  );
+}
+
+/**
+ * On a computer, closing waits outside the bar, just above its corner: it shows while the pointer
+ * is on the bar or the keyboard is in it, and lingers a moment so the pointer can reach it. Its
+ * padding bridges the gap. A phone keeps its × in the bar.
+ */
+function CloseBubble() {
+  return (
+    <div className="invisible absolute right-3 bottom-full hidden pb-2 opacity-0 transition-[opacity,visibility] delay-300 duration-150 group-focus-within/bar:visible group-focus-within/bar:opacity-100 group-focus-within/bar:delay-0 group-hover/bar:visible group-hover/bar:opacity-100 group-hover/bar:delay-0 motion-reduce:transition-none lg:block">
+      <IconTip
+        label="Fermer le lecteur"
+        onClick={closePlayer}
+        className="glass grid size-8 place-items-center rounded-full text-text-2 shadow-[0_8px_24px_rgb(0_0_0/0.35)] hover:text-text"
+      >
+        <XIcon size={16} aria-hidden="true" />
+      </IconTip>
+    </div>
   );
 }
 
@@ -167,9 +208,11 @@ function FullPlayer() {
   return (
     <Drawer open={expanded} onOpenChange={setExpanded}>
       <DrawerBackdrop className="bg-black/40" />
+      {/* Focus starts on the sheet, not on "Réduire": Space then plays instead of closing it. */}
       <DrawerContent
         ref={sheet}
-        className="player-sheet relative flex h-svh w-full flex-col overflow-hidden bg-bg text-text"
+        initialFocus="content"
+        className="player-sheet relative flex h-svh w-full flex-col overflow-hidden bg-bg text-text outline-none"
       >
         <PlayerShortcuts layer={sheet} />
         {track.cover && (
@@ -226,7 +269,7 @@ function FullPlayer() {
                 </DrawerTitle>
                 <p className="m-0 text-sm leading-5 text-text-2">{trackSubtitle(track)}</p>
               </div>
-              <LikeButton trackId={track.id} size={22} className="!size-10" />
+              <SaveButton track={track} size={24} className="!size-10" />
               <TrackMenu track={track} className="!size-10" />
             </div>
           </section>

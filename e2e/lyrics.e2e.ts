@@ -16,13 +16,13 @@ test("écouter avec les paroles en direct", async ({ page }) => {
   await expect(page).toHaveURL("/");
 
   // A track, converted and published.
-  await open(page, "/admin/importer");
+  await open(page, "/admin/importer?mode=fichiers");
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Choisir des fichiers" }).click();
   await (await chooser).setFiles(wav);
   const row = page.getByRole("listitem").filter({ hasText: /ondify-e2e-\d+\.wav/ });
   await expect(row.getByText("Converti")).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("link", { name: /^Décrire ondify-e2e-\d+\.wav$/ }).click();
+  await row.getByRole("link", { name: "Remplir la fiche" }).click();
   const trackId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
   await page.getByRole("combobox", { name: "Licence" }).click();
   await page.getByRole("option", { name: "Création personnelle" }).click();

@@ -1,15 +1,32 @@
 import { Elysia } from "elysia";
-import type { InvitationRow, MemberRow } from "@ondify/shared";
+import type { InvitationRow, ListenersPage, MemberRow } from "@ondify/shared";
 import {
+  ADMIN_PAGE_SIZE,
   canManageUser,
+  clampPage,
+  listQuerySchema,
   createInvitationSchema,
   invitableRoles,
   setAccessSchema,
   toRole,
 } from "@ondify/shared";
+import type { Prisma, User } from "@ondify/db";
 import { prisma } from "../db";
 import { createLink } from "../links";
 import { adminGuard } from "./guard";
+
+const TEAM_ROLES = ["superadmin", "admin"];
+
+function memberRow(u: User): MemberRow {
+  return {
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    role: toRole(u.role),
+    banned: u.banned ?? false,
+    createdAt: u.createdAt.toISOString(),
+  };
+}
 
 export const adminRoutes = new Elysia({ prefix: "/admin" })
   .use(adminGuard)
@@ -65,16 +82,44 @@ export const adminRoutes = new Elysia({ prefix: "/admin" })
     return { ok: true as const };
   })
 
-  .get("/members", async (): Promise<MemberRow[]> => {
-    const users = await prisma.user.findMany({ orderBy: { createdAt: "asc" } });
-    return users.map((u) => ({
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      role: toRole(u.role),
-      banned: u.banned ?? false,
-      createdAt: u.createdAt.toISOString(),
-    }));
+  // The team: a handful of people, without pages.
+  .get("/members", async (): Promise<MemberRow[]> =>
+    (
+      await prisma.user.findMany({
+        where: { role: { in: TEAM_ROLES } },
+        orderBy: { createdAt: "asc" },
+      })
+    ).map(memberRow),
+  )
+
+  .get("/listeners", async ({ query }): Promise<ListenersPage> => {
+    const { q = "", page: asked = 1 } = listQuerySchema.parse(query);
+    const words = q.trim();
+    // A role left empty reads as a listener, like everywhere else.
+    const where: Prisma.UserWhereInput = {
+      OR: [{ role: null }, { role: { notIn: TEAM_ROLES } }],
+      ...(words
+        ? {
+            AND: [
+              {
+                OR: [
+                  { name: { contains: words, mode: "insensitive" } },
+                  { email: { contains: words, mode: "insensitive" } },
+                ],
+              },
+            ],
+          }
+        : {}),
+    };
+    const total = await prisma.user.count({ where });
+    const page = clampPage(asked, total);
+    const users = await prisma.user.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      skip: (page - 1) * ADMIN_PAGE_SIZE,
+      take: ADMIN_PAGE_SIZE,
+    });
+    return { rows: users.map(memberRow), total, page, pageSize: ADMIN_PAGE_SIZE };
   })
 
   .post("/members/:id/reset-link", async ({ actor, params, status }) => {

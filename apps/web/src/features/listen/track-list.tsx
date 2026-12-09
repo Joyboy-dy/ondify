@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { CheckCircleIcon } from "@phosphor-icons/react/ssr";
 import { formatDuration, trackSubtitle, type ArtistRow, type TrackCard } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
-import { LikeButton, rowAction } from "@/features/collection/like-button";
+import { SaveButton, rowAction } from "@/features/collection/save-button";
 import { TrackMenu } from "@/features/collection/track-menu";
 import { useDownloads } from "@/features/offline/downloads";
 import { currentTrack, playTracks, usePlayer } from "@/features/player/player-store";
@@ -77,7 +77,7 @@ export function TrackList({
                 {formatDuration(track.durationMs)}
               </span>
             </button>
-            <LikeButton trackId={track.id} title={track.title} quiet />
+            <SaveButton track={track} quiet />
             <TrackMenu
               track={track}
               className={rowAction}

@@ -13,6 +13,8 @@ const TEXTS = {
   intro:
     "Un morceau a un genre au plus, repris du fichier quand il y figure. Les tuiles suivent cet ordre dans Rechercher et à l'Accueil ; un genre sans morceau visible n'y apparaît pas.",
   newLabel: "Nouveau genre",
+  renameTitle: "Renommer le genre",
+  empty: "Aucun genre pour l'instant.",
   listLabel: "Liste des genres",
   searchLabel: "Chercher un genre",
   deleteTitle: (name: string) => `Supprimer le genre ${name} ?`,
