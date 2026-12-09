@@ -1,13 +1,4 @@
-import type { ArtistHit, TrackCard } from "@ondify/shared";
-
-/** "Damsö — Ipséité" → "damso ipseite": case, accents and punctuation do not count. */
-export const normalize = (text: string): string =>
-  text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
+import { normalize, type ArtistRow, type TrackCard } from "@ondify/shared";
 
 const words = (text: string) => normalize(text).split(" ").filter(Boolean);
 
@@ -33,41 +24,31 @@ const DERIVED =
 const isDerived = (query: string, title: string) =>
   DERIVED.test(normalize(title)) && !DERIVED.test(normalize(query));
 
-export type TrackHit = { track: TrackCard; plays: number };
-
 const trackCloseness = (query: string, { title, artist }: TrackCard) => {
   const by = artist?.name ?? "";
   return closeness(query, [title, by, `${by} ${title}`, `${title} ${by}`]);
 };
 
-/** The tracks that match: originals before remixes and beats, then the closest, then the most
- *  played. A track that features the artist is real music; a beat named after them is not. */
-export function rankTracks(query: string, hits: TrackHit[]): TrackHit[] {
-  return hits
-    .map((hit) => ({
-      hit,
-      close: trackCloseness(query, hit.track),
-      derived: isDerived(query, hit.track.title),
+/** The tracks that match: originals before remixes and beats, then the closest; ties keep
+ *  the order they came in (newest first). A track that features the artist is real music. */
+export function rankTracks(query: string, tracks: TrackCard[]): TrackCard[] {
+  return tracks
+    .map((track) => ({
+      track,
+      close: trackCloseness(query, track),
+      derived: isDerived(query, track.title),
     }))
     .filter(({ close }) => close > 0)
-    .sort(
-      (a, b) =>
-        Number(a.derived) - Number(b.derived) || b.close - a.close || b.hit.plays - a.hit.plays,
-    )
-    .map(({ hit }) => hit);
+    .sort((a, b) => Number(a.derived) - Number(b.derived) || b.close - a.close)
+    .map(({ track }) => track);
 }
 
-/** The artists that match, the closest first, then the library's, then the most followed. */
-export function rankArtists(query: string, artists: ArtistHit[]): ArtistHit[] {
+/** The artists that match, the closest first, then those with the most tracks. */
+export function rankArtists(query: string, artists: ArtistRow[]): ArtistRow[] {
   return artists
     .map((artist) => ({ artist, close: closeness(query, [artist.name]) }))
     .filter(({ close }) => close > 0)
-    .sort(
-      (a, b) =>
-        b.close - a.close ||
-        Number(a.artist.platform !== null) - Number(b.artist.platform !== null) ||
-        (b.artist.followers ?? 0) - (a.artist.followers ?? 0),
-    )
+    .sort((a, b) => b.close - a.close || b.artist.trackCount - a.artist.trackCount)
     .map(({ artist }) => artist);
 }
 
@@ -76,8 +57,8 @@ export function rankArtists(query: string, artists: ArtistHit[]): ArtistHit[] {
 export function bestResult(
   query: string,
   tracks: TrackCard[],
-  artists: ArtistHit[],
-): { artist: ArtistHit } | { track: TrackCard } | null {
+  artists: ArtistRow[],
+): { artist: ArtistRow } | { track: TrackCard } | null {
   const [artist] = artists;
   if (artist && closeness(query, [artist.name]) >= 2) return { artist };
   const track = tracks.find(

@@ -14,8 +14,9 @@ const envSchema = z.object({
   S3_BUCKET: z.string().min(3),
   S3_ACCESS_KEY_ID: z.string().min(1),
   S3_SECRET_ACCESS_KEY: z.string().min(1),
-  /** Free, from devportal.jamendo.com. Empty: Découvrir shows Audius only. */
-  JAMENDO_CLIENT_ID: z.string().trim().default(""),
+  /** Reclip, the owner's downloader: pasting a link imports the track. Empty: no link field. */
+  RECLIP_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal("")]).default(""),
+  RECLIP_API_KEY: z.string().trim().default(""),
 });
 
 export type Env = z.infer<typeof envSchema>;

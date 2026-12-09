@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { platformNames } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { GonePage, PlayAll } from "@/features/listen/play-all";
 import { TrackList, trackCount } from "@/features/listen/track-list";
@@ -17,19 +16,7 @@ const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 function ArtistPage() {
   const page = Route.useLoaderData();
-  const { id } = Route.useParams();
-  if (!page) {
-    // "audius:…": an artist of another platform, which may only be slow to answer.
-    return (
-      <GonePage
-        message={
-          id.includes(":")
-            ? "Sa plateforme ne répond pas, ou ce compte n'existe plus. Réessaie dans un moment."
-            : "Cet artiste a été supprimé."
-        }
-      />
-    );
-  }
+  if (!page) return <GonePage message="Cet artiste a été supprimé." />;
   const { artist, tracks } = page;
   const source = { label: artist.name, href: `/artistes/${artist.id}` };
   return (
@@ -42,15 +29,11 @@ function ArtistPage() {
           className="size-40 flex-none shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
         />
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 pb-1">
-          <span className="text-sm leading-5 text-text-2">
-            {artist.platform ? `Artiste sur ${platformNames[artist.platform]}` : "Artiste"}
-          </span>
+          <span className="text-sm leading-5 text-text-2">Artiste</span>
           <h1 className="m-0 text-[32px] leading-10 font-medium md:text-[40px] md:leading-[48px]">
             {artist.name}
           </h1>
-          <p className="m-0 text-sm leading-5 text-muted">
-            {artist.platform ? "Ses morceaux les plus écoutés" : trackCount(tracks.length)}
-          </p>
+          <p className="m-0 text-sm leading-5 text-muted">{trackCount(tracks.length)}</p>
         </div>
       </div>
       {(artist.bio || artist.links.length > 0) && (

@@ -9,6 +9,7 @@ import {
   TagIcon,
   UploadSimpleIcon,
   UsersIcon,
+  VinylRecordIcon,
 } from "@phosphor-icons/react/ssr";
 import { isAdmin } from "@ondify/shared";
 import { BrandLogo } from "@/components/brand-logo";
@@ -26,6 +27,7 @@ const NAV = [
   { to: "/admin/bibliotheque", label: "Bibliothèque", Icon: MusicNotesIcon, ownerOnly: false },
   { to: "/admin/importer", label: "Importer", Icon: UploadSimpleIcon, ownerOnly: false },
   { to: "/admin/categories", label: "Catégories", Icon: TagIcon, ownerOnly: false },
+  { to: "/admin/genres", label: "Genres", Icon: VinylRecordIcon, ownerOnly: false },
   { to: "/admin/artistes", label: "Artistes", Icon: MicrophoneStageIcon, ownerOnly: false },
   { to: "/admin/invitations", label: "Invitations", Icon: LinkSimpleIcon, ownerOnly: false },
   { to: "/admin/equipe", label: "Équipe", Icon: UsersIcon, ownerOnly: false },

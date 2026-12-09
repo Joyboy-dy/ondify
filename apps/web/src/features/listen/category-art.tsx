@@ -1,25 +1,33 @@
 import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import type { CoverRef, ShelfCategory } from "@ondify/shared";
+import type { CoverRef, GenreTile, ImageView, ShelfCategory } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { toneFor } from "@/lib/generated-art";
 
 export const categoryName = (category: { isAi: boolean; name: string }) =>
   category.isAi ? "Catégorie IA" : category.name;
 
+/** The cover chosen in the admin stands alone; without one, the tracks' covers. */
+const shownCovers = (id: string, chosen: ImageView | null, covers: CoverRef[]): CoverRef[] =>
+  chosen ? [{ id, cover: chosen }] : covers;
+
 /**
- * A category's square picture, as music apps draw a playlist: four covers in a mosaic once it
- * holds four different ones, else its latest cover, else drawn waves. Decorative.
+ * A category's square picture: the one chosen in the admin, else as music apps draw a playlist,
+ * four covers in a mosaic once it holds four different ones, else its latest cover, else drawn
+ * waves. Decorative.
  */
 export function CategoryCover({
   id,
+  cover = null,
   covers,
   className,
 }: {
   id: string;
+  cover?: ImageView | null;
   covers: CoverRef[];
   className: string;
 }) {
+  if (cover) return <Artwork image={cover} kind="cover" seed={id} className={className} />;
   // Tracks of one album share a cover: a mosaic of the same picture says nothing.
   const distinct = covers.filter(
     (item, index) =>
@@ -118,8 +126,37 @@ export function CategoryGrid({ categories }: { categories: ShelfCategory[] }) {
             params={{ id: category.id }}
             className="group block rounded-xl no-underline"
           >
-            <CategoryArt id={category.id} covers={category.covers} className={tileShape}>
+            <CategoryArt
+              id={category.id}
+              covers={shownCovers(category.id, category.cover, category.covers)}
+              className={tileShape}
+            >
               <span className={tileLabel}>{categoryName(category)}</span>
+            </CategoryArt>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The genre tiles, drawn like the categories: its cover, or its latest track's, in the corner. */
+export function GenreGrid({ genres }: { genres: GenreTile[] }) {
+  return (
+    <ul className={tileGrid}>
+      {genres.map((genre) => (
+        <li key={genre.id}>
+          <Link
+            to="/genres/$id"
+            params={{ id: genre.id }}
+            className="group block rounded-xl no-underline"
+          >
+            <CategoryArt
+              id={genre.id}
+              covers={genre.cover.cover ? [genre.cover] : []}
+              className={tileShape}
+            >
+              <span className={tileLabel}>{genre.name}</span>
             </CategoryArt>
           </Link>
         </li>

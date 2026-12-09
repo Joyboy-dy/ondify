@@ -70,6 +70,7 @@ export function ShelfList({ shelf, heading }: { shelf: Shelf; heading: "h1" | "h
                 <Link to="/categories/$id" params={{ id: category.id }} className={row}>
                   <CategoryCover
                     id={category.id}
+                    cover={category.cover}
                     covers={category.covers}
                     className="size-11 flex-none !rounded-md"
                   />

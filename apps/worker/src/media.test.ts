@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { keepsItsAudio, parseProbe, progressFrom, rewrapsItsAudio } from "./media";
+import { genreFromTag, keepsItsAudio, parseProbe, progressFrom, rewrapsItsAudio } from "./media";
 
 describe("media", () => {
   test("parseProbe finds the audio codec, the cover and the tags in any case", () => {
@@ -16,6 +16,14 @@ describe("media", () => {
       tags: { title: "Nuit claire", album: "Heures lentes" },
       cover: "mjpeg",
     });
+  });
+
+  test("genreFromTag finds the admin's genre inside the file's tag", () => {
+    const genres = [{ name: "Rap" }, { name: "Électro" }, { name: "R&B" }];
+    expect(genreFromTag("Hip-Hop/Rap", genres)).toEqual({ name: "Rap" });
+    expect(genreFromTag(" electro ", genres)).toEqual({ name: "Électro" });
+    expect(genreFromTag("Rapide", genres)).toBeNull();
+    expect(genreFromTag(undefined, genres)).toBeNull();
   });
 
   test("parseProbe without audio nor duration", () => {

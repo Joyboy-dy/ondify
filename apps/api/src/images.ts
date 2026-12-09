@@ -47,8 +47,11 @@ export async function readCapped(
 /** Wikimedia Commons serves its files and, since late 2026, its thumbnails from these hosts. */
 const WIKIMEDIA_HOSTS = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
 
+/** Deezer serves its pictures from its image CDN. */
+const isDeezerHost = (host: string) => host === "dzcdn.net" || host.endsWith(".dzcdn.net");
+
 /** Hosts a chosen picture may be copied from: Cover Art Archive (and the Internet Archive it
- *  redirects to) and Wikimedia Commons. Nothing else is ever fetched. */
+ *  redirects to), Wikimedia Commons and Deezer. Nothing else is ever fetched. */
 export function isAllowedImageHost(url: URL): boolean {
   const host = url.hostname;
   return (
@@ -56,7 +59,8 @@ export function isAllowedImageHost(url: URL): boolean {
     (host === "coverartarchive.org" ||
       host === "archive.org" ||
       host.endsWith(".archive.org") ||
-      WIKIMEDIA_HOSTS.has(host))
+      WIKIMEDIA_HOSTS.has(host) ||
+      isDeezerHost(host))
   );
 }
 
@@ -128,6 +132,7 @@ export async function deleteImage(image: Pick<Image, "id" | "key"> | null): Prom
 /** The credit shown under a picture found online; none for a picture from the file or the admin. */
 export function creditOf(image: Pick<Image, "source" | "author" | "license">): string | null {
   if (image.source === "MUSICBRAINZ") return "Cover Art Archive";
+  if (image.source === "DEEZER") return "Deezer";
   if (image.source !== "WIKIMEDIA") return null;
   return [image.author, image.license, "Wikimedia Commons"].filter(Boolean).join(" · ");
 }
@@ -144,7 +149,12 @@ export async function imageFromChoice(body: unknown, userAgent: string): Promise
   if (!choice.success) throw new ImageError("Cette image ne vient pas d'une source prévue.");
   const { fullUrl, sourceUrl, author, license } = choice.data;
   const bytes = await fetchAllowedImage(fullUrl, userAgent);
-  const source = WIKIMEDIA_HOSTS.has(new URL(fullUrl).hostname) ? "WIKIMEDIA" : "MUSICBRAINZ";
+  const host = new URL(fullUrl).hostname;
+  const source = WIKIMEDIA_HOSTS.has(host)
+    ? "WIKIMEDIA"
+    : isDeezerHost(host)
+      ? "DEEZER"
+      : "MUSICBRAINZ";
   return saveImage(bytes, { source, sourceUrl, author, license });
 }
 

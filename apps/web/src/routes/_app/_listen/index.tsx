@@ -3,7 +3,7 @@ import { PauseIcon, PlayIcon, QuotesIcon } from "@phosphor-icons/react/ssr";
 import { formatDuration, isAdmin, trackSubtitle } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { quietButton } from "@/components/quiet-button";
-import { CategoryGrid } from "@/features/listen/category-art";
+import { CategoryGrid, GenreGrid } from "@/features/listen/category-art";
 import { ArtistList, TrackGrid, TrackList, trackCount } from "@/features/listen/track-list";
 import { currentTrack, setExpanded, togglePlay, usePlayer } from "@/features/player/player-store";
 import { getHome } from "@/server/listen.functions";
@@ -57,17 +57,10 @@ function Resume() {
             <Icon weight="fill" size={16} aria-hidden="true" />
             {playing ? "Pause" : "Reprendre"}
           </button>
-          {/* Découvrir's tracks come without lyrics. */}
-          {!track.origin && (
-            <button
-              type="button"
-              onClick={() => setExpanded(true)}
-              className={`${quietButton} h-11`}
-            >
-              <QuotesIcon size={18} aria-hidden="true" />
-              Lire les paroles
-            </button>
-          )}
+          <button type="button" onClick={() => setExpanded(true)} className={`${quietButton} h-11`}>
+            <QuotesIcon size={18} aria-hidden="true" />
+            Lire les paroles
+          </button>
         </div>
       </div>
     </section>
@@ -77,7 +70,7 @@ function Resume() {
 function HomePage() {
   const { recent, ai } = Route.useLoaderData();
   const { viewer } = layout.useRouteContext();
-  const { artists, categories } = layout.useLoaderData();
+  const { artists, categories, genres } = layout.useLoaderData();
 
   if (recent.length === 0) {
     return (
@@ -108,6 +101,14 @@ function HomePage() {
             Catégories
           </h2>
           <CategoryGrid categories={categories} />
+        </section>
+      )}
+      {genres.length > 0 && (
+        <section aria-labelledby="genres-title" className="flex flex-col gap-4">
+          <h2 id="genres-title" className={sectionTitle}>
+            Genres
+          </h2>
+          <GenreGrid genres={genres} />
         </section>
       )}
       <div className="flex flex-wrap gap-10">

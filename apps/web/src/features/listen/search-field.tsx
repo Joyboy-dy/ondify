@@ -12,7 +12,7 @@ export function SearchField() {
   const query = onResults && typeof search.q === "string" ? search.q : "";
   const [text, setText] = useState(query);
   const field = useRef<HTMLInputElement>(null);
-  // The platforms take a moment to answer: the loupe turns while the results come.
+  // On a slow network the loupe turns while the results come.
   const searching = useRouterState({
     select: (state) => state.status === "pending" && state.location.pathname === "/recherche",
   });

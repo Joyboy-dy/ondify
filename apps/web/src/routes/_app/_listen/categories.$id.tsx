@@ -26,6 +26,7 @@ function CategoryPage() {
       <div className="flex flex-wrap items-end gap-8">
         <CategoryCover
           id={category.id}
+          cover={category.cover}
           covers={tracks.slice(0, 12).map((track) => ({ id: track.id, cover: track.cover }))}
           className="size-40 flex-none !rounded-xl shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
         />

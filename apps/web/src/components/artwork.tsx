@@ -20,13 +20,10 @@ export function Artwork({
   className: string;
 }) {
   const shape = kind === "photo" ? "rounded-full" : "rounded-xl";
-  // A picture that does not load (another platform's server is down) gives way to its copies on
-  // other servers, then to the drawing.
-  const [failed, setFailed] = useState<string[]>([]);
-  const shown = image
-    ? ([image.url, ...(image.mirrors ?? [])].find((url) => !failed.includes(url)) ?? null)
-    : null;
-  const fail = (url: string) => setFailed((list) => (list.includes(url) ? list : [...list, url]));
+  // A picture that does not load (removed meanwhile, network gone) gives way to the drawing.
+  const [failed, setFailed] = useState<string | null>(null);
+  const shown = image && image.url !== failed ? image.url : null;
+  const fail = (url: string) => setFailed(url);
   const drawn = useMemo(() => (!shown && seed ? coverArt(seed) : null), [shown, seed]);
   const src = shown ?? drawn;
   if (src) {

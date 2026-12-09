@@ -179,21 +179,10 @@ function createAudio(): HTMLAudioElement {
   return element;
 }
 
-const warmed = new Set<string>();
-
-/** Asks the API to find where another platform's track lives, so pressing it starts at once.
- *  The API answers with a redirect, which is not followed: nothing is downloaded. */
-export function warmTrack(track: TrackCard | undefined) {
-  const audio = track?.origin?.audio;
-  if (!audio?.startsWith("/api/") || warmed.has(audio)) return;
-  warmed.add(audio);
-  void fetch(audio, { redirect: "manual" }).catch(() => warmed.delete(audio));
-}
-
 function load(queue: Queue, play: boolean, startAt = 0) {
   const track = queue.tracks[queue.index];
   if (!track || !audio) return;
-  const src = track.origin?.audio ?? `/api/tracks/${track.id}/audio`;
+  const src = `/api/tracks/${track.id}/audio`;
   // A failed load keeps its src: setting it again is what retries.
   if (audio.getAttribute("src") !== src || audio.error) audio.src = src;
   audio.currentTime = startAt;
@@ -201,8 +190,6 @@ function load(queue: Queue, play: boolean, startAt = 0) {
   showInMediaSession(track);
   save();
   if (play) void audio.play().catch(onPlayRefused);
-  const upcoming = nextIndex(queue, true);
-  if (upcoming !== null) warmTrack(queue.tracks[upcoming]);
 }
 
 function advance(ended: boolean) {

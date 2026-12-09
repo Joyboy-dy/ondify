@@ -60,7 +60,8 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET (32 characters or more)}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-${APP_URL}}
       SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:?Set SUPER_ADMIN_EMAIL}
-      JAMENDO_CLIENT_ID: ${JAMENDO_CLIENT_ID:-}
+      RECLIP_URL: ${RECLIP_URL:-}
+      RECLIP_API_KEY: ${RECLIP_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -74,6 +75,8 @@ services:
     environment:
       <<: *storage-environment
       ALIGN_URL: http://align:8000
+      RECLIP_URL: ${RECLIP_URL:-}
+      RECLIP_API_KEY: ${RECLIP_API_KEY:-}
     # Lets a conversion in progress finish; an interrupted one is picked up again later.
     stop_grace_period: 1m
     # The API applies the database migrations before it reports healthy.

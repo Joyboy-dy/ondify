@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  genreFromTag,
   MediaError,
   convertToAac,
   extractCover,
@@ -79,6 +80,14 @@ export async function processTrack(trackId: string): Promise<void> {
       }
     }
 
+    // A genre chosen in the admin wins over the file's tag.
+    const genre = track.genreId
+      ? null
+      : genreFromTag(
+          info.tags.genre,
+          await prisma.genre.findMany({ select: { id: true, name: true } }),
+        );
+
     // The admin may have removed the track while it was converted.
     const { count } = await prisma.track.updateMany({
       where: { id: track.id, status: "PROCESSING" },
@@ -91,6 +100,7 @@ export async function processTrack(trackId: string): Promise<void> {
         audioFormat,
         audioBytes: BigInt(audioBytes),
         coverId: cover?.id ?? null,
+        genreId: track.genreId ?? genre?.id ?? null,
         storedBytes: BigInt(audioBytes),
         progress: 100,
         error: null,

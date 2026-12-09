@@ -27,8 +27,9 @@ import { callApi, sendFile } from "@/lib/api";
 type SearchField = { name: string; label: string; value: string };
 
 /**
- * Finds a picture online (the API asks MusicBrainz or Wikidata) or takes a file, then stores
- * the chosen one. `path` is the API path of the picture, like /admin/tracks/<id>/cover.
+ * Finds a picture online (the API asks MusicBrainz, Wikidata or Deezer) or takes a file, then
+ * stores the chosen one. `path` is the API path of the picture, like /admin/tracks/<id>/cover.
+ * With `removable`, the picture can also be taken off (DELETE on the same path).
  */
 export function ImagePicker({
   label,
@@ -37,6 +38,9 @@ export function ImagePicker({
   fields,
   path,
   round = false,
+  triggerClassName = quietButton,
+  ariaLabel,
+  removable,
   onChanged,
 }: {
   label: string;
@@ -45,6 +49,10 @@ export function ImagePicker({
   fields: SearchField[];
   path: string;
   round?: boolean;
+  triggerClassName?: string;
+  /** The name a screen reader hears when the visible label repeats on every row. */
+  ariaLabel?: string;
+  removable?: { label: string; onRemoved: () => void };
   onChanged: (image: ImageView) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -94,6 +102,17 @@ export function ImagePicker({
     else setError(result.message);
   };
 
+  const remove = async () => {
+    if (!removable) return;
+    setBusy("remove");
+    setError(null);
+    const result = await callApi(path, undefined, "DELETE");
+    setBusy(null);
+    if (!result.ok) return setError(result.message);
+    removable.onRemoved();
+    setOpen(false);
+  };
+
   const onSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -112,7 +131,9 @@ export function ImagePicker({
         }
       }}
     >
-      <DialogTrigger className={quietButton}>{label}</DialogTrigger>
+      <DialogTrigger className={triggerClassName} aria-label={ariaLabel}>
+        {label}
+      </DialogTrigger>
       <DialogBackdrop />
       <DialogContent>
         <div className="flex flex-col gap-1">
@@ -200,7 +221,20 @@ export function ImagePicker({
               {busy === "upload" ? "Envoi en cours…" : "Envoyer une image"}
             </FileInputTrigger>
           </FileInput>
-          <DialogClose className="row-action">Fermer</DialogClose>
+          <span className="flex flex-wrap gap-1">
+            {removable ? (
+              <Button
+                type="button"
+                className="row-action"
+                focusableWhenDisabled
+                disabled={busy !== null}
+                onClick={() => void remove()}
+              >
+                {busy === "remove" ? "Retrait en cours…" : removable.label}
+              </Button>
+            ) : null}
+            <DialogClose className="row-action">Fermer</DialogClose>
+          </span>
         </div>
       </DialogContent>
     </Dialog>

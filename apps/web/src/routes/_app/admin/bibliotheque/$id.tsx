@@ -34,6 +34,7 @@ import {
   nameKey,
   type ArtistOption,
   type CategoryRow,
+  type GenreOption,
   type ImageView,
   type License,
   type TrackSheet,
@@ -86,16 +87,19 @@ function SheetForm({
   track,
   artists: initialArtists,
   categories: initialCategories,
+  genres,
 }: {
   track: TrackSheet;
   artists: ArtistOption[];
   categories: CategoryRow[];
+  genres: GenreOption[];
 }) {
   const navigate = useNavigate();
   const [artists, setArtists] = useState(initialArtists);
   const [categories, setCategories] = useState(initialCategories);
   const [artistId, setArtistId] = useState<string | null>(track.artist?.id ?? null);
   const [categoryIds, setCategoryIds] = useState(track.categoryIds);
+  const [genreId, setGenreId] = useState<string | null>(track.genreId);
   const [isAi, setIsAi] = useState(track.isAi);
   const [license, setLicense] = useState<License | null>(track.license);
   const [cover, setCover] = useState<ImageView | null>(track.cover);
@@ -131,7 +135,7 @@ function SheetForm({
 
   const save = useSubmit(async () => {
     if (!license) return "Choisis une licence.";
-    const sheet: TrackSheetInput = { title, artistId, isAi, categoryIds, license };
+    const sheet: TrackSheetInput = { title, artistId, isAi, categoryIds, genreId, license };
     const result = await callApi(`/admin/tracks/${track.id}/sheet`, sheet, "PUT");
     if (!result.ok) return result.message;
     await navigate({ to: "/admin/bibliotheque" });
@@ -143,12 +147,18 @@ function SheetForm({
     artistId !== (track.artist?.id ?? null) ||
     isAi !== track.isAi ||
     license !== track.license ||
+    genreId !== track.genreId ||
     categoryIds.length !== track.categoryIds.length ||
     categoryIds.some((id) => !track.categoryIds.includes(id));
   // Saving a sheet still to fill in is what publishes it: that one can always be saved.
   const canSave = changed || !track.published;
 
   const tagArtist = track.tags.artist?.trim();
+  const tagGenre = !genreId ? track.tags.genre?.trim() : undefined;
+  const genreItems = [
+    { value: "", label: "Aucun genre" },
+    ...genres.map((genre) => ({ value: genre.id, label: genre.name })),
+  ];
   const suggestArtist = tagArtist && !artistId ? tagArtist : null;
 
   return (
@@ -347,6 +357,38 @@ function SheetForm({
                 </ComboboxList>
               </ComboboxContent>
             </Combobox>
+          </Field>
+
+          <Field name="genre">
+            <FieldLabel>Genre</FieldLabel>
+            <Select
+              items={genreItems}
+              value={genreId ?? ""}
+              onValueChange={(value) =>
+                setGenreId(typeof value === "string" && value ? value : null)
+              }
+              placeholder="Aucun genre"
+            >
+              <SelectTrigger aria-describedby={tagGenre ? "track-genre-hint" : undefined}>
+                <SelectValue className="flex-1 truncate" />
+                <CaretDownIcon size={16} aria-hidden="true" className="text-muted" />
+              </SelectTrigger>
+              <SelectContent>
+                {genreItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                    <SelectItemIndicator>
+                      <CheckIcon size={16} aria-hidden="true" />
+                    </SelectItemIndicator>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {tagGenre ? (
+              <span id="track-genre-hint" className="text-sm leading-5 text-muted">
+                Dans le fichier : « {tagGenre} ». Les genres se gèrent dans Admin · Genres.
+              </span>
+            ) : null}
           </Field>
 
           <Field name="license">

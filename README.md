@@ -45,8 +45,8 @@ Seul `web` est publié, sur `127.0.0.1:3000` : un proxy TLS (Caddy, Traefik…) 
 L'API crée le bucket `ondify` au démarrage. Le premier calage automatique des paroles télécharge le
 modèle de transcription (environ 500 Mo) dans le volume `align-models` : il prend quelques minutes de plus.
 
-**Jamendo dans Découvrir.** Créer un compte gratuit sur devportal.jamendo.com, y déclarer l'appli,
-puis mettre son identifiant dans `JAMENDO_CLIENT_ID`. Sans lui, Découvrir ne montre qu'Audius.
+**Import par lien (Reclip).** Mettre l'adresse de Reclip dans `RECLIP_URL` et une clé d'API créée
+avec `reclip-core keys create` dans `RECLIP_API_KEY`. Vides, le champ de lien n'apparaît pas.
 
 **Filet de sécurité sur le stockage.** Le quota de l'appli se règle dans Admin · Stockage. En plus,
 poser un quota sur le bucket dans la console RustFS, un peu au-dessus de celui de l'appli :

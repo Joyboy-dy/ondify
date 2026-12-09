@@ -10,6 +10,9 @@ const envSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   /** The align service, which places lyrics on the music. Empty: lines are placed by ear only. */
   ALIGN_URL: z.union([z.url(), z.literal("")]).optional(),
+  /** Reclip, the owner's downloader: pasting a link imports the track. Empty: no link field. */
+  RECLIP_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal("")]).default(""),
+  RECLIP_API_KEY: z.string().trim().default(""),
 });
 
 const parsed = envSchema.safeParse(process.env);

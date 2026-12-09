@@ -4,6 +4,7 @@ import {
   artistSchema,
   categorySchema,
   createInvitationSchema,
+  genreSchema,
   imageChoiceSchema,
   trackSheetSchema,
 } from "@ondify/shared";
@@ -56,7 +57,7 @@ export const ADMIN_TOOLS = [
   tool({
     name: "read_track_sheet",
     description:
-      "Lit la fiche d'un morceau (titre, artiste, catégories, licence, généré par IA), avec les artistes et les catégories qu'on peut lui donner.",
+      "Lit la fiche d'un morceau (titre, artiste, catégories, genre, licence, généré par IA), avec les artistes, les catégories et les genres qu'on peut lui donner.",
     input: z.object({ trackId: id }),
     readOnly: true,
     run: ({ trackId }) => callApi(`/admin/tracks/${at(trackId)}/sheet`),
@@ -64,7 +65,7 @@ export const ADMIN_TOOLS = [
   tool({
     name: "fill_track_sheet",
     description:
-      "Enregistre la fiche d'un morceau converti et le publie : les auditeurs le voient ensuite. Chaque champ remplace l'ancien, lis d'abord la fiche. license : personal (création personnelle), free (libre de droits), cc0, cc-by ou cc-by-sa.",
+      "Enregistre la fiche d'un morceau converti et le publie : les auditeurs le voient ensuite. Chaque champ remplace l'ancien, lis d'abord la fiche. genreId : null pour aucun genre, absent pour le garder. license : personal (création personnelle), free (libre de droits), cc0, cc-by ou cc-by-sa.",
     input: trackSheetSchema.extend({ trackId: id }),
     run: ({ trackId, ...sheet }) => callApi(`/admin/tracks/${at(trackId)}/sheet`, sheet, "PUT"),
   }),
@@ -87,6 +88,45 @@ export const ADMIN_TOOLS = [
     input: categorySchema.extend({ categoryId: id }),
     run: ({ categoryId, name }) =>
       callApi(`/admin/categories/${at(categoryId)}`, { name }, "PATCH"),
+  }),
+  tool({
+    name: "list_genres",
+    description: "Liste les genres dans l'ordre de leurs tuiles, avec leur nombre de morceaux.",
+    input: z.object({}),
+    readOnly: true,
+    run: () => callApi("/admin/genres"),
+  }),
+  tool({
+    name: "create_genre",
+    description: "Crée un genre, placé en dernier. On le donne aux morceaux par leur fiche.",
+    input: genreSchema,
+    run: (genre) => callApi("/admin/genres", genre),
+  }),
+  tool({
+    name: "rename_genre",
+    description: "Renomme un genre.",
+    input: genreSchema.extend({ genreId: id }),
+    run: ({ genreId, name }) => callApi(`/admin/genres/${at(genreId)}`, { name }, "PATCH"),
+  }),
+  tool({
+    name: "find_tile_images",
+    description:
+      "Cherche sur Deezer des images pour la tuile d'une catégorie ou d'un genre (kind : categories ou genres), d'après un nom. Rien n'est copié avant set_tile_image.",
+    input: z.object({
+      kind: z.enum(["categories", "genres"]),
+      id,
+      name: z.string().min(1).max(40),
+    }),
+    readOnly: true,
+    run: ({ kind, id: tileId, name }) =>
+      callApi(`/admin/${kind}/${at(tileId)}/cover-proposals${search({ name })}`),
+  }),
+  tool({
+    name: "set_tile_image",
+    description:
+      "Pose une des images trouvées par find_tile_images : donne son fullUrl, son sourceUrl, son author et sa license tels quels.",
+    input: imageChoiceSchema.extend({ kind: z.enum(["categories", "genres"]), id }),
+    run: ({ kind, id: tileId, ...choice }) => callApi(`/admin/${kind}/${at(tileId)}/cover`, choice),
   }),
   tool({
     name: "list_artists",

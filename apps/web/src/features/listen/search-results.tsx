@@ -1,12 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { PlayIcon } from "@phosphor-icons/react/ssr";
-import { platformNames, trackSubtitle, type ArtistHit, type SearchPage } from "@ondify/shared";
+import { trackSubtitle, type ArtistRow, type SearchPage } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { playTracks } from "@/features/player/player-store";
 import type { QueueSource } from "@/features/player/queue";
-
-const artistKind = (artist: ArtistHit) =>
-  artist.platform ? `Artiste sur ${platformNames[artist.platform]}` : "Artiste";
 
 const bestCard =
   "group relative flex w-full flex-col gap-5 rounded-2xl bg-surface p-5 text-left text-text no-underline hover:bg-hover";
@@ -29,7 +26,7 @@ export function BestResult({
         <Artwork image={artist.photo} kind="photo" seed={artist.id} className="size-24" />
         <span className="flex min-w-0 flex-col gap-1">
           <span className={bestName}>{artist.name}</span>
-          <span className="text-sm leading-5 text-text-2">{artistKind(artist)}</span>
+          <span className="text-sm leading-5 text-text-2">Artiste</span>
         </span>
       </Link>
     );
@@ -61,7 +58,7 @@ export function BestResult({
 }
 
 /** Round portraits in a grid, as music apps show artists. */
-export function ArtistCards({ artists }: { artists: ArtistHit[] }) {
+export function ArtistCards({ artists }: { artists: ArtistRow[] }) {
   return (
     <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-5 p-0">
       {artists.map((artist) => (
@@ -79,7 +76,7 @@ export function ArtistCards({ artists }: { artists: ArtistHit[] }) {
             />
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-sm leading-5 font-medium">{artist.name}</span>
-              <span className="truncate text-xs leading-4 text-muted">{artistKind(artist)}</span>
+              <span className="truncate text-xs leading-4 text-muted">Artiste</span>
             </span>
           </Link>
         </li>

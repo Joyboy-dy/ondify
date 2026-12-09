@@ -37,13 +37,14 @@ const isLicense = (value: string | null): value is License =>
 async function categoryRows(): Promise<CategoryRow[]> {
   const categories = await prisma.category.findMany({
     orderBy: { name: "asc" },
-    include: { _count: { select: { tracks: true } } },
+    include: { cover: true, _count: { select: { tracks: true } } },
   });
   return categories.map((category) => ({
     id: category.id,
     name: category.name,
     isAi: category.key !== null,
     trackCount: category._count.tracks,
+    cover: imageView(category.cover),
   }));
 }
 
@@ -125,7 +126,7 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
   .get("/categories", (): Promise<CategoryRow[]> => categoryRows())
 
   .get("/tracks/:id/sheet", async ({ params, status }) => {
-    const [track, artists, categories, ai] = await Promise.all([
+    const [track, artists, categories, ai, genres] = await Promise.all([
       prisma.track.findUnique({
         where: { id: params.id },
         include: { artist: true, cover: true, categories: { select: { id: true } } },
@@ -135,6 +136,7 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
       prisma.artist.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
       categoryRows(),
       aiCategory(),
+      prisma.genre.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     ]);
     if (!track) return status(404, { message: "Ce morceau n'existe plus." });
     const ids = track.categories.map((category) => category.id);
@@ -152,6 +154,7 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
         durationMs: track.durationMs,
         tags: (track.tags ?? {}) as TrackSheetPage["track"]["tags"],
         artist: track.artist ? { id: track.artist.id, name: track.artist.name } : null,
+        genreId: track.genreId,
         categoryIds: ids.filter((id) => id !== ai),
         isAi: ids.includes(ai),
         license: isLicense(track.license) ? track.license : null,
@@ -161,6 +164,7 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
       },
       artists,
       categories: categories.filter((category) => !category.isAi),
+      genres,
     } satisfies TrackSheetPage;
   })
 
@@ -168,20 +172,21 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
   .put("/tracks/:id/sheet", async ({ params, body, status }) => {
     const parsed = trackSheetSchema.safeParse(body);
     if (!parsed.success) return status(400, { message: "Vérifie le titre et la licence." });
-    const { title, artistId, isAi, categoryIds, license } = parsed.data;
+    const { title, artistId, isAi, categoryIds, license, genreId } = parsed.data;
     const ids = sheetCategories(categoryIds, isAi, await aiCategory());
-    const [track, known, artist] = await Promise.all([
+    const [track, known, artist, genre] = await Promise.all([
       prisma.track.findUnique({ where: { id: params.id } }),
       prisma.category.count({ where: { id: { in: ids } } }),
       artistId ? prisma.artist.findUnique({ where: { id: artistId } }) : null,
+      genreId ? prisma.genre.findUnique({ where: { id: genreId } }) : null,
     ]);
     if (!track) return status(404, { message: "Ce morceau n'existe plus." });
     if (track.status !== "READY") {
       return status(409, { message: "Attends la fin de la conversion pour enregistrer la fiche." });
     }
-    if (known !== ids.length || (artistId && !artist)) {
+    if (known !== ids.length || (artistId && !artist) || (genreId && !genre)) {
       return status(409, {
-        message: "Une catégorie ou l'artiste a été supprimé. Recharge la page.",
+        message: "Une catégorie, le genre ou l'artiste a été supprimé. Recharge la page.",
       });
     }
     await prisma.track.update({
@@ -191,6 +196,9 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
         license,
         artist: artistId ? { connect: { id: artistId } } : { disconnect: true },
         categories: { set: ids.map((id) => ({ id })) },
+        ...(genreId === undefined
+          ? {}
+          : { genre: genreId ? { connect: { id: genreId } } : { disconnect: true } }),
         publishedAt: track.publishedAt ?? new Date(),
       },
     });
@@ -234,7 +242,7 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
       const category = await prisma.category.create({
         data: { name: parsed.data.name, nameKey: nameKey(parsed.data.name) },
       });
-      return { id: category.id, name: category.name, isAi: false, trackCount: 0 };
+      return { id: category.id, name: category.name, isAi: false, trackCount: 0, cover: null };
     } catch (error) {
       if (isTaken(error)) return status(409, { message: "Cette catégorie existe déjà." });
       throw error;
@@ -265,6 +273,11 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
     if (params.id === (await aiCategory())) {
       return status(409, { message: "La catégorie IA suit la case « Généré par IA »." });
     }
+    const category = await prisma.category.findUnique({
+      where: { id: params.id },
+      include: { cover: true },
+    });
     await prisma.category.deleteMany({ where: { id: params.id } });
+    await deleteImage(category?.cover ?? null);
     return { ok: true as const };
   });

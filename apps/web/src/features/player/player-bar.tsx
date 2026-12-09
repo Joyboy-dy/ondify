@@ -11,7 +11,6 @@ import {
 } from "@ui-sdk/react/drawer";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { Artwork } from "@/components/artwork";
-import { OriginCredit } from "@/features/discover/origin-link";
 import { DownloadTrack } from "@/features/offline/download-buttons";
 import {
   CloseButton,
@@ -219,7 +218,6 @@ function FullPlayer() {
                 {track.title}
               </DrawerTitle>
               <p className="m-0 text-sm leading-5 text-text-2">{trackSubtitle(track)}</p>
-              {track.origin && <OriginCredit origin={track.origin} />}
             </div>
           </section>
 

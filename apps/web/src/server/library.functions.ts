@@ -6,6 +6,7 @@ import {
   type ArtistSheet,
   type ArtistsPage,
   type CategoryRow,
+  type GenreRow,
   type ImportsPage,
   type LibraryPage,
   type StorageInfo,
@@ -52,6 +53,10 @@ export const getLibrary = createServerFn({ method: "GET" })
 
 export const getCategories = createServerFn({ method: "GET" }).handler(
   async () => (await getFromApi<CategoryRow[]>("/admin/categories")) ?? [],
+);
+
+export const getGenres = createServerFn({ method: "GET" }).handler(
+  async () => (await getFromApi<GenreRow[]>("/admin/genres")) ?? [],
 );
 
 /** Null when the track is gone: the page says so. */

@@ -6,7 +6,7 @@ import { ImageError } from "./images";
 import { announceOwnerSetup } from "./owner";
 import { adminRoutes } from "./routes/admin";
 import { artistRoutes } from "./routes/artists";
-import { discoverRoutes } from "./routes/discover";
+import { genreRoutes } from "./routes/genres";
 import { imageRoutes } from "./routes/images";
 import { importRoutes } from "./routes/imports";
 import { libraryRoutes } from "./routes/library";
@@ -14,6 +14,7 @@ import { linkRoutes } from "./routes/links";
 import { listenRoutes } from "./routes/listen";
 import { lyricsRoutes } from "./routes/lyrics";
 import { storageRoutes } from "./routes/storage";
+import { tileCoverRoutes } from "./routes/tile-covers";
 import { ensureBucket } from "./storage";
 import { dropInterruptedUploads } from "./tracks";
 
@@ -38,7 +39,9 @@ export const app = new Elysia({ prefix: "/api" })
   .use(imageRoutes)
   .use(storageRoutes)
   .use(listenRoutes)
-  .use(discoverRoutes);
+  .use(genreRoutes)
+  .use(tileCoverRoutes("categories"))
+  .use(tileCoverRoutes("genres"));
 
 if (import.meta.main) {
   const env = getEnv();

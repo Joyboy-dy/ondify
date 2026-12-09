@@ -91,7 +91,7 @@ describe("copied pictures", () => {
     expect(imageTypeOf(new TextEncoder().encode("<svg xmlns="))).toBeNull();
   });
 
-  test("only from the Cover Art Archive, the Internet Archive and Commons, over https", () => {
+  test("only from the Cover Art Archive, the Internet Archive, Commons and Deezer, over https", () => {
     const allowed = (url: string) => isAllowedImageHost(new URL(url));
     expect(allowed("https://coverartarchive.org/release-group/x/front-500")).toBe(true);
     expect(allowed("https://ia800.us.archive.org/1/items/x.jpg")).toBe(true);
@@ -100,6 +100,8 @@ describe("copied pictures", () => {
     expect(allowed("https://commons.wikimedia.org/wiki/File:a.jpg")).toBe(false);
     expect(allowed("http://upload.wikimedia.org/a.jpg")).toBe(false);
     expect(allowed("https://evilarchive.org/a.jpg")).toBe(false);
+    expect(allowed("https://cdn-images.dzcdn.net/images/artist/x/1000x1000.jpg")).toBe(true);
+    expect(allowed("https://evildzcdn.net/a.jpg")).toBe(false);
     expect(allowed("https://169.254.169.254/latest")).toBe(false);
   });
 

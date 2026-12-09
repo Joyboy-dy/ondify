@@ -54,7 +54,7 @@ describe("queue", () => {
 
   test("a new queue replaces the playing one, keeping only its settings", () => {
     const playing = startQueue(tracks, 0, source, { shuffle: false, repeat: "all" });
-    const other = { label: "Découvrir", href: "/decouvrir" };
+    const other = { label: "Rap", href: "/genres/genre-rap" };
     const queue = startQueue(tracks.slice(1), 2, other, playing);
     expect(queue.tracks[queue.index]?.id).toBe("d");
     expect(queue.source).toEqual(other);

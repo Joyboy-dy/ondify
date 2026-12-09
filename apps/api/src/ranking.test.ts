@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ArtistHit, TrackCard } from "@ondify/shared";
+import type { ArtistRow, TrackCard } from "@ondify/shared";
 import { bestResult, matches, rankArtists, rankTracks } from "./ranking";
 
 const track = (title: string, artist: string): TrackCard => ({
@@ -11,13 +11,11 @@ const track = (title: string, artist: string): TrackCard => ({
   isAi: false,
 });
 
-const artist = (name: string, followers: number, platform: ArtistHit["platform"] = "audius") => ({
+const artist = (name: string, trackCount: number): ArtistRow => ({
   id: name,
   name,
   photo: null,
-  trackCount: 3,
-  platform,
-  followers,
+  trackCount,
 });
 
 describe("search ranking", () => {
@@ -27,32 +25,32 @@ describe("search ranking", () => {
     expect(matches("silence damso", "Damso - Silence")).toBe(true);
   });
 
-  test("originals first, the closest, then the most played", () => {
+  test("originals first, then the closest, newest first among equals", () => {
     const ranked = rankTracks("damso", [
-      { track: track("Once upon a chord", "Adam Gill"), plays: 48_000 },
-      { track: track("DAMSO BEAT", "korbe"), plays: 525 },
-      { track: track("Macarena", "Damso"), plays: 300 },
-      { track: track("Bruxelles vie", "Damso"), plays: 900 },
-      { track: track("God Bless (feat. Damso)", "Hamza"), plays: 5_000 },
-    ]).map((hit) => hit.track.title);
-    expect(ranked).toEqual(["Bruxelles vie", "Macarena", "God Bless (feat. Damso)", "DAMSO BEAT"]);
+      track("Once upon a chord", "Adam Gill"),
+      track("DAMSO BEAT", "korbe"),
+      track("God Bless (feat. Damso)", "Hamza"),
+      track("Macarena", "Damso"),
+      track("Bruxelles vie", "Damso"),
+    ]).map((found) => found.title);
+    expect(ranked).toEqual(["Macarena", "Bruxelles vie", "God Bless (feat. Damso)", "DAMSO BEAT"]);
   });
 
   test("a remix asked for is not pushed down", () => {
     const ranked = rankTracks("silence remix", [
-      { track: track("Silence (remix)", "aelx"), plays: 10 },
-      { track: track("Silence", "aelx"), plays: 900 },
-    ]).map((hit) => hit.track.title);
+      track("Silence (remix)", "aelx"),
+      track("Silence", "aelx"),
+    ]).map((found) => found.title);
     expect(ranked).toEqual(["Silence (remix)"]);
   });
 
-  test("artists: the exact name, then the library, then the most followed", () => {
+  test("artists: the exact name, then those with the most tracks", () => {
     const ranked = rankArtists("nina", [
-      artist("Nina Rose", 9_000),
-      artist("Nina", 10),
-      artist("Nina Blue", 50, null),
-      artist("Marina", 99_000),
-    ]).map((hit) => hit.name);
+      artist("Nina Rose", 2),
+      artist("Nina", 1),
+      artist("Nina Blue", 9),
+      artist("Marina", 40),
+    ]).map((found) => found.name);
     expect(ranked).toEqual(["Nina", "Nina Blue", "Nina Rose"]);
   });
 

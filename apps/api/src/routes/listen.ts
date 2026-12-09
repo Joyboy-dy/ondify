@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import type { Prisma } from "@ondify/db";
+import type { Image, Prisma } from "@ondify/db";
 import {
   AI_CATEGORY_KEY,
   isAdmin,
@@ -8,6 +8,8 @@ import {
   type ArtistRow,
   type CategoryPage,
   type CategoryRow,
+  type GenrePage,
+  type GenreTile,
   type HomePage,
   type Role,
   type SearchPage,
@@ -17,7 +19,6 @@ import {
   type TrackLyrics,
 } from "@ondify/shared";
 import { prisma } from "../db";
-import { platformArtist } from "../discover";
 import { imageView } from "../images";
 import { parseRange } from "../range";
 import { bestResult, matches, rankArtists, rankTracks } from "../ranking";
@@ -55,13 +56,44 @@ const toCategoryRow = (category: {
   id: string;
   name: string;
   key: string | null;
+  cover: Image | null;
   _count: { tracks: number };
 }): CategoryRow => ({
   id: category.id,
   name: category.name,
   isAi: category.key !== null,
   trackCount: category._count.tracks,
+  cover: imageView(category.cover),
 });
+
+const GENRE_TILE = {
+  cover: true,
+  ...PUBLISHED_COUNT,
+  // The latest cover stands in for a picture the admin has not chosen.
+  tracks: {
+    where: { ...PUBLISHED, coverId: { not: null } },
+    orderBy: { publishedAt: "desc" },
+    take: 1,
+    select: { cover: true },
+  },
+} satisfies Prisma.GenreInclude;
+
+const toGenreTile = (genre: Prisma.GenreGetPayload<{ include: typeof GENRE_TILE }>): GenreTile => ({
+  id: genre.id,
+  name: genre.name,
+  trackCount: genre._count.tracks,
+  cover: { id: genre.id, cover: imageView(genre.cover ?? genre.tracks[0]?.cover ?? null) },
+});
+
+/** Genres with something to play, in the admin's order. */
+async function genreTiles(where: Prisma.GenreWhereInput = {}): Promise<GenreTile[]> {
+  const genres = await prisma.genre.findMany({
+    where: { ...where, tracks: { some: PUBLISHED } },
+    orderBy: [{ position: "asc" }, { name: "asc" }],
+    include: GENRE_TILE,
+  });
+  return genres.map(toGenreTile);
+}
 
 /** Newest first. shortcut: `take` caps long lists, paginate once a page holds more. */
 async function publishedTracks(where: Prisma.TrackWhereInput, take: number): Promise<TrackCard[]> {
@@ -91,11 +123,12 @@ async function artistRows(where: Prisma.ArtistWhereInput, take?: number): Promis
 }
 
 /** Categories that hold something to play, each with its four latest covers for its mosaic. */
-async function categoryRows(where: Prisma.CategoryWhereInput): Promise<ShelfCategory[]> {
+async function categoryRows(where: Prisma.CategoryWhereInput = {}): Promise<ShelfCategory[]> {
   const categories = await prisma.category.findMany({
     where: { ...where, tracks: { some: PUBLISHED } },
     orderBy: { name: "asc" },
     include: {
+      cover: true,
       ...PUBLISHED_COUNT,
       // shortcut: Prisma may read every published link and keep four per category in memory;
       // fine for a personal library, a lateral join past tens of thousands of tracks.
@@ -113,7 +146,7 @@ async function categoryRows(where: Prisma.CategoryWhereInput): Promise<ShelfCate
   }));
 }
 
-const NOTHING: SearchPage = { best: null, tracks: [], artists: [], categories: [] };
+const NOTHING: SearchPage = { best: null, tracks: [], artists: [], categories: [], genres: [] };
 
 /** Everything a listener reads: the catalogue and the audio. Admins see the same. */
 export const listenRoutes = new Elysia()
@@ -121,8 +154,12 @@ export const listenRoutes = new Elysia()
 
   // shortcut: every artist on the shelf (it scrolls on its own), cap it past a few hundred.
   .get("/shelf", async (): Promise<Shelf> => {
-    const [categories, artists] = await Promise.all([categoryRows({}), artistRows({})]);
-    return { categories, artists };
+    const [categories, artists, genres] = await Promise.all([
+      categoryRows(),
+      artistRows({}),
+      genreTiles(),
+    ]);
+    return { categories, artists, genres };
   })
 
   .get("/home", async (): Promise<HomePage> => {
@@ -135,7 +172,6 @@ export const listenRoutes = new Elysia()
     return { recent, ai: { id: ai.id, trackCount: ai._count.tracks, tracks } };
   })
 
-  // The library only: the platforms answer apart (/discover/search), often seconds later.
   .get("/search", async ({ query }): Promise<SearchPage> => {
     const text = (query.q ?? "").trim().slice(0, 100);
     if (!text) return NOTHING;
@@ -146,45 +182,50 @@ export const listenRoutes = new Elysia()
       .flatMap((word) =>
         word ? [{ OR: [{ title: contains(word) }, { artist: { name: contains(word) } }] }] : [],
       );
-    const [own, ownArtists, categories] = await Promise.all([
+    const [found, foundArtists, categories, genres] = await Promise.all([
       publishedTracks({ AND: eachWord }, 50),
       artistRows({ name: contains(text) }, 12),
-      categoryRows({ name: contains(text) }),
+      // A few dozen of each: filtered here, where accents do not count ("electro" finds Électro).
+      categoryRows(),
+      genreTiles(),
     ]);
-    const tracks = rankTracks(
-      text,
-      own.map((track) => ({ track, plays: 0 })),
-    ).map((hit) => hit.track);
-    const artists = rankArtists(
-      text,
-      ownArtists.map((artist) => ({ ...artist, platform: null, followers: null })),
-    );
+    const tracks = rankTracks(text, found);
+    const artists = rankArtists(text, foundArtists);
     return {
       best: bestResult(text, tracks, artists),
       tracks,
       artists,
       categories: categories.filter((category) => matches(text, category.name)),
+      genres: genres.filter((genre) => matches(text, genre.name)),
     };
   })
 
   .get("/categories/:id", async ({ params, status }) => {
     const category = await prisma.category.findUnique({
       where: { id: params.id },
-      include: PUBLISHED_COUNT,
+      include: { cover: true, ...PUBLISHED_COUNT },
     });
     if (!category) return status(404, { message: "Cette catégorie n'existe plus." });
     const tracks = await publishedTracks({ categories: { some: { id: category.id } } }, 500);
     return { category: toCategoryRow(category), tracks } satisfies CategoryPage;
   })
 
+  .get("/genres/:id", async ({ params, status }) => {
+    const genre = await prisma.genre.findUnique({ where: { id: params.id }, include: GENRE_TILE });
+    if (!genre) return status(404, { message: "Ce genre n'existe plus." });
+    const tracks = await publishedTracks({ genreId: genre.id }, 500);
+    return {
+      genre: {
+        id: genre.id,
+        name: genre.name,
+        trackCount: genre._count.tracks,
+        cover: imageView(genre.cover),
+      },
+      tracks,
+    } satisfies GenrePage;
+  })
+
   .get("/artists/:id", async ({ params, status }) => {
-    // "audius:…" or "jamendo:…": an artist of another platform.
-    if (params.id.includes(":")) {
-      return (
-        (await platformArtist(params.id)) ??
-        status(404, { message: "Cet artiste ne répond pas sur sa plateforme." })
-      );
-    }
     const artist = await prisma.artist.findUnique({
       where: { id: params.id },
       include: { photo: true },
@@ -197,7 +238,6 @@ export const listenRoutes = new Elysia()
         bio: artist.bio ?? "",
         links: artist.links,
         photo: imageView(artist.photo),
-        platform: null,
       },
       tracks: await publishedTracks({ artistId: artist.id }, 500),
     } satisfies ArtistPage;

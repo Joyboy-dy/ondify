@@ -16,11 +16,7 @@ const cache = new Map<string, Promise<LyricLine[] | null>>();
 /** After an admin saves a track's lyrics, the player asks for them again. */
 export const forgetLyrics = (trackId: string) => cache.delete(trackId);
 
-// A track from Découvrir ("audius:…") has no lyrics here.
-const fromPlatform = (trackId: string) => trackId.includes(":");
-
 function lyricsOf(trackId: string): Promise<LyricLine[] | null> {
-  if (fromPlatform(trackId)) return Promise.resolve([]);
   let lines = cache.get(trackId);
   if (!lines) {
     lines = callApi<TrackLyrics>(`/tracks/${encodeURIComponent(trackId)}/lyrics`).then((result) => {
@@ -62,11 +58,7 @@ export function LyricsPanel({ trackId, className = "" }: { trackId: string; clas
       {lines === undefined ? null : lines === null ? (
         <p className={notice}>Les paroles ne se chargent pas pour l'instant.</p>
       ) : lines.length === 0 ? (
-        <p className={notice}>
-          {fromPlatform(trackId)
-            ? "Pas de paroles pour les morceaux de Découvrir."
-            : "Pas encore de paroles pour ce morceau."}
-        </p>
+        <p className={notice}>Pas encore de paroles pour ce morceau.</p>
       ) : isTimed(lines) ? (
         <TimedLines lines={lines} />
       ) : (

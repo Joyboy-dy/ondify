@@ -3,7 +3,10 @@
 /** A problem with the file itself: retrying will not help, and the message is for the admin. */
 export class MediaError extends Error {}
 
-export type Tags = { title?: string; artist?: string; album?: string };
+import { normalize } from "@ondify/shared";
+
+export type Tags = { title?: string; artist?: string; album?: string; genre?: string };
+const TAG_NAMES = new Set(["title", "artist", "album", "genre"]);
 
 export type Probe = {
   durationMs: number | null;
@@ -25,6 +28,17 @@ type FfprobeOutput = {
   format?: { duration?: string; tags?: Record<string, string> };
 };
 
+/** The admin's genre named by the file's tag: "Hip-Hop/Rap" finds Rap, "electro" finds Électro. */
+export function genreFromTag<T extends { name: string }>(tag: string | undefined, genres: T[]) {
+  const parts = new Set(
+    (tag ?? "")
+      .split(/[/;,|]/)
+      .map(normalize)
+      .filter(Boolean),
+  );
+  return genres.find((genre) => parts.has(normalize(genre.name))) ?? null;
+}
+
 /** Reads ffprobe's JSON. Tag names vary in case between formats (TITLE, title). */
 export function parseProbe(output: FfprobeOutput): Probe {
   const streams = output.streams ?? [];
@@ -36,9 +50,7 @@ export function parseProbe(output: FfprobeOutput): Probe {
   const tags: Tags = {};
   for (const [key, value] of Object.entries(raw)) {
     const name = key.toLowerCase();
-    if ((name === "title" || name === "artist" || name === "album") && value.trim()) {
-      tags[name] = value.trim();
-    }
+    if (TAG_NAMES.has(name) && value.trim()) tags[name as keyof Tags] = value.trim();
   }
   const seconds = Number(output.format?.duration);
   return {

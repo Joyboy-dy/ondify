@@ -10,9 +10,7 @@ const waitingLabel = (online: boolean) =>
   online ? "Téléchargement en cours" : "Reprendra au retour du réseau";
 
 /** Beside "Tout lire" on a category or an artist: keeps the whole list on this device. */
-export function DownloadAll({ tracks: listed }: { tracks: TrackCard[] }) {
-  // Tracks from other platforms only stream: they never go on the device.
-  const tracks = listed.filter((track) => !track.origin);
+export function DownloadAll({ tracks }: { tracks: TrackCard[] }) {
   const items = useDownloads();
   const online = useOnline();
   const [message, setMessage] = useState<string | null>(null);
@@ -80,8 +78,6 @@ const icon =
 export function DownloadTrack({ track }: { track: TrackCard }) {
   const item = useDownloads().find((each) => each.track.id === track.id);
   const online = useOnline();
-  // Découvrir's tracks stay on their platform: Jamendo forbids offline listening.
-  if (track.origin) return null;
   if (item?.state === "done") {
     return (
       <button

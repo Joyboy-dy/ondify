@@ -1,7 +1,6 @@
 import { Link, Outlet, createFileRoute, useLocation } from "@tanstack/react-router";
 import {
   BooksIcon,
-  CompassIcon,
   DownloadSimpleIcon,
   GearSixIcon,
   HouseIcon,
@@ -53,9 +52,6 @@ function NavLinks({ tabs }: { tabs: boolean }) {
         activeOptions={{ includeSearch: false }}
       >
         {label(MagnifyingGlassIcon, "Rechercher", size)}
-      </Link>
-      <Link to="/decouvrir" className={className} activeOptions={{ includeSearch: false }}>
-        {label(CompassIcon, "Découvrir", size)}
       </Link>
       {/* On a computer the library lives in the sidebar. */}
       {tabs && (

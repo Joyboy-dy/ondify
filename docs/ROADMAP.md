@@ -124,7 +124,7 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   Mêmes routes et mêmes droits que l'admin connecté ; une suppression demande une confirmation dans la page.
 - Tests E2E : écouter hors ligne (réseau coupé dans le navigateur de test).
 
-## Phase 7 — Découvrir ✅
+## Phase 7 — Découvrir ✅ (retirée en phase 8)
 
 Demandée par le propriétaire le 2026-12-09 : écouter aussi des morceaux venus d'autres plateformes, à part des catégories d'Ondify.
 
@@ -134,6 +134,33 @@ Demandée par le propriétaire le 2026-12-09 : écouter aussi des morceaux venus
 - Chaque morceau crédite l'artiste et la plateforme, avec un lien vers sa page (exigé par Jamendo).
 - L'API interroge les plateformes : Jamendo avec `JAMENDO_CLIENT_ID` (gratuit, sur devportal.jamendo.com ; vide, Jamendo n'apparaît pas), Audius sans clé. Elle garde les tendances quelques minutes en mémoire, et la page reste utilisable quand une plateforme ne répond pas.
 - Tests : la traduction des réponses des deux plateformes en morceaux, sans réseau. Pas de test E2E : il dépendrait de services extérieurs.
+
+## Phase 8 — Bibliothèque seule, genres et couvertures ✅
+
+Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de Jamendo (chargements lents, images en panne, recherche peu fiable). Tout ce qui s'écoute est dans la bibliothèque d'Ondify.
+
+- Retirer Découvrir : page, entrée du menu, recherche sur les plateformes, lecture par redirection, code de l'API et `JAMENDO_CLIENT_ID`.
+- **Genres**, gérés dans l'admin comme les catégories : nom, pochette choisie (envoyée, ou celle d'un de ses morceaux), ordre d'affichage. Un morceau a au plus un genre, choisi sur sa fiche ; à l'import, le genre écrit dans le fichier est repris quand il existe déjà.
+- **Catégories** : une pochette choisie dans l'admin, sinon la mosaïque de leurs pochettes.
+- Côté écoute : les genres en tuiles dans Rechercher et sur l'accueil, une page par genre ; la recherche trouve aussi les genres.
+
+## Phase 9 — Import par lien et images automatiques ⏳
+
+- Coller un lien de morceau, d'album ou de playlist (Spotify, Deezer, Apple Music, SoundCloud, Bandcamp, YouTube Music…) dans Admin · Importer. L'API demande le fichier à **Reclip** (outil du propriétaire, `RECLIP_URL` et `RECLIP_API_KEY`, vides : le champ n'apparaît pas) ; le worker le télécharge en M4A, le range dans le stockage, puis la conversion habituelle reprend (doublons, quota, pochette et étiquettes du fichier).
+- Un morceau venu d'un lien arrive rempli : titre, artiste (retrouvé par son nom, ou créé), pochette, genre ; licence « Droits réservés à l'artiste » ; visible dès qu'il est prêt. Tout reste modifiable.
+- **Deezer** (API publique sans clé, usage personnel non commercial) pour les images : photo d'un artiste créé par un lien, prise quand le nom correspond exactement ; propositions de photos et de pochettes dans les fiches, avant MusicBrainz et Wikimedia.
+
+## Phase 10 — Admin : recherche, filtres et actions groupées ⏳
+
+- Bibliothèque : filtres par genre, catégorie et artiste, « sans paroles », tri (récents, titre, durée) ; sélection de plusieurs morceaux pour les rendre visibles ou les masquer, les ranger dans une catégorie, leur donner un genre, les supprimer.
+- Artistes : tri et filtre « sans photo ». Catégories et genres : recherche.
+- Recherche sans accents pour les morceaux et les artistes, côté écoute comme côté admin (« beyonce » trouve Beyoncé) : extension `unaccent` de PostgreSQL. Les catégories et les genres l'ont déjà.
+
+## Phase 11 — Favoris et playlists ⏳
+
+- « J'aime » sur chaque morceau (liste, lecteur) et une liste « Titres likés ».
+- Playlists personnelles : créer, renommer, supprimer ; ajouter un morceau depuis une liste ou le lecteur, retirer, réordonner. Elles se lisent et se téléchargent comme une catégorie.
+- Chaque auditeur voit seulement les siennes, dans sa bibliothèque.
 
 ## Journal
 
@@ -223,3 +250,12 @@ Demandée par le propriétaire le 2026-12-09 : écouter aussi des morceaux venus
   - une pochette Audius en panne essaie ses copies sur les autres serveurs d'Audius avant l'onde dessinée ;
   - les catégories montrent une mosaïque de quatre pochettes, les genres deux pochettes réelles de la semaine ;
   - paroles : points d'attente pendant l'intro et les longues pauses, ligne chantée en clair, suivi qui se met en pause quand on fait défiler à la main ; aucune parole pour les morceaux des plateformes (Audius n'en fournit pas, LRCLIB n'en connaît aucune sur les tendances).
+- **2026-12-09 · Phase 8 : bibliothèque seule, genres et couvertures.**
+  - Découvrir est retiré : page, menu, recherche et lecture sur Audius et Jamendo, code de l'API, `JAMENDO_CLIENT_ID` (remplacé par `RECLIP_URL` et `RECLIP_API_KEY` pour la phase 9) ;
+  - Admin · Genres : ajouter, renommer, supprimer, ordonner, choisir une image ; dix genres de départ (Pop, Rap, R&B, Afro, Électro, Rock, Jazz, Chill, Ambient, Classique) ;
+  - Admin · Catégories : la même liste, avec une image par catégorie ; « Revenir aux pochettes » rend la mosaïque ;
+  - images des catégories et des genres proposées par Deezer (images de genres puis de playlists), ou envoyées ;
+  - fiche d'un morceau : un champ Genre, avec le genre lu dans le fichier en indice ; le worker reprend ce genre à l'import quand il existe ;
+  - écoute : tuiles de genres dans Rechercher et à l'Accueil, une page par genre, onglet Genres dans les résultats ; « electro » trouve Électro ;
+  - outils WebMCP pour les genres et les images des tuiles ;
+  - vérifié dans le navigateur à 375 et 1440 px : recherche, page de genre, accueil, admin des genres (image Deezer choisie, ordre), fiche ; pas vérifié : un import réel d'un fichier portant une étiquette de genre (couvert par un test unitaire seulement).

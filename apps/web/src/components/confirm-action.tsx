@@ -11,12 +11,15 @@ import {
 /** A row action that asks before it runs, like removing someone's access. */
 export function ConfirmAction({
   label,
+  ariaLabel,
   title,
   description,
   confirmLabel,
   onConfirm,
 }: {
   label: string;
+  /** The name a screen reader hears when the visible label repeats on every row. */
+  ariaLabel?: string;
   title: string;
   description: string;
   confirmLabel: string;
@@ -28,7 +31,9 @@ export function ConfirmAction({
         if (!open && details.returnValue === "confirm") onConfirm();
       }}
     >
-      <AlertDialogTrigger className="row-action">{label}</AlertDialogTrigger>
+      <AlertDialogTrigger className="row-action" aria-label={ariaLabel}>
+        {label}
+      </AlertDialogTrigger>
       <AlertDialogBackdrop />
       <AlertDialogContent>
         <div className="flex flex-col gap-2">
