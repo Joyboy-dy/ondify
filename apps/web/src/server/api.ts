@@ -56,3 +56,13 @@ export async function proxyToApi(request: Request): Promise<Response> {
     headers: responseHeaders,
   });
 }
+
+/** GET on the API from server code, with the visitor's cookies. Null when it fails. */
+export async function getFromApi<T>(path: string): Promise<T | null> {
+  const cookie = getRequestHeader("cookie");
+  const response = await fetch(new URL(`/api${path}`, getApiUrl()), {
+    headers: cookie ? { cookie } : undefined,
+  }).catch(() => null);
+  if (!response?.ok) return null;
+  return (await response.json()) as T;
+}

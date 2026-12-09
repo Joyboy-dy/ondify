@@ -5,6 +5,10 @@ const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   API_PORT: z.coerce.number().int().positive().default(3191),
   DATABASE_URL: z.url(),
+  APP_URL: z.url(),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  BETTER_AUTH_URL: z.url(),
+  SUPER_ADMIN_EMAIL: z.email().trim().toLowerCase(),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -17,12 +17,19 @@ export const Route = createRootRoute({
       {
         title: "Ondify",
       },
+      { name: "description", content: "Ta musique, et rien d'autre." },
+      { name: "theme-color", content: "#121212", media: "(prefers-color-scheme: dark)" },
+      { name: "theme-color", content: "#edebe6", media: "(prefers-color-scheme: light)" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/site.webmanifest" },
     ],
   }),
   shellComponent: RootDocument,

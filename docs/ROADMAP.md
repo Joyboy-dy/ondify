@@ -8,7 +8,7 @@ Légende : ✅ terminé · 🚧 en cours · ⏳ à venir
 
 ---
 
-## Phase 0 — Fondation technique ⏳
+## Phase 0 — Fondation technique ✅
 
 - Monorepo Bun : `apps/web` (TanStack Start), `apps/api` (Elysia), `apps/worker` (créé avec `bun init`, pas de recette Groundwork), `packages/shared` (Zod) et `packages/db` (Prisma 7).
 - Services locaux dans Docker : PostgreSQL 17 (port 5452) et RustFS (API 9019, console 9119).
@@ -17,7 +17,7 @@ Légende : ✅ terminé · 🚧 en cours · ⏳ à venir
 - AGENTS.md, règles, skills, variables d'environnement d'exemple, `bun run check` au vert.
 - Page de bienvenue aux couleurs d'Ondify (Nuit, Lin, Sable ; Manrope) sur http://localhost:3190.
 
-## Phase 1 — Authentification complète ⏳
+## Phase 1 — Authentification complète 🚧
 
 Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk/react` et `@ui-sdk/core`, versions épinglées) et Phosphor (`@phosphor-icons/react`, import `/ssr` côté serveur).
 
@@ -125,3 +125,13 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
 - Tests E2E : écouter hors ligne (réseau coupé dans le navigateur de test).
 
 ## Journal
+
+- **2026-12-09 · Phase 0 terminée.** Setup Groundwork, `bun run check` au vert, dépôt GitHub privé créé à la demande du propriétaire.
+- **2026-12-09 · Phase 1, API et écrans livrés ; reste les tests E2E.** Écarts au plan ci-dessus :
+  - une seule table `access_link` pour les trois sortes de liens (invitation, nouveau mot de passe, premier compte), jeton haché, au lieu d'une table `invitation` ;
+  - pas de transaction commune avec Better Auth : le lien est réservé par une mise à jour atomique, puis `createUser` crée le compte ; en cas d'échec, le lien est rendu ;
+  - Admin · Équipe est ouvert aux admins, qui n'agissent que sur les auditeurs ; le propriétaire agit sur tous les comptes sauf le sien ;
+  - un auditeur qui ouvre `/admin` est renvoyé à l'accueil ; l'API, elle, répond 403 ;
+  - un lien envoyé ne peut plus être recopié (seule son empreinte est gardée) : sa ligne propose seulement « Révoquer » ;
+  - le seed crée l'admin et l'auditeur de test, jamais le propriétaire : son compte passe toujours par le lien de premier compte ;
+  - tests E2E pas encore écrits (Playwright n'est pas installé) : les parcours ont été vérifiés à la main dans le navigateur, en clair et en sombre, de 390 à 1440 px, et par les tests de l'API.

@@ -144,13 +144,29 @@
   ],
   "uiLanguage": "fr",
   "github": {
-    "repo": null,
+    "repo": "Joyboy-dy/ondify",
     "visibility": "private",
     "description": "Lecteur de musique personnel, auto-hébergé et sans publicité : ses propres morceaux, y compris créés par IA, classés et écoutés partout avec les paroles en direct, même hors ligne.",
     "topics": [
       "music-player",
       "self-hosted",
-      "music-library"
+      "music-library",
+      "web-app",
+      "typescript",
+      "docker",
+      "bun",
+      "tanstack-start",
+      "elysia",
+      "better-auth",
+      "postgresql",
+      "prisma",
+      "zod",
+      "ui-sdk",
+      "phosphor",
+      "rustfs",
+      "cloudflare-r2",
+      "ffmpeg",
+      "docker-ghcr"
     ],
     "homepage": null
   },

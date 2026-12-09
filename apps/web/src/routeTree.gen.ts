@@ -9,54 +9,187 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as ConnexionRouteImport } from './routes/connexion'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as ITokenRouteImport } from './routes/i.$token'
+import { Route as PremierCompteTokenRouteImport } from './routes/premier-compte.$token'
+import { Route as ReinitialiserTokenRouteImport } from './routes/reinitialiser.$token'
+import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminEquipeRouteImport } from './routes/_app/admin/equipe'
+import { Route as AppAdminInvitationsRouteImport } from './routes/_app/admin/invitations'
 
-const IndexRoute = IndexRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnexionRoute = ConnexionRouteImport.update({
+  id: '/connexion',
+  path: '/connexion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AppRoute,
 } as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ITokenRoute = ITokenRouteImport.update({
+  id: '/i/$token',
+  path: '/i/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PremierCompteTokenRoute = PremierCompteTokenRouteImport.update({
+  id: '/premier-compte/$token',
+  path: '/premier-compte/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReinitialiserTokenRoute = ReinitialiserTokenRouteImport.update({
+  id: '/reinitialiser/$token',
+  path: '/reinitialiser/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminEquipeRoute = AppAdminEquipeRouteImport.update({
+  id: '/equipe',
+  path: '/equipe',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminInvitationsRoute = AppAdminInvitationsRouteImport.update({
+  id: '/invitations',
+  path: '/invitations',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AppIndexRoute
+  '/connexion': typeof ConnexionRoute
+  '/admin': typeof AppAdminRouteWithChildren
   '/api/$': typeof ApiSplatRoute
+  '/i/$token': typeof ITokenRoute
+  '/premier-compte/$token': typeof PremierCompteTokenRoute
+  '/reinitialiser/$token': typeof ReinitialiserTokenRoute
+  '/admin/equipe': typeof AppAdminEquipeRoute
+  '/admin/invitations': typeof AppAdminInvitationsRoute
+  '/admin/': typeof AppAdminIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/connexion': typeof ConnexionRoute
   '/api/$': typeof ApiSplatRoute
+  '/i/$token': typeof ITokenRoute
+  '/premier-compte/$token': typeof PremierCompteTokenRoute
+  '/reinitialiser/$token': typeof ReinitialiserTokenRoute
+  '/': typeof AppIndexRoute
+  '/admin/equipe': typeof AppAdminEquipeRoute
+  '/admin/invitations': typeof AppAdminInvitationsRoute
+  '/admin': typeof AppAdminIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/connexion': typeof ConnexionRoute
+  '/_app/admin': typeof AppAdminRouteWithChildren
   '/api/$': typeof ApiSplatRoute
+  '/i/$token': typeof ITokenRoute
+  '/premier-compte/$token': typeof PremierCompteTokenRoute
+  '/reinitialiser/$token': typeof ReinitialiserTokenRoute
+  '/_app/': typeof AppIndexRoute
+  '/_app/admin/equipe': typeof AppAdminEquipeRoute
+  '/_app/admin/invitations': typeof AppAdminInvitationsRoute
+  '/_app/admin/': typeof AppAdminIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/$'
+  fullPaths:
+    | '/'
+    | '/connexion'
+    | '/admin'
+    | '/api/$'
+    | '/i/$token'
+    | '/premier-compte/$token'
+    | '/reinitialiser/$token'
+    | '/admin/equipe'
+    | '/admin/invitations'
+    | '/admin/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/$'
-  id: '__root__' | '/' | '/api/$'
+  to:
+    | '/connexion'
+    | '/api/$'
+    | '/i/$token'
+    | '/premier-compte/$token'
+    | '/reinitialiser/$token'
+    | '/'
+    | '/admin/equipe'
+    | '/admin/invitations'
+    | '/admin'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/connexion'
+    | '/_app/admin'
+    | '/api/$'
+    | '/i/$token'
+    | '/premier-compte/$token'
+    | '/reinitialiser/$token'
+    | '/_app/'
+    | '/_app/admin/equipe'
+    | '/_app/admin/invitations'
+    | '/_app/admin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  ConnexionRoute: typeof ConnexionRoute
   ApiSplatRoute: typeof ApiSplatRoute
+  ITokenRoute: typeof ITokenRoute
+  PremierCompteTokenRoute: typeof PremierCompteTokenRoute
+  ReinitialiserTokenRoute: typeof ReinitialiserTokenRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connexion': {
+      id: '/connexion'
+      path: '/connexion'
+      fullPath: '/connexion'
+      preLoaderRoute: typeof ConnexionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
     }
     '/api/$': {
       id: '/api/$'
@@ -65,12 +198,86 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/i/$token': {
+      id: '/i/$token'
+      path: '/i/$token'
+      fullPath: '/i/$token'
+      preLoaderRoute: typeof ITokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/premier-compte/$token': {
+      id: '/premier-compte/$token'
+      path: '/premier-compte/$token'
+      fullPath: '/premier-compte/$token'
+      preLoaderRoute: typeof PremierCompteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reinitialiser/$token': {
+      id: '/reinitialiser/$token'
+      path: '/reinitialiser/$token'
+      fullPath: '/reinitialiser/$token'
+      preLoaderRoute: typeof ReinitialiserTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/admin/': {
+      id: '/_app/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/equipe': {
+      id: '/_app/admin/equipe'
+      path: '/equipe'
+      fullPath: '/admin/equipe'
+      preLoaderRoute: typeof AppAdminEquipeRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/invitations': {
+      id: '/_app/admin/invitations'
+      path: '/invitations'
+      fullPath: '/admin/invitations'
+      preLoaderRoute: typeof AppAdminInvitationsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
   }
 }
 
+interface AppAdminRouteChildren {
+  AppAdminEquipeRoute: typeof AppAdminEquipeRoute
+  AppAdminInvitationsRoute: typeof AppAdminInvitationsRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
+}
+
+const AppAdminRouteChildren: AppAdminRouteChildren = {
+  AppAdminEquipeRoute: AppAdminEquipeRoute,
+  AppAdminInvitationsRoute: AppAdminInvitationsRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
+}
+
+const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
+  AppAdminRouteChildren,
+)
+
+interface AppRouteChildren {
+  AppAdminRoute: typeof AppAdminRouteWithChildren
+  AppIndexRoute: typeof AppIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAdminRoute: AppAdminRouteWithChildren,
+  AppIndexRoute: AppIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  ConnexionRoute: ConnexionRoute,
   ApiSplatRoute: ApiSplatRoute,
+  ITokenRoute: ITokenRoute,
+  PremierCompteTokenRoute: PremierCompteTokenRoute,
+  ReinitialiserTokenRoute: ReinitialiserTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

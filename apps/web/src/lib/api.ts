@@ -1,0 +1,66 @@
+/** Calls the API from the browser (same origin, through /api). Errors come back in French. */
+export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; message: string };
+
+const FALLBACK = "Une erreur est survenue. Réessaie dans un instant.";
+
+export async function callApi<T>(path: string, body?: unknown): Promise<ApiResult<T>> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method: body === undefined ? "GET" : "POST",
+      headers: body === undefined ? undefined : { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    return {
+      ok: false,
+      status: 0,
+      message: "Le serveur ne répond pas. Vérifie ta connexion puis réessaie.",
+    };
+  }
+  const data: unknown = await response.json().catch(() => null);
+  if (response.ok) return { ok: true, data: data as T };
+  const message =
+    data && typeof data === "object" && "message" in data && typeof data.message === "string"
+      ? data.message
+      : FALLBACK;
+  return { ok: false, status: response.status, message };
+}
+
+const SIGN_IN_ERRORS: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: "L'e-mail ou le mot de passe ne correspond pas.",
+  BANNED_USER: "Ton accès a été retiré. Demande à la personne qui gère l'appli.",
+};
+
+/** Better Auth answers in English with a code: show our own sentence instead. */
+export async function signIn(email: string, password: string): Promise<string | null> {
+  const response = await fetch("/api/auth/sign-in/email", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  }).catch(() => null);
+  if (!response) return "Le serveur ne répond pas. Vérifie ta connexion puis réessaie.";
+  if (response.ok) return null;
+  if (response.status === 429) return "Trop d'essais. Attends une minute avant de réessayer.";
+  const data = (await response.json().catch(() => null)) as { code?: string } | null;
+  return SIGN_IN_ERRORS[data?.code ?? ""] ?? FALLBACK;
+}
+
+export async function signOut(): Promise<void> {
+  await fetch("/api/auth/sign-out", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  }).catch(() => null);
+}
+
+/**
+ * Only a path inside the app, never another site, may follow a sign-in. Browsers read
+ * "/\site" like "//site", so a backslash after the first slash is refused too.
+ */
+export function safeRedirect(value: unknown): string {
+  return typeof value === "string" && /^\/(?![/\\])/.test(value) ? value : "/";
+}
+
+export const formatDay = (iso: string) =>
+  new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(new Date(iso));
