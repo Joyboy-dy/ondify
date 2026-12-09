@@ -12,7 +12,6 @@ import {
   SpeakerHighIcon,
   SpeakerLowIcon,
   SpeakerSlashIcon,
-  XIcon,
 } from "@phosphor-icons/react/ssr";
 import { formatDuration } from "@ondify/shared";
 import {
@@ -24,7 +23,6 @@ import {
 } from "@ui-sdk/react/slider";
 import { Toggle } from "@ui-sdk/react/toggle";
 import {
-  closePlayer,
   cycleRepeat,
   next,
   previous,
@@ -225,20 +223,6 @@ export function Volume({ size = "medium" }: { size?: Size }) {
         </SliderControl>
       </Slider>
     </div>
-  );
-}
-
-/** Stops the listening and hides the bar. */
-export function CloseButton() {
-  return (
-    <button
-      type="button"
-      onClick={closePlayer}
-      aria-label="Fermer le lecteur"
-      className={`${icon} size-9 text-muted lg:size-8`}
-    >
-      <XIcon size={18} aria-hidden="true" />
-    </button>
   );
 }
 

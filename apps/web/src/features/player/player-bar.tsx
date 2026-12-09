@@ -15,15 +15,7 @@ import { IconTip } from "@/components/icon-tip";
 import { SaveButton } from "@/features/collection/save-button";
 import { TrackMenu } from "@/features/collection/track-menu";
 import { DownloadTrack } from "@/features/offline/download-buttons";
-import {
-  CloseButton,
-  PanelToggles,
-  PlayButton,
-  SeekBar,
-  SkipButton,
-  Transport,
-  Volume,
-} from "./controls";
+import { PanelToggles, PlayButton, SeekBar, SkipButton, Transport, Volume } from "./controls";
 import {
   changeVolume,
   closePlayer,
@@ -38,6 +30,7 @@ import {
 } from "./player-store";
 import { Marquee } from "@/components/marquee";
 import { LyricsPanel } from "./lyrics-panel";
+import { slideToClose } from "./slide-to-close";
 import { QueuePanel } from "./queue-panel";
 
 /** The button the keyboard reached: Space must press it. One just clicked keeps the focus without
@@ -141,7 +134,7 @@ function OpenPlayer({ track, cover }: { track: TrackCard; cover: string }) {
 /**
  * The floating glass bar: follows the listener from page to page. On a computer it sits under the
  * pages, beside the sidebar (see side-panel.ts), so the sidebar keeps its height; on a phone it
- * sits above the tab bar.
+ * sits above the tab bar. A finger closes it by sliding it down (slide-to-close.ts).
  */
 export function PlayerBar() {
   const track = usePlayer(currentTrack);
@@ -149,12 +142,13 @@ export function PlayerBar() {
   return (
     <>
       <div
+        ref={slideToClose}
         role="region"
         aria-label="Lecteur"
-        className="group/bar glass fixed inset-x-2 bottom-[calc(8px+var(--nav-space))] z-30 rounded-xl shadow-[0_16px_48px_rgb(0_0_0/0.35)] md:right-3 md:bottom-3 md:left-[288px] md:rounded-2xl"
+        className="group/bar glass fixed touch-none inset-x-2 bottom-[calc(8px+var(--nav-space))] z-30 rounded-xl shadow-[0_16px_48px_rgb(0_0_0/0.35)] md:right-3 md:bottom-3 md:left-[288px] md:rounded-2xl"
       >
         <PlayerShortcuts />
-        <div className="relative flex h-14 items-center gap-1 pr-1.5 pl-2 lg:hidden">
+        <div className="relative flex h-14 items-center gap-1 px-2 lg:hidden">
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <OpenPlayer track={track} cover="size-10 !rounded-md" />
             <SaveButton track={track} />
@@ -163,7 +157,6 @@ export function PlayerBar() {
           <span className="hidden sm:contents">
             <SkipButton to="next" size="small" />
           </span>
-          <CloseButton />
           <MiniProgress />
         </div>
         <div className="hidden h-[72px] grid-cols-[minmax(180px,1fr)_minmax(0,520px)_minmax(180px,1fr)] items-center gap-4 px-3 lg:grid">
@@ -190,13 +183,14 @@ export function PlayerBar() {
 }
 
 /**
- * On a computer, closing waits outside the bar, just above its corner: it shows while the pointer
- * is on the bar or the keyboard is in it, and lingers a moment so the pointer can reach it. Its
- * padding bridges the gap. A phone keeps its × in the bar.
+ * Closing waits outside the bar, just above its corner. With a mouse, it shows while the pointer is
+ * on the bar or the keyboard is in it, and lingers a moment so the pointer can reach it; its padding
+ * bridges the gap. A touch screen closes by sliding the bar down: there the button is only read
+ * aloud, and shows when a keyboard reaches it.
  */
 function CloseBubble() {
   return (
-    <div className="invisible absolute right-3 bottom-full hidden pb-2 opacity-0 transition-[opacity,visibility] delay-300 duration-150 group-focus-within/bar:visible group-focus-within/bar:opacity-100 group-focus-within/bar:delay-0 group-hover/bar:visible group-hover/bar:opacity-100 group-hover/bar:delay-0 motion-reduce:transition-none lg:block">
+    <div className="absolute right-3 bottom-full pb-2 transition-[opacity,visibility] duration-150 group-focus-within/bar:visible group-focus-within/bar:opacity-100 group-focus-within/bar:delay-0 group-hover/bar:visible group-hover/bar:opacity-100 group-hover/bar:delay-0 motion-reduce:transition-none [@media(hover:hover)]:invisible [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:delay-300 [@media(hover:none)]:not-focus-within:sr-only">
       <IconTip
         label="Fermer le lecteur"
         onClick={closePlayer}
