@@ -21,9 +21,24 @@ const WAIT_MS = 30 * 60 * 1000;
 const reclip = (path: string, options?: Parameters<typeof callReclip>[3]) =>
   callReclip(env.RECLIP_URL, env.RECLIP_API_KEY, path, options);
 
+/** The platform behind Reclip asks to slow down: every download should wait, not only this one. */
+export const asksToWait = (error: unknown) =>
+  error instanceof ReclipError && (error.code === "bot_check" || error.code === "rate_limited");
+
+/** Shown in the import list until the next try starts; replaced if it fails for good. */
+const WAIT_NOTE =
+  "La plateforme demande une pause : nouvel essai automatique dans quelques minutes.";
+
 /** Reclip's final errors stop the import; the others are tried again later. */
-const settle = (error: unknown) =>
-  error instanceof ReclipError && !error.passing ? new LinkError(error.message) : error;
+async function settle(trackId: string, error: unknown): Promise<unknown> {
+  if (asksToWait(error)) {
+    await prisma.track.updateMany({
+      where: { id: trackId, status: "DOWNLOADING" },
+      data: { error: WAIT_NOTE },
+    });
+  }
+  return error instanceof ReclipError && !error.passing ? new LinkError(error.message) : error;
+}
 
 /** Waits for Reclip's job, showing its progress. Null when the admin removed the track. */
 async function waitForJob(id: string, trackId: string): Promise<ReclipJob | null> {
@@ -85,6 +100,7 @@ async function store(trackId: string, job: ReclipJob): Promise<void> {
       where: { id: trackId, status: "DOWNLOADING" },
       data: {
         status: "PROCESSING",
+        error: null,
         fingerprint,
         sourceFormat: audioFormatOf(job.filename ?? "") ?? "m4a",
         progress: 0,
@@ -106,9 +122,10 @@ export async function fetchLink(trackId: string): Promise<void> {
   if (!env.RECLIP_URL || !env.RECLIP_API_KEY) {
     throw new LinkError("L'import par lien n'est plus activé sur ce serveur.");
   }
-  // A try cut off after its reservation gives the room back first.
-  if (track.storedBytes > 0n) {
-    await prisma.track.update({ where: { id: trackId }, data: { storedBytes: 0n } });
+  // A try cut off after its reservation gives the room back first; the note of an earlier pause
+  // goes until this try says otherwise.
+  if (track.storedBytes > 0n || track.error) {
+    await prisma.track.update({ where: { id: trackId }, data: { storedBytes: 0n, error: null } });
   }
 
   let job: ReclipJob;
@@ -121,13 +138,13 @@ export async function fetchLink(trackId: string): Promise<void> {
     };
     job = await readReclip(await reclip("/jobs", { body: request }), reclipJobSchema);
   } catch (error) {
-    throw settle(error);
+    throw await settle(trackId, error);
   }
   try {
     const done = await waitForJob(job.id, trackId);
     if (done) await store(trackId, done);
   } catch (error) {
-    throw settle(error);
+    throw await settle(trackId, error);
   } finally {
     // Reclip keeps files for hours: Ondify has its copy now, or wants none.
     await reclip(`/jobs/${job.id}`, { method: "DELETE" }).catch(() => {});

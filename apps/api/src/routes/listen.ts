@@ -31,7 +31,7 @@ import { imageView } from "../images";
 import { parseRange } from "../range";
 import { bestResult, matches, rankArtists, rankTracks } from "../ranking";
 import { s3 } from "../storage";
-import { likedCount, playlistRows } from "./collection";
+import { keptBy, likedCount, playlistRows } from "./collection";
 import { memberGuard } from "./guard";
 
 const PUBLISHED_COUNT = { _count: { select: { tracks: { where: PUBLISHED } } } } as const;
@@ -180,11 +180,11 @@ export const listenRoutes = new Elysia()
   .get("/shelf", async ({ actor }): Promise<Shelf> => {
     const [playlists, categories, artists, liked, playlistTotal, categoryTotal, artistTotal] =
       await Promise.all([
-        playlistRows(actor.id, actor.role, { take: SHELF_LIMIT }),
+        playlistRows(actor, keptBy(actor.id), { take: SHELF_LIMIT }),
         categoryRows({}, SHELF_LIMIT),
         artistRows({}, SHELF_LIMIT),
         likedCount(actor.id, actor.role),
-        prisma.playlist.count({ where: { ownerId: actor.id } }),
+        prisma.playlist.count({ where: keptBy(actor.id) }),
         prisma.category.count({ where: PLAYABLE }),
         prisma.artist.count({ where: PLAYABLE }),
       ]);
@@ -202,9 +202,9 @@ export const listenRoutes = new Elysia()
     const type = LIBRARY_TYPES.find((entry) => entry === params.type);
     if (!type) return status(404, { message: "Cette liste n'existe pas." });
     if (type === "playlists") {
-      const names = await prisma.playlist.findMany({ where: { ownerId: actor.id }, ...NAME });
+      const names = await prisma.playlist.findMany({ where: keptBy(actor.id), ...NAME });
       return namePage<LibraryItem>(names, query, async (ids) =>
-        (await playlistRows(actor.id, actor.role, { ids })).map((row) => ({
+        (await playlistRows(actor, { id: { in: ids } })).map((row) => ({
           kind: "playlist",
           ...row,
         })),
@@ -252,13 +252,23 @@ export const listenRoutes = new Elysia()
     };
   })
 
-  .get("/home", async (): Promise<HomePage> => {
-    const [recent, aiCategory, categories, genres, artists] = await Promise.all([
+  .get("/home", async ({ actor }): Promise<HomePage> => {
+    const [recent, aiCategory, categories, genres, artists, shared] = await Promise.all([
       publishedTracks({}, 12),
       prisma.category.findUnique({ where: { key: AI_CATEGORY_KEY }, include: PUBLISHED_COUNT }),
       categoryRows({}, 8),
       genreTiles({}, 8),
       artistRows({}, 6, { tracks: { _count: "desc" } }),
+      // The latest shared by the others, among those with something this member may hear.
+      playlistRows(
+        actor,
+        {
+          sharedAt: { not: null },
+          ownerId: { not: actor.id },
+          entries: { some: { track: audibleBy(actor.role) } },
+        },
+        { take: 12, orderBy: { sharedAt: "desc" } },
+      ),
     ]);
     const ai = aiCategory?._count.tracks
       ? {
@@ -267,7 +277,7 @@ export const listenRoutes = new Elysia()
           tracks: await publishedTracks({ categories: { some: { id: aiCategory.id } } }, 5),
         }
       : null;
-    return { recent, ai, categories, genres, artists };
+    return { recent, ai, categories, genres, artists, shared };
   })
 
   .get("/search", async ({ query }): Promise<SearchPage> => {

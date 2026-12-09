@@ -9,14 +9,14 @@ const HEARTBEAT_MS = 60 * 1000;
 /** 30 s, 1 min, 2 min, 4 min between tries. */
 export const retryDelayMs = (attempts: number) => 30_000 * 2 ** Math.max(0, attempts - 1);
 
-/** Takes the next due job. SKIP LOCKED lets several workers share the queue safely. */
-export async function claimJob(): Promise<Job | null> {
+/** Takes the next due job of these kinds. SKIP LOCKED lets several workers share the queue. */
+export async function claimJob(kinds: string[]): Promise<Job | null> {
   const rows = await prisma.$queryRaw<Job[]>`
     update job
     set status = 'RUNNING', "lockedAt" = now(), attempts = attempts + 1, "updatedAt" = now()
     where id = (
       select id from job
-      where status = 'PENDING' and "runAt" <= now()
+      where status = 'PENDING' and "runAt" <= now() and kind = any(${kinds})
       order by "runAt"
       limit 1
       for update skip locked

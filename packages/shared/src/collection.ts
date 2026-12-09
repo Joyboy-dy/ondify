@@ -19,19 +19,29 @@ export const BRAND_TONES = [
  *  tracks' covers (both null). */
 export type PlaylistLook = { cover: ImageView | null; tone: string | null };
 
-/** A listener's own playlist, with its latest covers for its mosaic. */
+/** A playlist with its first covers for its mosaic. `owner` names the member who shared it,
+ *  null for the listener's own. */
 export type PlaylistRow = PlaylistLook & {
   id: string;
   name: string;
   trackCount: number;
   covers: CoverRef[];
+  owner: string | null;
 };
 
 /** One of the listener's playlists in "Enregistrer dans", and whether it holds the track. */
 export type PlaylistChoice = { id: string; name: string; holds: boolean };
 
+/** `shared`: every member may open it. `saved`: someone else's, kept in the listener's library. */
 export type PlaylistPage = {
-  playlist: PlaylistLook & { id: string; name: string; trackCount: number };
+  playlist: PlaylistLook & {
+    id: string;
+    name: string;
+    trackCount: number;
+    owner: string | null;
+    shared: boolean;
+    saved: boolean;
+  };
   tracks: TrackCard[];
 };
 
@@ -48,3 +58,4 @@ export const playlistNameSchema = z.strictObject({ name });
 export const playlistTrackSchema = z.strictObject({ trackId });
 /** A tone of the brand for the cover, or none to go back to the tracks' covers. */
 export const playlistToneSchema = z.strictObject({ tone: z.enum(BRAND_TONES).nullable() });
+export const playlistShareSchema = z.strictObject({ shared: z.boolean() });

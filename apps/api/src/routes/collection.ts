@@ -1,11 +1,12 @@
 import { Elysia } from "elysia";
-import type { Image } from "@ondify/db";
+import type { Image, Prisma } from "@ondify/db";
 import {
   MAX_PLAYLISTS,
   MAX_PLAYLIST_TRACKS,
   genreMoveSchema,
   newPlaylistSchema,
   playlistNameSchema,
+  playlistShareSchema,
   playlistToneSchema,
   playlistTrackSchema,
   type PlaylistChoice,
@@ -24,20 +25,36 @@ const gone = { message: "Cette playlist n'existe plus." };
 const badName = { message: "Donne-lui un nom de 60 caractères au plus." };
 const unavailable = { message: "Ce morceau n'est plus disponible." };
 
-/** The listener's playlists by name (all, the first `take`, or those `ids`), each with its first
- *  four covers for its mosaic. */
+type Viewer = { id: string; role: Role };
+
+/** What a member keeps: their own playlists, and the shared ones they saved while still shared. */
+export const keptBy = (userId: string) =>
+  ({
+    OR: [{ ownerId: userId }, { sharedAt: { not: null }, saves: { some: { userId } } }],
+  }) satisfies Prisma.PlaylistWhereInput;
+
+/** What a member may open and play: their own playlists, and every shared one. */
+export const readableBy = (userId: string) =>
+  ({ OR: [{ ownerId: userId }, { sharedAt: { not: null } }] }) satisfies Prisma.PlaylistWhereInput;
+
+/** Playlists by name unless told otherwise, each with its first four covers for its mosaic, as
+ *  `viewer` sees them: their counts leave out the tracks this member may not hear. */
 export async function playlistRows(
-  ownerId: string,
-  role: Role,
-  { ids, take }: { ids?: string[]; take?: number } = {},
+  viewer: Viewer,
+  where: Prisma.PlaylistWhereInput,
+  {
+    take,
+    orderBy = { name: "asc" },
+  }: { take?: number; orderBy?: Prisma.PlaylistOrderByWithRelationInput } = {},
 ): Promise<PlaylistRow[]> {
-  const heard = { track: audibleBy(role) };
+  const heard = { track: audibleBy(viewer.role) };
   const playlists = await prisma.playlist.findMany({
-    where: { ownerId, ...(ids ? { id: { in: ids } } : {}) },
-    orderBy: { name: "asc" },
+    where,
+    orderBy,
     take,
     include: {
       cover: true,
+      owner: { select: { name: true } },
       _count: { select: { entries: { where: heard } } },
       entries: {
         where: heard,
@@ -54,6 +71,7 @@ export async function playlistRows(
     covers: playlist.entries.map(({ track }) => ({ id: track.id, cover: imageView(track.cover) })),
     cover: imageView(playlist.cover),
     tone: playlist.tone,
+    owner: playlist.ownerId === viewer.id ? null : playlist.owner.name,
   }));
 }
 
@@ -95,8 +113,9 @@ const heardTrack = (id: string, role: Role) =>
   prisma.track.findFirst({ where: { id, ...audibleBy(role) }, select: { id: true } });
 
 /**
- * Each person's liked tracks and playlists. Every query names the person: nobody reads or
- * changes another's, and someone else's playlist answers like a missing one.
+ * Each person's liked tracks and playlists. Every query names the person: nobody changes
+ * another's, and someone else's playlist answers like a missing one, unless its owner shared it:
+ * then every member may open it and keep it in their library.
  */
 export const collectionRoutes = new Elysia()
   .use(memberGuard)
@@ -137,7 +156,8 @@ export const collectionRoutes = new Elysia()
     return { liked: false as const };
   })
 
-  .get("/playlists", ({ actor }) => playlistRows(actor.id, actor.role))
+  // "Ajouter à une playlist": only their own take tracks.
+  .get("/playlists", ({ actor }) => playlistRows(actor, { ownerId: actor.id }))
 
   // "Enregistrer dans": every playlist by name, and which ones already hold the track.
   .get("/playlists/holding/:trackId", async ({ actor, params }): Promise<PlaylistChoice[]> => {
@@ -177,9 +197,11 @@ export const collectionRoutes = new Elysia()
 
   .get("/playlists/:id", async ({ actor, params, status }) => {
     const playlist = await prisma.playlist.findFirst({
-      where: { id: params.id, ownerId: actor.id },
+      where: { id: params.id, ...readableBy(actor.id) },
       include: {
         cover: true,
+        owner: { select: { name: true } },
+        saves: { where: { userId: actor.id }, select: { userId: true } },
         entries: {
           where: { track: audibleBy(actor.role) },
           orderBy: [{ position: "asc" }, { addedAt: "asc" }],
@@ -196,9 +218,53 @@ export const collectionRoutes = new Elysia()
         trackCount: tracks.length,
         cover: imageView(playlist.cover),
         tone: playlist.tone,
+        owner: playlist.ownerId === actor.id ? null : playlist.owner.name,
+        shared: playlist.sharedAt !== null,
+        saved: playlist.saves.length > 0,
       },
       tracks,
     } satisfies PlaylistPage;
+  })
+
+  // Sharing again puts it first on the others' home page.
+  .put("/playlists/:id/share", async ({ actor, params, body, status }) => {
+    const parsed = playlistShareSchema.safeParse(body);
+    if (!parsed.success) return status(400, { message: "Choisis de partager ou non." });
+    const { shared } = parsed.data;
+    const mine = { id: params.id, ownerId: actor.id };
+    if (shared) {
+      const { count } = await prisma.playlist.updateMany({
+        where: mine,
+        data: { sharedAt: new Date() },
+      });
+      return count ? { shared } : status(404, gone);
+    }
+    // Stopping takes it out of every library that kept it: sharing again starts afresh.
+    const [{ count }] = await prisma.$transaction([
+      prisma.playlist.updateMany({ where: mine, data: { sharedAt: null } }),
+      prisma.playlistSave.deleteMany({ where: { playlist: mine } }),
+    ]);
+    return count ? { shared } : status(404, gone);
+  })
+
+  // Someone else's shared playlist, in the listener's library.
+  .put("/playlists/:id/save", async ({ actor, params, status }) => {
+    const playlist = await prisma.playlist.findFirst({
+      where: { id: params.id, sharedAt: { not: null }, ownerId: { not: actor.id } },
+      select: { id: true },
+    });
+    if (!playlist) return status(404, { message: "Cette playlist n'est plus partagée." });
+    await prisma.playlistSave.upsert({
+      where: { userId_playlistId: { userId: actor.id, playlistId: playlist.id } },
+      create: { userId: actor.id, playlistId: playlist.id },
+      update: {},
+    });
+    return { saved: true as const };
+  })
+
+  .delete("/playlists/:id/save", async ({ actor, params }) => {
+    await prisma.playlistSave.deleteMany({ where: { userId: actor.id, playlistId: params.id } });
+    return { saved: false as const };
   })
 
   .patch("/playlists/:id", async ({ actor, params, body, status }) => {
@@ -244,7 +310,7 @@ export const collectionRoutes = new Elysia()
 
   // At the end, once: adding a track already there changes nothing and says so.
   // shortcut: two adds at the same instant may share a position (order then follows addedAt),
-  // take the position under a lock if playlists become shared.
+  // take the position under a lock if several members ever add to one playlist.
   .post("/playlists/:id/tracks", async ({ actor, params, body, status }) => {
     const parsed = playlistTrackSchema.safeParse(body);
     if (!parsed.success) return status(400, unavailable);

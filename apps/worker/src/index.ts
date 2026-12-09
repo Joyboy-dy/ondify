@@ -1,11 +1,13 @@
-// Ondify worker: takes jobs from the `job` table and runs them one at a time.
+// Ondify worker: takes jobs from the `job` table, downloads in one lane and the heavy work
+// (conversions, lyrics) in another, so a long list of links does not hold the conversions back.
 import type { Job } from "@ondify/db";
 import { z } from "zod";
 import { claimJob, failJob, finishJob, heartbeat, housekeeping } from "./jobs";
 import { MediaError } from "./media";
 import { alignFailed, alignLyrics } from "./align-lyrics";
 import { markTrackFailed, processTrack } from "./process-track";
-import { LinkError, fetchLink, markLinkFailed } from "./fetch-link";
+import { LinkError, asksToWait, fetchLink, markLinkFailed } from "./fetch-link";
+import { nextPause } from "./pause";
 
 const IDLE_MS = 2000;
 const HOUSEKEEPING_MS = 60_000;
@@ -37,39 +39,67 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
   });
 }
 
-console.info("Worker ready: waiting for jobs.");
-let lastHousekeeping = 0;
-while (!stopping) {
-  if (Date.now() - lastHousekeeping > HOUSEKEEPING_MS) {
-    const abandoned = await housekeeping().catch((error) => {
-      console.error("Housekeeping failed", error);
-      return [];
-    });
-    for (const old of abandoned) await afterGivingUp(old, new Error("Worker stopped."));
-    lastHousekeeping = Date.now();
+/** Waits, a few seconds at a time so a stop request is heard. */
+async function rest(ms: number): Promise<void> {
+  for (const until = Date.now() + ms; !stopping && Date.now() < until;) {
+    await Bun.sleep(Math.min(IDLE_MS, until - Date.now()));
   }
-  const job = await claimJob().catch((error) => {
-    console.error("Could not read the job queue", error);
-    return null;
-  });
-  if (!job) {
-    await Bun.sleep(IDLE_MS);
-    continue;
-  }
+}
 
+/** Runs a job; true when it failed because the platform asks to wait. */
+async function run(job: Job): Promise<boolean> {
   const stop = heartbeat(job);
   try {
     const kind = KINDS[job.kind];
     if (!kind) throw new Error(`Unknown job kind: ${job.kind}`);
     await kind.run(trackPayload.parse(job.payload).trackId);
     await finishJob(job);
+    return false;
   } catch (error) {
     console.error(`Job ${job.id} (${job.kind}) failed, try ${job.attempts}`, error);
     const hopeless = error instanceof MediaError || error instanceof LinkError;
     if (await failJob(job, error, hopeless)) await afterGivingUp(job, error);
+    return asksToWait(error);
   } finally {
     stop();
   }
 }
+
+/** Takes these kinds of job one at a time. */
+async function lane(kinds: string[]): Promise<void> {
+  let pauseMs = 0;
+  while (!stopping) {
+    const job = await claimJob(kinds).catch((error) => {
+      console.error("Could not read the job queue", error);
+      return null;
+    });
+    if (!job) {
+      await Bun.sleep(IDLE_MS);
+      continue;
+    }
+    pauseMs = nextPause(pauseMs, await run(job));
+    if (pauseMs) {
+      console.info(
+        `The platform asks to wait: ${kinds.join(", ")} paused ${pauseMs / 60_000} min.`,
+      );
+      await rest(pauseMs);
+    }
+  }
+}
+
+async function upkeep(): Promise<void> {
+  while (!stopping) {
+    const abandoned = await housekeeping().catch((error) => {
+      console.error("Housekeeping failed", error);
+      return [];
+    });
+    for (const old of abandoned) await afterGivingUp(old, new Error("Worker stopped."));
+    await rest(HOUSEKEEPING_MS);
+  }
+}
+
+console.info("Worker ready: waiting for jobs.");
+const heavy = Object.keys(KINDS).filter((kind) => kind !== "fetch-link");
+await Promise.all([lane(["fetch-link"]), lane(heavy), upkeep()]);
 console.info("Worker stopped.");
 process.exit(0);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { PlayIcon, ShuffleIcon } from "@phosphor-icons/react/ssr";
 import type { TrackCard } from "@ondify/shared";
@@ -52,10 +52,19 @@ function BarTitle({ name, onPlay }: { name: string; onPlay: () => void }) {
 }
 
 /** "Tout lire", "Lecture aléatoire" and "Télécharger", above the tracks of a collection. */
-export function PlayAll({ tracks, source }: { tracks: TrackCard[]; source: QueueSource }) {
+/** "Tout lire", shuffle and download; `children` adds the page's own actions to the row. */
+export function PlayAll({
+  tracks,
+  source,
+  children,
+}: {
+  tracks: TrackCard[];
+  source: QueueSource;
+  children?: ReactNode;
+}) {
   const row = useRef<HTMLDivElement>(null);
   const under = useUnderBar(row, tracks.length > 0);
-  if (tracks.length === 0) return null;
+  if (tracks.length === 0) return children ? <div className="flex gap-3">{children}</div> : null;
   // From the start, even when the first track is the one in the player.
   const playAll = () => playTracks(tracks, 0, source, 0);
   return (
@@ -80,6 +89,7 @@ export function PlayAll({ tracks, source }: { tracks: TrackCard[]; source: Queue
         </IconTip>
       ) : null}
       <DownloadAll tracks={tracks} />
+      {children}
     </div>
   );
 }

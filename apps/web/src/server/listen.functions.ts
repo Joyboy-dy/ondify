@@ -40,6 +40,7 @@ export const getHome = createServerFn({ method: "GET" }).handler(
       categories: [],
       genres: [],
       artists: [],
+      shared: [],
     },
 );
 

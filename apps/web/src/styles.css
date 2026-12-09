@@ -926,7 +926,9 @@ body {
   /* The top bar stays clear over the page's colour until the page scrolls under it, then takes
      that colour, as the top of the wash (Spotify does the same). Its fill runs across the whole
      window, behind the floating sidebar, so no edge cuts the colour; the layout clips it. A page
-     without colour fills it with the night. Without scroll-driven animations it stays filled. */
+     without colour fills it with the night. A page too short to scroll keeps it clear (its
+     scroll timeline is inactive, so the fill must start hidden); without scroll-driven
+     animations it stays filled. */
   .top-bar {
     --bar: color-mix(in oklab, var(--page-tone, var(--bg)) 70%, var(--bg));
   }
@@ -953,6 +955,7 @@ body {
   @supports (animation-timeline: scroll()) {
     .top-bar::before,
     .top-bar::after {
+      opacity: 0;
       animation: bar-fade linear both;
       animation-timeline: scroll(root block);
       animation-range: 0 48px;
@@ -969,8 +972,8 @@ body {
   }
 }
 @keyframes bar-fade {
-  from {
-    opacity: 0;
+  to {
+    opacity: 1;
   }
 }
 

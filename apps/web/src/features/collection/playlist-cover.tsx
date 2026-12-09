@@ -57,8 +57,8 @@ export function PlaylistCover({
   );
 }
 
-/** The cover at the top of the playlist page: hovering it (or focusing it) offers to change it,
- *  as music apps do. */
+/** The cover at the top of the playlist page: for its owner (`onEdit`), hovering it (or focusing
+ *  it) offers to change it, as music apps do. */
 export function EditableCover({
   playlist,
   covers,
@@ -66,7 +66,7 @@ export function EditableCover({
 }: {
   playlist: Playlist;
   covers: CoverRef[];
-  onEdit: () => void;
+  onEdit?: () => void;
 }) {
   return (
     <div className="group relative size-40 flex-none md:size-[200px]">
@@ -75,14 +75,16 @@ export function EditableCover({
         covers={covers}
         className="size-full !rounded-xl shadow-[0_24px_60px_rgb(0_0_0/0.4)]"
       />
-      <button
-        type="button"
-        onClick={onEdit}
-        className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-black/55 text-sm leading-5 font-medium text-text opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none"
-      >
-        <PencilSimpleIcon size={32} aria-hidden="true" />
-        Changer la pochette
-      </button>
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-black/55 text-sm leading-5 font-medium text-text opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 motion-reduce:transition-none"
+        >
+          <PencilSimpleIcon size={32} aria-hidden="true" />
+          Changer la pochette
+        </button>
+      )}
     </div>
   );
 }

@@ -61,6 +61,8 @@ export type HomePage = {
   categories: ShelfCategory[];
   genres: GenreTile[];
   artists: ArtistRow[];
+  /** The other members' shared playlists, the latest first. */
+  shared: PlaylistRow[];
 };
 
 /** What a search found, the closest first. `best` is set only for a clear match, never for a

@@ -1,8 +1,9 @@
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { PauseIcon, PlayIcon, QuotesIcon } from "@phosphor-icons/react/ssr";
-import { formatDuration, isAdmin, trackSubtitle } from "@ondify/shared";
+import { formatDuration, isAdmin, trackSubtitle, type PlaylistRow } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { quietButton } from "@/components/quiet-button";
+import { PlaylistCover } from "@/features/collection/playlist-cover";
 import { CategoryGrid, GenreGrid } from "@/features/listen/category-art";
 import { Section, seeAll as seeAllLink } from "@/features/listen/section";
 import { ArtistList, TrackGrid, TrackList, trackCount } from "@/features/listen/track-list";
@@ -68,8 +69,35 @@ function Resume() {
   );
 }
 
+/** The other members' shared playlists, each opened by its card. */
+function SharedPlaylists({ playlists }: { playlists: PlaylistRow[] }) {
+  return (
+    <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-5 p-0">
+      {playlists.map((playlist) => (
+        <li key={playlist.id} className="min-w-0">
+          <Link
+            to="/playlists/$id"
+            params={{ id: playlist.id }}
+            className="group flex flex-col gap-2.5 text-text no-underline"
+          >
+            <PlaylistCover
+              playlist={playlist}
+              covers={playlist.covers}
+              className="aspect-square w-full !rounded-lg transition-opacity group-hover:opacity-85"
+            />
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-sm leading-5 font-medium">{playlist.name}</span>
+              <span className="truncate text-xs leading-4 text-muted">{playlist.owner}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function HomePage() {
-  const { recent, ai, categories, genres, artists } = Route.useLoaderData();
+  const { recent, ai, categories, genres, artists, shared } = Route.useLoaderData();
   const { viewer } = layout.useRouteContext();
 
   if (recent.length === 0) {
@@ -95,6 +123,11 @@ function HomePage() {
         </h2>
         <TrackGrid tracks={recent} source={{ label: "Ajoutés récemment", href: "/" }} />
       </section>
+      {shared.length > 0 && (
+        <Section id="shared" title="Partagées par tes proches">
+          <SharedPlaylists playlists={shared} />
+        </Section>
+      )}
       {categories.length > 0 && (
         <Section
           id="categories"

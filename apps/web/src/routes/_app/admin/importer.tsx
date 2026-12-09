@@ -107,7 +107,8 @@ function stateText(row: ImportRow): { text: string; tone: string; percent: numbe
   if (row.status === "DOWNLOADING") {
     return row.progress > 0
       ? { text: `Téléchargement · ${row.progress} %`, tone: "text-muted", percent: row.progress }
-      : { text: "En attente de téléchargement", tone: "text-muted", percent: null };
+      : // A platform that asks to wait leaves its note until the next try goes through.
+        { text: row.error ?? "En attente de téléchargement", tone: "text-muted", percent: null };
   }
   if (row.progress > 0) {
     return {

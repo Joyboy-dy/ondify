@@ -55,7 +55,10 @@ export function ShelfRow({ item }: { item: LibraryItem }) {
           covers={item.covers}
           className="size-11 flex-none !rounded-md"
         />
-        <RowText title={item.name} detail={`Playlist · ${trackCount(item.trackCount)}`} />
+        <RowText
+          title={item.name}
+          detail={`Playlist · ${item.owner ?? trackCount(item.trackCount)}`}
+        />
       </Link>
     );
   }
