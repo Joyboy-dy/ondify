@@ -1,4 +1,4 @@
-import { normalize } from "./catalog";
+import { sameArtist } from "./catalog";
 
 /** A record of LRCLIB (lrclib.net), the open lyrics database, as its search lists it. */
 export type LrclibRecord = {
@@ -8,15 +8,6 @@ export type LrclibRecord = {
   plainLyrics: string | null;
   syncedLyrics: string | null;
 };
-
-/** The people a credit names: "Creepy Nuts, Ayase" and "LiSA feat. Felix" name two each. */
-const credited = (name: string) =>
-  new Set(
-    name
-      .split(/[,&;:/]|\s(?:feat\.?|ft\.?|featuring|x|with)\s/i)
-      .map(normalize)
-      .filter(Boolean),
-  );
 
 /** LRCLIB's own tolerance between a record's length and the file's. */
 const CLOSE_MS = 2000;
@@ -32,11 +23,9 @@ export function pickLyrics(
   durationMs: number,
   records: LrclibRecord[],
 ): string | null {
-  const wanted = credited(artist);
   const gap = (record: LrclibRecord) => Math.abs(record.duration * 1000 - durationMs);
-  // A whole credited name in common: "M" is not "Ondify M", nor "Mina" "Mina Okabe".
   const close = records
-    .filter((record) => [...credited(record.artistName)].some((name) => wanted.has(name)))
+    .filter((record) => sameArtist(artist, record.artistName))
     .filter((record) => gap(record) <= CLOSE_MS)
     .sort((a, b) => gap(a) - gap(b));
   return (

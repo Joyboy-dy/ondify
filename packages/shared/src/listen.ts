@@ -15,6 +15,10 @@ export type TrackCard = {
 export const trackSubtitle = (track: Pick<TrackCard, "artist" | "isAi">) =>
   track.artist?.name ?? (track.isAi ? "Généré par IA" : "Artiste inconnu");
 
+/** "Aucun morceau", "1 morceau", "3 morceaux". */
+export const trackCount = (count: number) =>
+  count === 0 ? "Aucun morceau" : count === 1 ? "1 morceau" : `${count} morceaux`;
+
 /** A cover in a mosaic or a tile, drawn from `id` when there is no picture. */
 export type CoverRef = { id: string; cover: ImageView | null };
 

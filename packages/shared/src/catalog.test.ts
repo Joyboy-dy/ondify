@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { clampPage, libraryQuerySchema, searchFold } from "./catalog";
+import { clampPage, libraryQuerySchema, sameRecording, searchFold } from "./catalog";
 
 test("clampPage keeps the page inside the list", () => {
   expect(clampPage(1, 0)).toBe(1);
@@ -27,4 +27,16 @@ test("searchFold folds a search as the database folds titles", () => {
   expect(searchFold("  Beyoncé ")).toBe("beyonce");
   expect(searchFold("Cœur ÉLECTRO")).toBe("coeur electro");
   expect(searchFold("Straße")).toBe("strasse");
+});
+
+test("knows one recording from another platform, never another cut or a namesake", () => {
+  const song = { title: "Mirage", artist: "Creepy Nuts", durationMs: 138_000 };
+  expect(
+    sameRecording(song, { title: "MIRAGE", artist: "Creepy Nuts, Ayase", durationMs: 139_500 }),
+  ).toBe(true);
+  expect(sameRecording(song, { ...song, durationMs: 141_000 })).toBe(false);
+  expect(sameRecording(song, { ...song, title: "Mirage (Remix)" })).toBe(false);
+  expect(sameRecording(song, { ...song, artist: "Creepy" })).toBe(false);
+  // Without an artist, two tracks of the same name may well be two songs.
+  expect(sameRecording({ ...song, artist: null }, { ...song, artist: null })).toBe(false);
 });

@@ -129,6 +129,14 @@ body {
     --player-space: 84px;
   }
 }
+/* While tracks are picked, their bar floats above the player: messages rise over it and pages
+   end above it. */
+:root {
+  --selection-space: 0px;
+}
+:root:has([data-selection-bar]) {
+  --selection-space: 64px;
+}
 @media (width < 48rem) {
   :root:has([data-tab-bar]) {
     --nav-space: calc(56px + env(safe-area-inset-bottom));
@@ -602,7 +610,7 @@ body {
 .toast-region {
   position: fixed;
   left: 50%;
-  bottom: calc(16px + var(--player-space) + var(--nav-space));
+  bottom: calc(16px + var(--player-space) + var(--nav-space) + var(--selection-space));
   z-index: 60;
   display: flex;
   flex-direction: column-reverse;

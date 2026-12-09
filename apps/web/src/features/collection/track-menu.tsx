@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { CaretRightIcon, DotsThreeIcon, PlusIcon } from "@phosphor-icons/react/ssr";
+import { CaretRightIcon, DotsThreeIcon } from "@phosphor-icons/react/ssr";
 import {
   Menu,
   MenuContent,
@@ -15,8 +15,9 @@ import type { PlaylistRow, TrackCard } from "@ondify/shared";
 import { menuContent, menuItem } from "@/components/menu-styles";
 import { setExpanded } from "@/features/player/player-store";
 import { callApi } from "@/lib/api";
-import { setLiked, useLiked } from "./likes";
 import { NameDialog } from "@/components/name-dialog";
+import { setLiked, useLiked } from "./likes";
+import { PlaylistChoices, usePlaylistChoices } from "./playlist-choices";
 
 /** Where the track sits, when the menu opens from its playlist's page. */
 export type PlaylistPlace = { id: string; name: string; first: boolean; last: boolean };
@@ -24,21 +25,23 @@ export type PlaylistPlace = { id: string; name: string; first: boolean; last: bo
 const item = menuItem;
 const content = menuContent;
 
-/** "⋯" beside a track: like it, add it to a playlist, and on a playlist's page, order it. */
+/** "⋯" beside a track: like it, add it to a playlist, and on a playlist's page, order it. In a list,
+ *  `select` starts picking several tracks, for touch screens that have no Ctrl+click. */
 export function TrackMenu({
   track,
   place,
+  select,
   className = "",
 }: {
   track: TrackCard;
   place?: PlaylistPlace;
+  select?: () => void;
   className?: string;
 }) {
   const router = useRouter();
   const navigate = useNavigate();
   const liked = useLiked(track.id);
-  // Read on each opening: a playlist made elsewhere shows at once. A string is the error.
-  const [playlists, setPlaylists] = useState<PlaylistRow[] | string | null>(null);
+  const choices = usePlaylistChoices();
   const [creating, setCreating] = useState(false);
 
   const after = async (result: { ok: boolean; message?: string }, success?: string) => {
@@ -56,9 +59,9 @@ export function TrackMenu({
   };
 
   const addTo = async (playlist: PlaylistRow) => {
-    const result = await callApi<{ added: boolean; name: string }>(
+    const result = await callApi<{ added: number; name: string }>(
       `/playlists/${playlist.id}/tracks`,
-      { trackId: track.id },
+      { trackIds: [track.id] },
     );
     if (!result.ok) return void toast(result.message);
     const name = result.data.name;
@@ -68,7 +71,7 @@ export function TrackMenu({
   const create = async (name: string) => {
     const result = await callApi<{ id: string; name: string }>("/playlists", {
       name,
-      trackId: track.id,
+      trackIds: [track.id],
     });
     if (!result.ok) return result.message;
     await after(result, `Ajouté à « ${result.data.name} »`);
@@ -80,14 +83,7 @@ export function TrackMenu({
 
   return (
     <>
-      <Menu
-        onOpenChange={(open) => {
-          if (!open) return;
-          void callApi<PlaylistRow[]>("/playlists").then((result) =>
-            setPlaylists(result.ok ? result.data : result.message),
-          );
-        }}
-      >
+      <Menu onOpenChange={choices.load}>
         <MenuTrigger
           aria-label={`Plus d'options pour ${track.title}`}
           className={`grid size-9 flex-none place-items-center rounded-[10px] text-text-2 hover:bg-hover hover:text-text ${className}`}
@@ -104,38 +100,27 @@ export function TrackMenu({
               <CaretRightIcon size={14} aria-hidden="true" className="ml-auto text-muted" />
             </MenuSubTrigger>
             <MenuSubContent className={content}>
-              <MenuItem onSelect={() => setCreating(true)} className={item}>
-                <PlusIcon size={16} aria-hidden="true" />
-                Nouvelle playlist
-              </MenuItem>
-              {playlists === null ? (
-                <MenuItem disabled className={item}>
-                  Chargement…
-                </MenuItem>
-              ) : typeof playlists === "string" ? (
-                <MenuItem disabled className={item}>
-                  {playlists}
-                </MenuItem>
-              ) : (
-                playlists.map((playlist) => (
-                  <MenuItem
-                    key={playlist.id}
-                    onSelect={() => void addTo(playlist)}
-                    className={item}
-                  >
-                    <span className="truncate">{playlist.name}</span>
-                  </MenuItem>
-                ))
-              )}
+              <PlaylistChoices
+                playlists={choices.playlists}
+                pick={(playlist) => void addTo(playlist)}
+                create={() => setCreating(true)}
+              />
             </MenuSubContent>
           </MenuSub>
+          {select ? (
+            <MenuItem onSelect={select} className={item}>
+              Sélectionner
+            </MenuItem>
+          ) : null}
           {place ? (
             <>
               <MenuItem
                 onSelect={() =>
-                  void callApi(inPlaylist, undefined, "DELETE").then((result) =>
-                    after(result, `Retiré de « ${place.name} »`),
-                  )
+                  void callApi(
+                    `/playlists/${place.id}/tracks`,
+                    { trackIds: [track.id] },
+                    "DELETE",
+                  ).then((result) => after(result, `Retiré de « ${place.name} »`))
                 }
                 className={item}
               >

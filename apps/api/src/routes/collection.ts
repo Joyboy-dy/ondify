@@ -8,7 +8,7 @@ import {
   playlistNameSchema,
   playlistShareSchema,
   playlistToneSchema,
-  playlistTrackSchema,
+  playlistTracksSchema,
   type PlaylistChoice,
   type PlaylistLook,
   type PlaylistPage,
@@ -17,7 +17,7 @@ import {
   type TrackCard,
 } from "@ondify/shared";
 import { CARD, audibleBy, toCard } from "../cards";
-import { isTaken, prisma } from "../db";
+import { prisma } from "../db";
 import { deleteImage, imageFromUpload, imageView } from "../images";
 import { memberGuard } from "./guard";
 
@@ -112,6 +112,20 @@ export const likedCount = (userId: string, role: Role) =>
 const heardTrack = (id: string, role: Role) =>
   prisma.track.findFirst({ where: { id, ...audibleBy(role) }, select: { id: true } });
 
+/** Of these tracks, those the person may hear, each once, in the order given. */
+async function heardTracks(ids: string[], role: Role): Promise<string[]> {
+  const found = await prisma.track.findMany({
+    where: { id: { in: ids }, ...audibleBy(role) },
+    select: { id: true },
+  });
+  const heard = new Set(found.map((track) => track.id));
+  return [...new Set(ids)].filter((id) => heard.has(id));
+}
+
+const tooMany = {
+  message: `Une playlist garde ${MAX_PLAYLIST_TRACKS} morceaux au plus. Crée-en une autre.`,
+};
+
 /**
  * Each person's liked tracks and playlists. Every query names the person: nobody changes
  * another's, and someone else's playlist answers like a missing one, unless its owner shared it:
@@ -177,19 +191,19 @@ export const collectionRoutes = new Elysia()
   .post("/playlists", async ({ actor, body, status }) => {
     const parsed = newPlaylistSchema.safeParse(body);
     if (!parsed.success) return status(400, badName);
-    const { name, trackId } = parsed.data;
+    const { name, trackIds = [] } = parsed.data;
     if ((await prisma.playlist.count({ where: { ownerId: actor.id } })) >= MAX_PLAYLISTS) {
       return status(409, {
         message: `Tu as déjà ${MAX_PLAYLISTS} playlists. Supprimes-en une pour en créer une autre.`,
       });
     }
-    const track = trackId ? await heardTrack(trackId, actor.role) : null;
-    if (trackId && !track) return status(404, unavailable);
+    const ids = await heardTracks(trackIds, actor.role);
+    if (trackIds.length > 0 && ids.length === 0) return status(404, unavailable);
     const playlist = await prisma.playlist.create({
       data: {
         ownerId: actor.id,
         name,
-        entries: track ? { create: { trackId: track.id, position: 1 } } : undefined,
+        entries: { create: ids.map((trackId, index) => ({ trackId, position: index + 1 })) },
       },
     });
     return { id: playlist.id, name: playlist.name };
@@ -311,53 +325,56 @@ export const collectionRoutes = new Elysia()
   // At the end, once: adding a track already there changes nothing and says so.
   // shortcut: two adds at the same instant may share a position (order then follows addedAt),
   // take the position under a lock if several members ever add to one playlist.
+  // One track from its menu, or a selection: those already there stay where they are.
   .post("/playlists/:id/tracks", async ({ actor, params, body, status }) => {
-    const parsed = playlistTrackSchema.safeParse(body);
+    const parsed = playlistTracksSchema.safeParse(body);
     if (!parsed.success) return status(400, unavailable);
-    const [playlist, track] = await Promise.all([
+    const [playlist, ids] = await Promise.all([
       prisma.playlist.findFirst({
         where: { id: params.id, ownerId: actor.id },
         include: { _count: { select: { entries: true } } },
       }),
-      heardTrack(parsed.data.trackId, actor.role),
+      heardTracks(parsed.data.trackIds, actor.role),
     ]);
     if (!playlist) return status(404, gone);
-    if (!track) return status(404, unavailable);
-    if (playlist._count.entries >= MAX_PLAYLIST_TRACKS) {
-      return status(409, {
-        message: `Une playlist garde ${MAX_PLAYLIST_TRACKS} morceaux au plus. Crée-en une autre.`,
-      });
+    if (ids.length === 0) return status(404, unavailable);
+    const present = await prisma.playlistTrack.findMany({
+      where: { playlistId: playlist.id, trackId: { in: ids } },
+      select: { trackId: true },
+    });
+    const there = new Set(present.map((entry) => entry.trackId));
+    const fresh = ids.filter((id) => !there.has(id));
+    if (playlist._count.entries + fresh.length > MAX_PLAYLIST_TRACKS) {
+      return status(409, tooMany);
     }
     const last = await prisma.playlistTrack.aggregate({
       where: { playlistId: playlist.id },
       _max: { position: true },
     });
-    const added = await prisma.playlistTrack
-      .create({
-        data: {
-          playlistId: playlist.id,
-          trackId: track.id,
-          position: (last._max.position ?? 0) + 1,
-        },
-      })
-      .then(() => true)
-      .catch((error: unknown) => {
-        if (isTaken(error)) return false;
-        throw error;
-      });
-    return { added, name: playlist.name };
+    const start = (last._max.position ?? 0) + 1;
+    const { count } = await prisma.playlistTrack.createMany({
+      data: fresh.map((trackId, index) => ({
+        playlistId: playlist.id,
+        trackId,
+        position: start + index,
+      })),
+      skipDuplicates: true,
+    });
+    return { added: count, name: playlist.name };
   })
 
-  .delete("/playlists/:id/tracks/:trackId", async ({ actor, params, status }) => {
+  .delete("/playlists/:id/tracks", async ({ actor, params, body, status }) => {
+    const parsed = playlistTracksSchema.safeParse(body);
+    if (!parsed.success) return status(400, unavailable);
     const playlist = await prisma.playlist.findFirst({
       where: { id: params.id, ownerId: actor.id },
       select: { id: true },
     });
     if (!playlist) return status(404, gone);
-    await prisma.playlistTrack.deleteMany({
-      where: { playlistId: playlist.id, trackId: params.trackId },
+    const { count } = await prisma.playlistTrack.deleteMany({
+      where: { playlistId: playlist.id, trackId: { in: parsed.data.trackIds } },
     });
-    return { ok: true as const };
+    return { removed: count };
   })
 
   // One step among the tracks the listener sees: one hidden in between does not hold it back.

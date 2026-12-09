@@ -52,10 +52,13 @@ export const MAX_PLAYLIST_TRACKS = 1000;
 const name = z.string().trim().min(1).max(60);
 const trackId = z.string().min(1).max(40);
 
-/** A new playlist, with the track it was created from, if any. */
-export const newPlaylistSchema = z.strictObject({ name, trackId: trackId.optional() });
+/** Tracks taken together, in the order they show: one from its menu, or a whole selection. */
+const trackIds = z.array(trackId).min(1).max(MAX_PLAYLIST_TRACKS);
+
+/** A new playlist, with the tracks it was created from, if any. */
+export const newPlaylistSchema = z.strictObject({ name, trackIds: trackIds.optional() });
 export const playlistNameSchema = z.strictObject({ name });
-export const playlistTrackSchema = z.strictObject({ trackId });
+export const playlistTracksSchema = z.strictObject({ trackIds });
 /** A tone of the brand for the cover, or none to go back to the tracks' covers. */
 export const playlistToneSchema = z.strictObject({ tone: z.enum(BRAND_TONES).nullable() });
 export const playlistShareSchema = z.strictObject({ shared: z.boolean() });

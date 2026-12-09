@@ -280,6 +280,32 @@ export const normalize = (text: string): string =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 
+/** The people a credit names: "Creepy Nuts, Ayase" and "LiSA feat. Felix" name two each. */
+const credited = (name: string) =>
+  name
+    .split(/[,&;:/]|\s(?:feat\.?|ft\.?|featuring|x|with)\s/i)
+    .map(normalize)
+    .filter(Boolean);
+
+/** A whole credited name in common: "M" is not "Ondify M", nor "Mina" "Mina Okabe". */
+export function sameArtist(a: string, b: string): boolean {
+  const names = new Set(credited(a));
+  return credited(b).some((name) => names.has(name));
+}
+
+/** What tells one recording from another, whatever the file or the platform it came from. */
+export type Recording = { title: string; artist: string | null; durationMs: number | null };
+
+/** Same title and a credited artist in common, lengths within 2 s: another cut is not it. */
+export function sameRecording(a: Recording, b: Recording): boolean {
+  if (!a.artist || !b.artist || a.durationMs === null || b.durationMs === null) return false;
+  return (
+    Math.abs(a.durationMs - b.durationMs) <= 2000 &&
+    normalize(a.title) === normalize(b.title) &&
+    sameArtist(a.artist, b.artist)
+  );
+}
+
 /** The page actually shown: past the last one, the last one. */
 export function clampPage(page: number, total: number, pageSize = ADMIN_PAGE_SIZE): number {
   return Math.min(Math.max(1, page), Math.max(1, Math.ceil(total / pageSize)));

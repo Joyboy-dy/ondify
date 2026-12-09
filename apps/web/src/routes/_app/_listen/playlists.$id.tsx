@@ -19,7 +19,8 @@ import { EditableCover, PlaylistCoverDialog } from "@/features/collection/playli
 import { PlaylistName } from "@/features/collection/playlist-name";
 import { CollectionHeader } from "@/features/listen/collection-header";
 import { GonePage, PlayAll } from "@/features/listen/play-all";
-import { TrackList, trackCount } from "@/features/listen/track-list";
+import { TrackList } from "@/features/listen/track-list";
+import { trackCount } from "@ondify/shared";
 import { callApi } from "@/lib/api";
 import { toneFor } from "@/lib/generated-art";
 import { getPlaylist } from "@/server/listen.functions";

@@ -1,12 +1,18 @@
 import { Link, createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { PauseIcon, PlayIcon, QuotesIcon } from "@phosphor-icons/react/ssr";
-import { formatDuration, isAdmin, trackSubtitle, type PlaylistRow } from "@ondify/shared";
+import {
+  formatDuration,
+  isAdmin,
+  trackCount,
+  trackSubtitle,
+  type PlaylistRow,
+} from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { quietButton } from "@/components/quiet-button";
 import { PlaylistCover } from "@/features/collection/playlist-cover";
 import { CategoryGrid, GenreGrid } from "@/features/listen/category-art";
 import { Section, seeAll as seeAllLink } from "@/features/listen/section";
-import { ArtistList, TrackGrid, TrackList, trackCount } from "@/features/listen/track-list";
+import { ArtistList, TrackGrid, TrackList } from "@/features/listen/track-list";
 import { currentTrack, setExpanded, togglePlay, usePlayer } from "@/features/player/player-store";
 import { getHome } from "@/server/listen.functions";
 

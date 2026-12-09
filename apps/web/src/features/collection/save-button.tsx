@@ -102,9 +102,7 @@ export function SaveButton({
   const keep = async (choice: PlaylistChoice, holds: boolean) => {
     setHolds(choice.id, holds);
     const path = `/playlists/${choice.id}/tracks`;
-    const result = holds
-      ? await callApi(path, { trackId: track.id })
-      : await callApi(`${path}/${encodeURIComponent(track.id)}`, undefined, "DELETE");
+    const result = await callApi(path, { trackIds: [track.id] }, holds ? "POST" : "DELETE");
     if (!result.ok) {
       setHolds(choice.id, !holds);
       return void toast(result.message);
@@ -115,7 +113,7 @@ export function SaveButton({
   const create = async (name: string) => {
     const result = await callApi<{ id: string; name: string }>("/playlists", {
       name,
-      trackId: track.id,
+      trackIds: [track.id],
     });
     if (!result.ok) return result.message;
     toast(`Ajouté à « ${result.data.name} »`);

@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { WifiSlashIcon, XIcon } from "@phosphor-icons/react/ssr";
-import { formatBytes, trackSubtitle } from "@ondify/shared";
+import { formatBytes, trackCount, trackSubtitle } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
-import { trackCount } from "@/features/listen/track-list";
 import { type Download, removeDownloads, useDownloads } from "@/features/offline/downloads";
 import { currentTrack, playTracks, usePlayer } from "@/features/player/player-store";
 import { PlayingWave } from "@/features/player/playing-wave";

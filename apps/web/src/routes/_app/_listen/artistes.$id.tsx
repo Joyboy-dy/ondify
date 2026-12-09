@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Artwork } from "@/components/artwork";
 import { CollectionHeader } from "@/features/listen/collection-header";
 import { GonePage, PlayAll } from "@/features/listen/play-all";
-import { TrackList, trackCount } from "@/features/listen/track-list";
+import { TrackList } from "@/features/listen/track-list";
+import { trackCount } from "@ondify/shared";
 import { coverArt, toneFor } from "@/lib/generated-art";
 import { getArtist } from "@/server/listen.functions";
 

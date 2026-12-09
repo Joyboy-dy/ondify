@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  artistFromTags,
   genreFromTag,
   MediaError,
   convertToAac,
@@ -12,6 +13,7 @@ import {
 } from "./media";
 import { describeFromLink } from "./link-artist";
 import { incomingKey, prisma, s3 } from "./services";
+import { TwinError, findTwin, handOver } from "./twins";
 
 /** Copies a stored file to disk without holding it in memory (originals can weigh 2 GB). */
 async function download(key: string, path: string): Promise<void> {
@@ -34,6 +36,16 @@ export async function processTrack(trackId: string): Promise<void> {
     await download(incomingKey(track.id), source);
     const info = await probe(source);
     if (!info.codec) throw new MediaError("No audio stream.");
+    const recording = {
+      title: info.tags.title ?? track.title,
+      artist: artistFromTags(info.tags),
+      durationMs: info.durationMs,
+    };
+    const twin = await findTwin(track.id, recording, track.sourceUrl !== null);
+    if (twin) {
+      await handOver(track.id, twin.id);
+      throw new TwinError(`Déjà dans la bibliothèque : ${twin.title}`);
+    }
 
     let audioPath = source;
     let audioFormat = info.codec === "mp3" ? "mp3" : "aac";
@@ -132,9 +144,11 @@ export async function processTrack(trackId: string): Promise<void> {
 /** After the last try: the track says why, and its original stops counting in the quota. */
 export async function markTrackFailed(trackId: string, error: unknown): Promise<void> {
   const message =
-    error instanceof MediaError
-      ? "Ce fichier est abîmé ou ne contient pas de son lisible."
-      : "La conversion a échoué plusieurs fois. Retire le fichier puis réessaie.";
+    error instanceof TwinError
+      ? error.message
+      : error instanceof MediaError
+        ? "Ce fichier est abîmé ou ne contient pas de son lisible."
+        : "La conversion a échoué plusieurs fois. Retire le fichier puis réessaie.";
   const { count } = await prisma.track.updateMany({
     where: { id: trackId, status: "PROCESSING" },
     data: { status: "FAILED", error: message, storedBytes: 0n, progress: 0 },

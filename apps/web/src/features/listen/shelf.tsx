@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowRightIcon, PlusIcon } from "@phosphor-icons/react/ssr";
-import type { LibraryItem, LibraryType, Shelf } from "@ondify/shared";
+import { trackCount, type LibraryItem, type LibraryType, type Shelf } from "@ondify/shared";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { Artwork } from "@/components/artwork";
 import { IconTip } from "@/components/icon-tip";
@@ -10,7 +10,6 @@ import { PlaylistCover } from "@/features/collection/playlist-cover";
 import { NameDialog } from "@/components/name-dialog";
 import { callApi } from "@/lib/api";
 import { CategoryCover, categoryName } from "./category-art";
-import { trackCount } from "./track-list";
 
 export const LIBRARY_TABS = [
   { value: "all", label: "Tout" },

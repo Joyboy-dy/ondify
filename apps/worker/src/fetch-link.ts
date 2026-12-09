@@ -10,6 +10,7 @@ import {
 } from "@ondify/shared";
 import { env } from "./env";
 import { incomingKey, prisma, s3 } from "./services";
+import { handOver } from "./twins";
 
 /** A link that cannot be imported: retrying will not help, and the message is for the admin. */
 export class LinkError extends Error {}
@@ -91,6 +92,7 @@ async function store(trackId: string, job: ReclipJob): Promise<void> {
 
   const twin = await prisma.track.findUnique({ where: { fingerprint } });
   if (twin && twin.status !== "FAILED") {
+    await handOver(trackId, twin.id);
     throw new LinkError(`Déjà dans la bibliothèque : ${twin.title}`);
   }
   if (twin) await prisma.track.update({ where: { id: twin.id }, data: { fingerprint: null } });
