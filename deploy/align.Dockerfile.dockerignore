@@ -1,0 +1,5 @@
+# Build context of the align image: only its own folder is copied in.
+*
+!apps/align/requirements.txt
+!apps/align/main.py
+!apps/align/matching.py

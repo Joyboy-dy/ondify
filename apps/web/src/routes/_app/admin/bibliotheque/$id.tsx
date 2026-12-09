@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { CaretDownIcon, CheckIcon, PlusIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { CaretDownIcon, CheckIcon, PlusIcon, QuotesIcon, XIcon } from "@phosphor-icons/react/ssr";
 import {
   Combobox,
   ComboboxChip,
@@ -41,6 +41,7 @@ import {
 } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { FormAlert } from "@/components/form-alert";
+import { quietButton } from "@/components/quiet-button";
 import { ImagePicker } from "@/features/admin/image-picker";
 import { SheetGone, SheetHeader } from "@/features/admin/sheet-header";
 import { PlayToggle } from "@/features/player/play-toggle";
@@ -208,6 +209,20 @@ function SheetForm({
               setError(null);
             }}
           />
+          {track.status === "READY" ? (
+            <Link
+              to="/admin/bibliotheque/$id/paroles"
+              params={{ id: track.id }}
+              className={`${quietButton} no-underline`}
+            >
+              <QuotesIcon size={18} aria-hidden="true" />
+              {track.lyrics.lines === 0
+                ? "Ajouter les paroles"
+                : track.lyrics.timed
+                  ? "Paroles calées"
+                  : "Caler les paroles"}
+            </Link>
+          ) : null}
           {cover?.credit ? (
             <p className="m-0 text-xs leading-4 text-muted [overflow-wrap:anywhere]">
               {cover.credit}

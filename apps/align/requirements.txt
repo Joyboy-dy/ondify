@@ -1,0 +1,6 @@
+# The align service's packages, pinned. faster-whisper (MIT) runs Whisper with CTranslate2 (MIT);
+# FastAPI (MIT), Uvicorn (BSD-3-Clause) and python-multipart (Apache-2.0) serve it.
+faster-whisper==1.2.1
+fastapi==0.166.0
+uvicorn==0.56.0
+python-multipart==0.0.34

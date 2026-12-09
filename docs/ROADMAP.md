@@ -105,10 +105,10 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
 - Lecteur plein écran (web) et lecteur mobile (UI SDK Drawer), fidèles au canevas.
 - Lecture par plages (`Range`) à travers le relais `/api`, à vérifier dès le début de la phase.
 
-## Phase 5 — Paroles ⏳
+## Phase 5 — Paroles ✅
 
 - Paroles stockées en LRC. Admin : coller les paroles, voir le calage sur la forme d'onde et corriger une ligne à la main.
-- Service `align` (Python, WhisperX, BSD-2-Clause) dans son conteneur, sur le processeur du serveur. Il cale les paroles connues ; le worker lui confie la tâche et signale les lignes incertaines.
+- Service `align` (Python, faster-whisper, MIT) dans son conteneur, sur le processeur du serveur. Il cale les paroles connues ; le worker lui confie la tâche et signale les lignes incertaines.
 - Paroles en direct dans le lecteur : ligne en cours en clair, défilement, toucher une ligne pour y aller.
 
 ## Phase 6 — Hors ligne et agents ⏳
@@ -177,3 +177,13 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   - images par défaut dessinées par DiceBear (CC0) : des ondes aux tons de la marque pour les pochettes et les artistes sans photo, un visage à l'encre pour chaque compte ;
   - catégories à la manière de Spotify, sans image à importer : une tuile de la teinte de la catégorie, son nom, et ses deux dernières pochettes inclinées dans le coin ; sur l'accueil, la recherche vide, la colonne de gauche et la page de la catégorie ;
   - lecteur : un bouton ferme la barre (la reprise est oubliée) ; un clic sur le haut-parleur, ou M, coupe le son et le remet au volume d'avant.
+- **2026-12-09 · Phase 5 terminée.** Page Paroles ouverte depuis la fiche d'un morceau prêt ; paroles en direct dans le lecteur. Écarts au plan ci-dessus :
+  - faster-whisper (MIT) remplace WhisperX, qui tire PyTorch (plusieurs Go) pour un calage au phonème dont on n'a pas besoin. Le service transcrit le morceau avec le temps de chaque mot, puis rapproche les mots entendus des lignes connues ; une ligne dont la moitié des mots n'a pas été entendue est « À vérifier » ;
+  - le modèle « small » (environ 500 Mo) se télécharge sur le serveur au premier calage automatique, puis reste dans le volume `align-models` ; une chanson à la fois, sur 2 processeurs par défaut (`ALIGN_CPUS`) ;
+  - trois façons de caler : automatiquement, en écoutant (« Ligne suivante » ou Espace au début de chaque ligne), ou ligne par ligne (« Caler ici », 0,1 s plus tôt ou plus tard) ;
+  - les paroles défilent en direct seulement quand toutes les lignes sont calées ; sinon le lecteur montre le texte seul ;
+  - la forme d'onde de la page Paroles est décodée dans le navigateur à partir de l'audio servi ;
+  - un enregistrement pendant un calage automatique l'emporte : le worker ne garde son résultat que si les paroles n'ont pas changé ;
+  - les repères comme [Refrain] sont retirés ; des paroles LRC collées gardent leurs temps ;
+  - test E2E : caler trois lignes en écoutant, puis la ligne en cours suit la musique sur l'accueil, et toucher une ligne y saute. Le navigateur de test a une sortie audio muette : sans carte son, l'horloge du média reste à zéro ;
+  - pas vérifié : le vrai calage automatique (modèle non téléchargé en local ; l'image `align` n'est construite que par la CI).

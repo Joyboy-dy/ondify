@@ -8,6 +8,8 @@ const envSchema = z.object({
   S3_BUCKET: z.string().min(3),
   S3_ACCESS_KEY_ID: z.string().min(1),
   S3_SECRET_ACCESS_KEY: z.string().min(1),
+  /** The align service, which places lyrics on the music. Empty: lines are placed by ear only. */
+  ALIGN_URL: z.union([z.url(), z.literal("")]).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

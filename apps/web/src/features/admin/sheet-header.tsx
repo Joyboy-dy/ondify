@@ -1,12 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 
-type List = { to: "/admin/bibliotheque" | "/admin/artistes"; label: string };
+/** Where Annuler and the back link lead: a list, or the sheet a page belongs to. */
+export type SheetList =
+  | { to: "/admin/bibliotheque" | "/admin/artistes"; label: string }
+  | { to: "/admin/bibliotheque/$id"; params: { id: string }; label: string };
 
-function BackLink({ list }: { list: List }) {
+function BackLink({ list }: { list: SheetList }) {
   return (
     <Link
       to={list.to}
+      params={"params" in list ? list.params : undefined}
       className="inline-flex items-center gap-2 text-sm leading-5 text-muted no-underline hover:text-text"
     >
       <ArrowLeftIcon size={18} aria-hidden="true" />
@@ -24,7 +28,7 @@ export function SheetHeader({
   canSave,
   label = "Enregistrer",
 }: {
-  list: List;
+  list: SheetList;
   form: string;
   pending: boolean;
   canSave: boolean;
@@ -35,6 +39,7 @@ export function SheetHeader({
       <BackLink list={list} />
       <Link
         to={list.to}
+        params={"params" in list ? list.params : undefined}
         className="ml-auto inline-flex h-10 items-center rounded-[10px] px-4 text-sm leading-5 font-medium text-text-2 no-underline hover:bg-hover hover:text-text"
       >
         Annuler
@@ -52,7 +57,7 @@ export function SheetHeader({
 }
 
 /** A sheet that could not be read: the record is gone, or the server does not answer. */
-export function SheetGone({ list, message }: { list: List; message: string }) {
+export function SheetGone({ list, message }: { list: SheetList; message: string }) {
   return (
     <div className="flex flex-col gap-4">
       <BackLink list={list} />

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { LyricsSummary } from "./lyrics";
 import type { TrackStatus } from "./library";
 
 /** Licences a track can carry: the keys are stored, the labels shown. */
@@ -99,6 +100,7 @@ export type TrackSheet = {
   license: License | null;
   published: boolean;
   cover: ImageView | null;
+  lyrics: LyricsSummary;
 };
 
 export type TrackSheetPage = {

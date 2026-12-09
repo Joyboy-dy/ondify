@@ -5,8 +5,8 @@
 #
 # IMAGE_PREFIX names the images, e.g. ghcr.io/<owner>/ondify (see .github/workflows/release.yml).
 # Only the web app is published on the host, bound to 127.0.0.1: put a TLS reverse proxy
-# (Caddy, Traefik, Dokploy…) in front of it. The API, the worker, the database and RustFS stay
-# internal; RustFS is reachable from the server itself only (SSH tunnel for its console).
+# (Caddy, Traefik, Dokploy…) in front of it. The API, the worker, the align service, the database
+# and RustFS stay internal; RustFS is reachable from the server itself only (SSH tunnel for its console).
 name: ondify
 
 # What the API and the worker share: the database and the file storage. The S3_* variables
@@ -70,13 +70,25 @@ services:
   worker:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-worker:${VERSION:-latest}
     restart: unless-stopped
-    environment: *storage-environment
+    environment:
+      <<: *storage-environment
+      ALIGN_URL: http://align:8000
     # Lets a conversion in progress finish; an interrupted one is picked up again later.
     stop_grace_period: 1m
     # The API applies the database migrations before it reports healthy.
     depends_on:
       api:
         condition: service_healthy
+
+  # Places known lyrics on the music, one song at a time, on the server's processor. Internal:
+  # only the worker calls it. The Whisper model is fetched on the first placing, then kept.
+  align:
+    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-align:${VERSION:-latest}
+    restart: unless-stopped
+    cpus: ${ALIGN_CPUS:-2}
+    mem_limit: 3g
+    volumes:
+      - align-models:/models
 
   web:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-web:${VERSION:-latest}
@@ -94,3 +106,4 @@ services:
 volumes:
   postgres-data:
   rustfs-data:
+  align-models:

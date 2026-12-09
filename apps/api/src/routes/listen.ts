@@ -3,6 +3,7 @@ import type { Prisma } from "@ondify/db";
 import {
   AI_CATEGORY_KEY,
   isAdmin,
+  parseLyrics,
   type ArtistPage,
   type ArtistRow,
   type CategoryPage,
@@ -12,6 +13,7 @@ import {
   type SearchResults,
   type Shelf,
   type TrackCard,
+  type TrackLyrics,
 } from "@ondify/shared";
 import { prisma } from "../db";
 import { imageView } from "../images";
@@ -29,13 +31,13 @@ const PUBLISHED = {
 export const audibleBy = (role: Role): Prisma.TrackWhereInput =>
   isAdmin(role) ? { status: "READY" } : PUBLISHED;
 
-const CARD = {
+export const CARD = {
   artist: { select: { id: true, name: true } },
   cover: true,
   categories: { where: { key: AI_CATEGORY_KEY }, select: { id: true } },
 } satisfies Prisma.TrackInclude;
 
-const toCard = (track: Prisma.TrackGetPayload<{ include: typeof CARD }>): TrackCard => ({
+export const toCard = (track: Prisma.TrackGetPayload<{ include: typeof CARD }>): TrackCard => ({
   id: track.id,
   title: track.title,
   artist: track.artist,
@@ -165,6 +167,15 @@ export const listenRoutes = new Elysia()
       },
       tracks: await publishedTracks({ artistId: artist.id }, 500),
     } satisfies ArtistPage;
+  })
+
+  .get("/tracks/:id/lyrics", async ({ actor, params, status }) => {
+    const track = await prisma.track.findFirst({
+      where: { id: params.id, ...audibleBy(actor.role) },
+      select: { lyrics: true },
+    });
+    if (!track) return status(404, { message: "Ce morceau n'est plus disponible." });
+    return { lines: parseLyrics(track.lyrics ?? "") } satisfies TrackLyrics;
   })
 
   // Browsers ask for the audio in ranges, to start fast and to seek.

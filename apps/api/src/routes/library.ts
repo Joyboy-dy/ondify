@@ -6,14 +6,17 @@ import {
   LICENSES,
   categorySchema,
   clampPage,
+  isTimed,
   libraryQuerySchema,
   nameKey,
+  parseLyrics,
   trackSheetSchema,
   wasConverted,
   type CategoryRow,
   type License,
   type LibraryPage,
   type LibraryState,
+  type LyricsSummary,
   type TrackSheetPage,
 } from "@ondify/shared";
 import { aiCategory, sheetCategories } from "../categories";
@@ -21,6 +24,11 @@ import { isMissing, isTaken, prisma } from "../db";
 import { deleteImage, imageFromChoice, imageFromUpload, imageView } from "../images";
 import { USER_AGENT, searchCovers } from "../lookup";
 import { adminGuard } from "./guard";
+
+function lyricsSummary(lyrics: string | null): LyricsSummary {
+  const lines = parseLyrics(lyrics ?? "");
+  return { lines: lines.length, timed: isTimed(lines) };
+}
 
 const isLicense = (value: string | null): value is License =>
   LICENSES.some((license) => license === value);
@@ -149,6 +157,7 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
         license: isLicense(track.license) ? track.license : null,
         published: track.publishedAt !== null,
         cover: imageView(track.cover),
+        lyrics: lyricsSummary(track.lyrics),
       },
       artists,
       categories: categories.filter((category) => !category.isAi),

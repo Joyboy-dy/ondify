@@ -9,6 +9,7 @@ import {
   type ImportsPage,
   type LibraryPage,
   type StorageInfo,
+  type TrackLyricsPage,
   type TrackSheetPage,
 } from "@ondify/shared";
 import { getFromApi } from "./api";
@@ -58,6 +59,13 @@ export const getTrackSheet = createServerFn({ method: "GET" })
   .validator(id)
   .handler(({ data }) =>
     getFromApi<TrackSheetPage>(`/admin/tracks/${encodeURIComponent(data)}/sheet`),
+  );
+
+/** Null when the track is gone or still being converted: the page says so. */
+export const getTrackLyrics = createServerFn({ method: "GET" })
+  .validator(id)
+  .handler(({ data }) =>
+    getFromApi<TrackLyricsPage>(`/admin/tracks/${encodeURIComponent(data)}/lyrics`),
   );
 
 export const getArtists = createServerFn({ method: "GET" })

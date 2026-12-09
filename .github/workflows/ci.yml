@@ -31,3 +31,19 @@ jobs:
 
       - name: Build
         run: bun run build
+
+  align:
+    name: Align service tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      # The placing logic needs no package: the model and the server are not loaded here.
+      - name: Tests
+        working-directory: apps/align
+        run: python -m unittest -v

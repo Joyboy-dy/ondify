@@ -32,6 +32,7 @@ import { Route as AppAdminArtistesIndexRouteImport } from './routes/_app/admin/a
 import { Route as AppAdminArtistesIdRouteImport } from './routes/_app/admin/artistes/$id'
 import { Route as AppAdminBibliothequeIndexRouteImport } from './routes/_app/admin/bibliotheque/index'
 import { Route as AppAdminBibliothequeIdRouteImport } from './routes/_app/admin/bibliotheque/$id'
+import { Route as AppAdminBibliothequeIdParolesRouteImport } from './routes/_app/admin/bibliotheque/$id_.paroles'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -147,6 +148,12 @@ const AppAdminBibliothequeIdRoute = AppAdminBibliothequeIdRouteImport.update({
   path: '/bibliotheque/$id',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminBibliothequeIdParolesRoute =
+  AppAdminBibliothequeIdParolesRouteImport.update({
+    id: '/bibliotheque/$id_/paroles',
+    path: '/bibliotheque/$id/paroles',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppListenIndexRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
   '/admin/artistes/': typeof AppAdminArtistesIndexRoute
   '/admin/bibliotheque/': typeof AppAdminBibliothequeIndexRoute
+  '/admin/bibliotheque/$id/paroles': typeof AppAdminBibliothequeIdParolesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppListenIndexRoute
@@ -192,6 +200,7 @@ export interface FileRoutesByTo {
   '/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
   '/admin/artistes': typeof AppAdminArtistesIndexRoute
   '/admin/bibliotheque': typeof AppAdminBibliothequeIndexRoute
+  '/admin/bibliotheque/$id/paroles': typeof AppAdminBibliothequeIdParolesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -218,6 +227,7 @@ export interface FileRoutesById {
   '/_app/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
   '/_app/admin/artistes/': typeof AppAdminArtistesIndexRoute
   '/_app/admin/bibliotheque/': typeof AppAdminBibliothequeIndexRoute
+  '/_app/admin/bibliotheque/$id_/paroles': typeof AppAdminBibliothequeIdParolesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/admin/bibliotheque/$id'
     | '/admin/artistes/'
     | '/admin/bibliotheque/'
+    | '/admin/bibliotheque/$id/paroles'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/admin/bibliotheque/$id'
     | '/admin/artistes'
     | '/admin/bibliotheque'
+    | '/admin/bibliotheque/$id/paroles'
   id:
     | '__root__'
     | '/_app'
@@ -290,6 +302,7 @@ export interface FileRouteTypes {
     | '/_app/admin/bibliotheque/$id'
     | '/_app/admin/artistes/'
     | '/_app/admin/bibliotheque/'
+    | '/_app/admin/bibliotheque/$id_/paroles'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -464,6 +477,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminBibliothequeIdRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/bibliotheque/$id_/paroles': {
+      id: '/_app/admin/bibliotheque/$id_/paroles'
+      path: '/bibliotheque/$id/paroles'
+      fullPath: '/admin/bibliotheque/$id/paroles'
+      preLoaderRoute: typeof AppAdminBibliothequeIdParolesRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
   }
 }
 
@@ -498,6 +518,7 @@ interface AppAdminRouteChildren {
   AppAdminBibliothequeIdRoute: typeof AppAdminBibliothequeIdRoute
   AppAdminArtistesIndexRoute: typeof AppAdminArtistesIndexRoute
   AppAdminBibliothequeIndexRoute: typeof AppAdminBibliothequeIndexRoute
+  AppAdminBibliothequeIdParolesRoute: typeof AppAdminBibliothequeIdParolesRoute
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
@@ -511,6 +532,7 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminBibliothequeIdRoute: AppAdminBibliothequeIdRoute,
   AppAdminArtistesIndexRoute: AppAdminArtistesIndexRoute,
   AppAdminBibliothequeIndexRoute: AppAdminBibliothequeIndexRoute,
+  AppAdminBibliothequeIdParolesRoute: AppAdminBibliothequeIdParolesRoute,
 }
 
 const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(

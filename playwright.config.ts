@@ -8,7 +8,14 @@ export default defineConfig({
   testMatch: "**/*.e2e.ts",
   workers: 1,
   fullyParallel: false,
-  use: { baseURL: E2E_URL, channel: "msedge", locale: "fr-FR", trace: "retain-on-failure" },
+  use: {
+    baseURL: E2E_URL,
+    channel: "msedge",
+    locale: "fr-FR",
+    trace: "retain-on-failure",
+    // Without a sound card the media clock stands still; a silent sink lets the music play on.
+    launchOptions: { args: ["--disable-audio-output"] },
+  },
   webServer: [
     {
       command: "bun e2e/serve-api.ts",

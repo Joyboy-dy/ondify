@@ -33,8 +33,8 @@ bun run services:up
 
 ## Production
 
-Images publiées sur GHCR par `.github/workflows/release.yml` (`api`, `web`, `worker`), lancées sur le
-serveur avec Compose, à côté de PostgreSQL et de RustFS :
+Images publiées sur GHCR par `.github/workflows/release.yml` (`api`, `web`, `worker`, `align`),
+lancées sur le serveur avec Compose, à côté de PostgreSQL et de RustFS :
 
 ```bash
 cp .env.production.example .env.prod   # remplir les secrets, sur le serveur uniquement
@@ -42,7 +42,8 @@ docker compose -f deploy/compose.yaml --env-file .env.prod up -d
 ```
 
 Seul `web` est publié, sur `127.0.0.1:3000` : un proxy TLS (Caddy, Traefik…) le sert au public.
-L'API crée le bucket `ondify` au démarrage.
+L'API crée le bucket `ondify` au démarrage. Le premier calage automatique des paroles télécharge le
+modèle de transcription (environ 500 Mo) dans le volume `align-models` : il prend quelques minutes de plus.
 
 **Filet de sécurité sur le stockage.** Le quota de l'appli se règle dans Admin · Stockage. En plus,
 poser un quota sur le bucket dans la console RustFS, un peu au-dessus de celui de l'appli :
@@ -67,6 +68,7 @@ ssh -L 9001:127.0.0.1:9001 <serveur>   # puis http://localhost:9001, bucket ondi
 - `apps/web` — tanstack-start (web, port 3190, container)
 - `apps/api` — elysia (api, port 3191, container)
 - `apps/worker` — bun (worker, container)
+- `apps/align` — python, faster-whisper (calage des paroles, container)
 - `packages/shared` — zod (shared)
 - `packages/db` — prisma (db)
 

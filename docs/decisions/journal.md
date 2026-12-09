@@ -11,3 +11,4 @@ Format : `AAAA-MM-JJ · phase · décision · validé par`
 - 2026-12-09 · ready · Dépôt GitHub créé : Joyboy-dy/ondify · —
 - 2026-12-09 · ready · Thème sombre seul, le mode clair est retiré · propriétaire
 - 2026-12-09 · ready · Images par défaut DiceBear (Waves, Notionists Neutral, CC0) et catégories dessinées à partir de leurs pochettes · propriétaire
+- 2026-12-09 · ready · Calage des paroles avec faster-whisper (MIT) au lieu de WhisperX : sans PyTorch, plus léger sur le processeur du serveur · —

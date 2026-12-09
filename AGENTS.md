@@ -34,6 +34,7 @@ Bun workspaces: `apps/` holds what runs, `packages/` what is shared.
 - `apps/web` — tanstack-start (web, port 3190, container)
 - `apps/api` — elysia (api, port 3191, container)
 - `apps/worker` — bun (worker, container)
+- `apps/align` — python, faster-whisper (calage des paroles, container)
 - `packages/shared` — zod (shared)
 - `packages/db` — prisma (db)
 

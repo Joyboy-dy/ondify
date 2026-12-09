@@ -232,10 +232,24 @@ export function stopPlayer() {
   set(initial);
 }
 
-export function playTracks(tracks: TrackCard[], index: number, source: QueueSource) {
+export function playTracks(tracks: TrackCard[], index: number, source: QueueSource, startAt = 0) {
   const settings = state.queue ?? { shuffle: false, repeat: "off" as const };
-  load(startQueue(tracks, index, source, settings), true);
+  load(startQueue(tracks, index, source, settings), true, startAt);
 }
+
+/** Plays a track from `seconds`, staying in it when it is already the one loaded. */
+export function playTrackAt(track: TrackCard, source: QueueSource, seconds: number) {
+  if (currentTrack(state)?.id !== track.id || !audio?.getAttribute("src") || audio.error) {
+    playTracks([track], 0, source, Math.max(0, seconds));
+    return;
+  }
+  seek(seconds);
+  if (audio.paused) void audio.play().catch(onPlayRefused);
+}
+
+/** The position to the millisecond: `position` only moves a few times a second. */
+export const currentTime = (): number =>
+  audio?.getAttribute("src") ? audio.currentTime : state.position;
 
 export function togglePlay() {
   if (!audio || !state.queue) return;

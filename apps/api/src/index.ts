@@ -11,6 +11,7 @@ import { importRoutes } from "./routes/imports";
 import { libraryRoutes } from "./routes/library";
 import { linkRoutes } from "./routes/links";
 import { listenRoutes } from "./routes/listen";
+import { lyricsRoutes } from "./routes/lyrics";
 import { storageRoutes } from "./routes/storage";
 import { ensureBucket } from "./storage";
 import { dropInterruptedUploads } from "./tracks";
@@ -31,6 +32,7 @@ export const app = new Elysia({ prefix: "/api" })
   .use(adminRoutes)
   .use(importRoutes)
   .use(libraryRoutes)
+  .use(lyricsRoutes)
   .use(artistRoutes)
   .use(imageRoutes)
   .use(storageRoutes)

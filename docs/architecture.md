@@ -8,9 +8,10 @@ Monorepo Bun. `apps/` contient ce qui tourne, `packages/` ce qui se partage. Une
 |---|---|---|---|---|---|
 | `web` | Écoute (accueil, recherche, lecteur, hors ligne), connexion, invitation, espace admin, outils WebMCP | TanStack Start, UI SDK, Phosphor | 3190 | oui | à choisir (`ondify.app` était libre le 2026-12-08) |
 | `api` | Comptes (Better Auth), fiches, import, lecture des fichiers et des images, invitations, quota, file de tâches, recherche d'images (MusicBrainz, Wikidata et Commons) | Elysia sous Bun | 3191 | oui | aucun : relayée par `web` sur `/api` |
-| `worker` | Conversion WAV/FLAC → AAC 256 kbit/s, extraction des pochettes et des métadonnées | Bun + ffmpeg | aucun | oui | aucun |
+| `worker` | Conversion WAV/FLAC → AAC 256 kbit/s, extraction des pochettes et des métadonnées, calage des paroles confié à `align` | Bun + ffmpeg | aucun | oui | aucun |
+| `align` | Calage automatique des paroles connues sur le morceau | Python, faster-whisper (MIT), FastAPI | aucun (8000 dans le conteneur) | oui | aucun : appelé par le worker seulement |
 
-Plus tard : un service `align` (Python, WhisperX, BSD-2-Clause) pour caler les paroles en phase 5, sans port public. Puis l'app mobile (phase mobile, hors MVP).
+Plus tard : l'app mobile (phase mobile, hors MVP).
 
 ## Paquets
 
@@ -43,7 +44,7 @@ navigateur ──► web (TanStack Start) ──/api──► api (Elysia) ─�
                     │ service worker             │   │  │ tâches (table jobs, FOR UPDATE SKIP LOCKED)
                     │ (Cache Storage, hors ligne)│   │  │
                     │                            │   ▼  │
-                    │                            │ RustFS (S3) ◄── worker (Bun + ffmpeg)
+                    │                            │ RustFS (S3) ◄── worker (Bun + ffmpeg) ──► align (faster-whisper)
                     │                            │
                     │                            └─► MusicBrainz / Cover Art Archive,
                     │                                Wikidata / Commons (1 requête/s, User-Agent)
@@ -53,6 +54,7 @@ navigateur ──► web (TanStack Start) ──/api──► api (Elysia) ─�
 - **Import :** le fichier est envoyé en flux à `POST /api/admin/imports`. L'API réserve la place sous un verrou (quota), enregistre l'original temporaire dans RustFS en calculant son empreinte SHA-256 (doublons), puis crée une tâche. Le worker la reprend : conversion en AAC 256 kbit/s sauf pour MP3 et AAC, gardés tels quels, tags, pochette intégrée, durée. Il écrit le fichier final et supprime l'original.
 - **Écoute :** les pages d'écoute lisent l'API par des fonctions serveur (`/shelf`, `/home`, `/search`, `/categories/:id`, `/artists/:id`), réservées aux comptes connectés et limitées aux morceaux publiés. `GET /api/tracks/:id/audio` sert aux auditeurs les morceaux publiés, et aux admins tout morceau prêt, pour l'écouter depuis sa fiche avant de le publier ; il lit RustFS par plages (`Range`, réponses 206 et 416) ; le relais `/api` transmet `Range`, `Content-Range` et la réponse en flux. Les URL signées directes vers RustFS sont écartées, car elles exigeraient d'exposer RustFS.
 - **Lecteur :** un seul élément audio pour toute l'appli, hors de React, piloté par un petit store (`features/player`) que les composants lisent avec `useSyncExternalStore`. La file d'attente est une logique pure, testée à part. La reprise (file, position, volume) est gardée dans `localStorage`, par compte. Media Session relaie les commandes du système.
+- **Paroles :** stockées en LRC dans la fiche du morceau, avec les lignes à vérifier et l'état du calage automatique. L'admin les colle et les cale sur `/admin/bibliotheque/:id/paroles` : en écoutant (un appui par ligne), ligne par ligne, ou automatiquement. `POST /api/admin/tracks/:id/lyrics/align` crée une tâche `align-lyrics` ; le worker envoie l'audio et les lignes au service `align`, qui transcrit avec faster-whisper (modèle small, int8, sur le processeur, une chanson à la fois) et rapproche les mots entendus des lignes connues. Le worker n'écrit le résultat que si les paroles n'ont pas changé entre-temps. Le modèle se télécharge depuis Hugging Face au premier calage, dans un volume. `GET /api/tracks/:id/lyrics` sert les lignes au lecteur, qui suit la ligne en cours quand toutes sont calées.
 - **Hors ligne :** le service worker garde les fichiers téléchargés et les pochettes dans Cache Storage, et la liste dans IndexedDB.
 - **Images :** l'API cherche des propositions à la demande de l'admin (MusicBrainz et Cover Art Archive pour une pochette, Wikidata et Commons pour une photo d'artiste). Pendant le choix, les vignettes s'affichent depuis la source, sans référent. Seule l'image choisie est copiée dans RustFS, depuis une liste fermée d'hôtes en https, avec sa source, son auteur et sa licence ; elle est ensuite servie par `GET /api/images/:id` derrière la session. Les images comptent dans le quota.
 - **Listes admin :** pages de 50 côté API (`skip`/`take`, total compté à part), recherche et filtre dans l'adresse (`?q=…&etat=…&page=…`). Les catégories et la liste d'artistes du sélecteur arrivent en une fois : quelques dizaines à quelques milliers de lignes.

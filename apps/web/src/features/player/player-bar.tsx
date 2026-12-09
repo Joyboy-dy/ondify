@@ -22,6 +22,7 @@ import {
   toggleQueue,
   usePlayer,
 } from "./player-store";
+import { LyricsPanel } from "./lyrics-panel";
 import { QueuePanel } from "./queue-panel";
 
 /** Space, ← →, L, Q and M. Inside the full-screen player they belong to its layer. */
@@ -154,14 +155,6 @@ function FullPlayer() {
   const navigate = useNavigate();
   if (!track || !source) return null;
 
-  const lyrics = (
-    <section aria-label="Paroles" className="flex flex-col gap-4">
-      <p className="m-0 text-xl leading-8 font-medium text-text-2 md:text-[28px] md:leading-10">
-        Pas encore de paroles pour ce morceau.
-      </p>
-    </section>
-  );
-
   return (
     <Drawer open={expanded} onOpenChange={setExpanded}>
       <DrawerBackdrop className="bg-black/40" />
@@ -234,10 +227,18 @@ function FullPlayer() {
             <div className="-mx-2.5 flex justify-end">
               <PanelToggles lyrics={false} />
             </div>
-            {queueOpen ? <QueuePanel /> : <div className="glass rounded-2xl p-4">{lyrics}</div>}
+            {queueOpen ? (
+              <QueuePanel />
+            ) : (
+              <div className="glass rounded-2xl p-4">
+                <LyricsPanel trackId={track.id} className="max-h-[50svh]" />
+              </div>
+            )}
           </div>
 
-          <div className="hidden min-w-0 flex-1 md:block">{lyrics}</div>
+          <div className="hidden min-h-0 min-w-0 flex-1 md:flex md:flex-col">
+            <LyricsPanel trackId={track.id} className="min-h-0 flex-1" />
+          </div>
           {queueOpen && (
             <QueuePanel className="hidden max-h-full w-80 flex-none self-start md:flex" />
           )}

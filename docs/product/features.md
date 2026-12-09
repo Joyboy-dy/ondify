@@ -14,7 +14,7 @@
 | Fiche artiste : nom, photo, bio, liens, morceaux | admin | propriétaire |
 | Pochettes et photos d'artistes : image déjà intégrée au fichier reprise à l'import, sinon recherche de pochette dans MusicBrainz et Cover Art Archive, photo d'artiste depuis Wikimedia Commons, ou image importée à la main ; l'admin choisit, une copie est gardée dans le stockage avec sa source et son crédit | admin | propriétaire ; proposé |
 | Actions de l'admin ouvertes aux agents IA par WebMCP (créer une catégorie, poser une pochette ou une photo, remplir une fiche, importer) : mêmes droits que l'admin connecté, suppressions confirmées par une personne ; l'appli marche aussi sans, WebMCP n'étant encore activé par défaut dans aucun navigateur | admin | propriétaire |
-| Paroles : coller les paroles, calage automatique sur la musique, correction à la main, stockage en LRC | admin | propriétaire ; open source : WhisperX |
+| Paroles : coller les paroles, calage automatique sur la musique, correction à la main, stockage en LRC | admin | propriétaire ; open source : faster-whisper |
 | Stockage S3 : RustFS par défaut, Cloudflare R2 réglable en secours | admin | propriétaire |
 | Lecteur web : lecture continue en changeant de page, file d'attente, suivant et précédent | public | concurrent : tous |
 | Paroles qui défilent en direct pendant l'écoute | public | propriétaire |
