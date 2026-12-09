@@ -34,12 +34,15 @@
   --focus: var(--sable);
   --danger: #e8907f;
   --glass: rgb(30 30 30 / 0.55);
+  /* Ardoise at half: the same #181818 as --surface over the page, but a page's colour shows through. */
+  --panel: rgb(30 30 30 / 0.5);
 }
 
 @theme inline {
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-panel: var(--panel);
   --color-field: var(--field);
   --color-text: var(--text);
   --color-text-2: var(--text-2);

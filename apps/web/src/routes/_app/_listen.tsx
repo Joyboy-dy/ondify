@@ -76,7 +76,9 @@ function ListenLayout() {
   // Outside the page itself, so the field keeps its focus while the results load.
   const searching = useLocation({ select: (location) => location.pathname === "/recherche" });
   return (
-    <div className="flex min-h-svh">
+    // The whole layout holds a page's colour (Ambient): it washes behind the floating sidebar,
+    // which lets it through, so no edge cuts the colour.
+    <div className="relative isolate flex min-h-svh">
       <aside
         aria-label="Navigation"
         className={`${sidePanel} sticky top-3 m-3 mr-0 hidden h-[calc(100svh-24px)] w-[264px] flex-none flex-col gap-6 px-3 pt-5 pb-3 md:flex`}
@@ -93,9 +95,8 @@ function ListenLayout() {
           </Link>
         )}
       </aside>
-      {/* Centered in the space beside the sidebar, so a wide screen keeps a readable width. The
-          outer box spans that whole space: a page's colour (Ambient) washes it edge to edge. */}
-      <div className="relative isolate min-w-0 flex-1">
+      {/* Centered in the space beside the sidebar, so a wide screen keeps a readable width. */}
+      <div className="min-w-0 flex-1">
         <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-col">
           <TopBar viewer={viewer} />
           <main className="flex flex-col gap-10 px-4 pt-3 pb-[calc(40px+var(--player-space)+var(--nav-space))] md:px-8 md:pt-8">
