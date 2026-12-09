@@ -26,6 +26,7 @@ Plus tard : l'app mobile (phase mobile, hors MVP).
 |---|---|---|---|
 | PostgreSQL | `postgres:17-alpine` | 5452 | Conteneur interne, volume nommé, sans port publié |
 | RustFS (S3) | `rustfs/rustfs` (1.0.5 en local, 1.0.7 en production) | API 9019, console 9119 | Conteneur sur le disque du serveur, API et console sur `127.0.0.1` seulement (rclone, tunnel SSH) ; quota du bucket réglé à la main dans la console |
+| Sauvegardes | `ondify-backup` (`postgres:17-alpine`, rclone, age ; `deploy/backup.Dockerfile`) | aucun (production seulement) | Conteneur interne : sauvegarde de la base toutes les heures, test de restauration et copie du bucket chaque jour ; copie chiffrée (age) et relue sur un bucket R2 à part une fois `ONDIFY_BACKUP_*` réglés. Test : `bash deploy/backup/test.sh` |
 
 Pas de Mailpit : l'appli n'envoie pas d'e-mail.
 

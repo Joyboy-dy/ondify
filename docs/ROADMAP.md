@@ -167,7 +167,7 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
 - Guide pas à pas pour le KVM Hostinger : `docs/deploiement.md` (images GHCR, `.env.prod`, proxy HTTPS, premier compte, mises à jour). ✅
 - Première version publiée (étiquette `v1.0.0`, images `latest`).
 - Domaine, serveur et premier démarrage, par le propriétaire.
-- Sauvegarde automatique de la base et des morceaux hors du serveur, avec un essai de restauration.
+- Sauvegarde automatique de la base et des morceaux hors du serveur, avec un essai de restauration : service `backup`, procédure dans `docs/deploiement.md`. ✅ Reste au propriétaire : le bucket R2, son jeton et la clé age.
 
 ## Journal
 
@@ -310,3 +310,9 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - « Page précédente » restait éteinte après un rechargement, alors que le navigateur avait bien une page avant : le routeur ne connaît que les pages ouvertes depuis le dernier chargement. Les flèches lisent maintenant l'historique du navigateur (Navigation API, tous les navigateurs depuis janvier 2026), à travers les rechargements et seulement pour les pages d'Ondify ; elles s'appellent « Page précédente » et « Page suivante », pour ne plus porter le nom des boutons du lecteur ;
   - les flèches du clavier (reculer ou avancer de 5 s dans le morceau) marchaient déjà ;
   - `docs/deploiement.md` : le guide de mise en ligne ; pas vérifié : un démarrage des images de production, en local comme sur le serveur.
+- **2026-12-09 · Sauvegardes automatiques.** Service `backup` (image `ondify-backup` : PostgreSQL 17, rclone et age), d'après la méthode déjà éprouvée en production sur un autre projet :
+  - une sauvegarde par heure, validée, chiffrée pour une clé age, envoyée sur R2 avec son empreinte puis relue, et une copie par mois ; sans clé age, rien ne part du serveur ;
+  - chaque jour, un essai de restauration dans une base à part (`ondify_restore_check`, tables et migrations comptées, puis supprimée) et une copie du bucket des morceaux et des images vers R2 (copie seule, jamais d'effacement) ;
+  - le healthcheck échoue sans sauvegarde récente ou sans essai de moins de deux jours ; un signal de vie extérieur (healthchecks.io) est possible ;
+  - une restauration refuse de tourner tant que l'API, le worker ou le web sont branchés, et garde l'état d'avant sur le serveur ;
+  - vérifié : `bash deploy/backup/test.sh`, 18 contrôles sur un faux R2 (chiffrement, relecture, essai de restauration, fichier perdu puis remis, restauration, mauvaise clé, fichier falsifié, migration ratée), et une sauvegarde suivie d'un essai de restauration sur la vraie base de dev (17 tables, 10 migrations). Pas vérifié : un vrai bucket R2 avec son cycle de vie et son verrou, que le propriétaire crée.

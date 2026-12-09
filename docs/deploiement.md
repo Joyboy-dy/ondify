@@ -44,6 +44,7 @@ openssl rand -hex 32   # à lancer une fois par secret, et à coller dans .env.p
 | `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`, `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY` | un `openssl rand -hex 32` différent pour chacun |
 | `SUPER_ADMIN_EMAIL` | l'adresse du compte propriétaire |
 | `RECLIP_URL`, `RECLIP_API_KEY` | l'adresse de Reclip et sa clé, ou vides pour cacher l'import par lien |
+| `ONDIFY_BACKUP_*` | la copie des sauvegardes sur R2 : voir « Sauvegardes », plus bas |
 
 Garder une copie de `.env.prod` dans un gestionnaire de mots de passe : sans `POSTGRES_PASSWORD` et
 les clés RustFS, les données restent sur le disque mais l'appli ne les ouvre plus.
@@ -52,12 +53,15 @@ les clés RustFS, les données restent sur le disque mais l'appli ne les ouvre p
 
 ```bash
 echo <jeton-github> | docker login ghcr.io -u <compte-github> --password-stdin
-docker compose -f compose.yaml --env-file .env.prod up -d
-docker compose -f compose.yaml --env-file .env.prod ps   # tout doit être « running » ou « healthy »
+# Raccourci pour la suite (à mettre dans ~/.bashrc pour le garder) :
+alias dc='docker compose -f /opt/ondify/compose.yaml --env-file /opt/ondify/.env.prod'
+dc up -d
+dc ps   # tout doit être « running » ou « healthy »
 ```
 
 L'API applique les migrations de la base et crée le bucket au premier démarrage. L'appli répond
-alors sur `http://127.0.0.1:3000`, depuis le serveur seulement.
+alors sur `http://127.0.0.1:3000`, depuis le serveur seulement. Le service `backup` passe
+« healthy » après sa première sauvegarde et son premier test de restauration (quelques minutes).
 
 ## 4. Ouvrir l'appli au public en HTTPS
 
@@ -78,25 +82,99 @@ restent internes, par construction.
 ## 5. Créer le compte propriétaire
 
 ```bash
-docker compose -f compose.yaml --env-file .env.prod logs api | grep -A1 "Aucun compte"
+dc logs api | grep -A1 "Aucun compte"
 ```
 
 Le lien affiché crée le compte de `SUPER_ADMIN_EMAIL`. Il sert une seule fois et dure 24 h ; un
 redémarrage de l'API en affiche un nouveau tant que le compte n'existe pas.
 
+Le premier calage des paroles télécharge le modèle de transcription (environ 500 Mo) : il prend
+quelques minutes de plus.
+
 ## Mettre à jour
 
 ```bash
-cd /opt/ondify
-docker compose -f compose.yaml --env-file .env.prod pull
-docker compose -f compose.yaml --env-file .env.prod up -d
+dc exec backup ondify-backup once   # une sauvegarde juste avant les migrations
+dc pull && dc up -d
 ```
 
 Les migrations passent toutes seules ; une conversion en cours reprend après le redémarrage.
 
-## Pas encore en place
+## Sauvegardes
 
-- **Sauvegardes** : la base et les morceaux ne sont copiés nulle part en dehors du serveur. Le
-  passage sur R2 décrit dans le `README.md` fait une copie à la main ; une sauvegarde
-  automatique, avec un essai de restauration, reste à mettre en place.
-- Le premier calage des paroles télécharge le modèle de transcription (environ 500 Mo).
+Le service `backup` tourne tout seul :
+
+- toutes les heures, une sauvegarde de la base, relue avant d'être gardée (7 jours sur le serveur,
+  et toujours les 24 dernières) ;
+- chaque jour, un test de restauration dans une base à part, effacée ensuite ;
+- une fois R2 réglé, chaque sauvegarde part chiffrée sur R2 et y est relue, et le stockage des
+  morceaux et des images y est copié chaque jour (copie seule : un morceau supprimé par erreur y
+  reste).
+
+Sans R2, tout reste sur le serveur : une panne du disque emporterait aussi les sauvegardes.
+
+### Régler la copie sur R2 (une fois)
+
+1. **Bucket** : Cloudflare › R2 › Créer un compartiment › `ondify-backups`, localisation
+   automatique, classe Standard, **sans domaine public**.
+2. **Cycle de vie** (bucket › Paramètres › Règles de cycle de vie) :
+
+   | Préfixe | Action |
+   | --- | --- |
+   | `postgres/dumps/` | Supprimer après 35 jours |
+   | `postgres/monthly/` | Supprimer après 400 jours |
+   | (tout le bucket) | Abandonner les téléversements incomplets après 7 jours |
+
+   Aucune règle sur `objects/` : c'est la copie des morceaux, gardée sans limite.
+
+3. **Verrou** (bucket › Paramètres › Règles de verrouillage) : préfixe `postgres/`, 30 jours. Même
+   avec la clé volée, personne n'efface les sauvegardes récentes.
+4. **Jeton** (R2 › Gérer les jetons d'API) : « Lecture et écriture d'objets », limité au seul
+   bucket `ondify-backups`. Copier l'ID de clé et la clé secrète (affichée une seule fois), et
+   l'adresse `https://<compte>.r2.cloudflarestorage.com`.
+5. **Clé de chiffrement**, sur le PC : `winget install FiloSottile.age`, rouvrir le terminal, puis
+   `age-keygen`. La ligne `# public key: age1…` va dans `.env.prod` ; la ligne
+   `AGE-SECRET-KEY-…` va **seulement** dans le gestionnaire de mots de passe : sans elle, les
+   sauvegardes de R2 sont illisibles, et avec elle seule, personne ne peut rien en faire.
+6. Dans `.env.prod`, remplir `ONDIFY_BACKUP_S3_BUCKET`, `ONDIFY_BACKUP_S3_ENDPOINT`,
+   `ONDIFY_BACKUP_S3_ACCESS_KEY_ID`, `ONDIFY_BACKUP_S3_SECRET_ACCESS_KEY` et
+   `ONDIFY_BACKUP_AGE_RECIPIENT`, puis `dc up -d`.
+7. Facultatif, conseillé : un contrôle sur healthchecks.io (période 1 h, délai 1 h) dans
+   `ONDIFY_BACKUP_HEARTBEAT_URL`. Il prévient par e-mail si les sauvegardes s'arrêtent, même si
+   le serveur entier est tombé.
+
+Vérifier : `dc exec backup ondify-backup once`, puis `dc exec backup ondify-backup list` (des
+fichiers `.age` dans `postgres/dumps/`) et `dc exec backup ondify-backup verify` (« test de
+restauration OK »). Dans le tableau de bord R2, « 0 B » juste après est un retard d'affichage.
+
+Coût : R2 offre 10 Go par mois, puis environ 0,015 $ par Go et par mois. La copie du stockage pèse
+autant que la bibliothèque ; les sauvegardes de la base, quelques Mo.
+
+### Restaurer
+
+Sur le même serveur, depuis une sauvegarde locale :
+
+```bash
+dc exec backup ls -1t /backups | head   # choisir le fichier, par sa date (UTC)
+dc stop api worker web
+dc exec backup ondify-backup restore ondify-20261209T120000Z.dump
+dc up -d
+```
+
+L'état d'avant est gardé dans `/backups/before-restore-….dump`. La restauration refuse de partir
+tant que l'appli est connectée à la base.
+
+Sur un nouveau serveur (ou si le disque est perdu) : refaire les étapes 2 et 3 avec le **même**
+`.env.prod`, mais lancer seulement `dc up -d postgres rustfs`, puis :
+
+```bash
+read -rs KEY   # coller la clé privée age (AGE-SECRET-KEY-…), puis Entrée
+printf '%s\n' "$KEY" | dc run --rm -T backup fetch latest; unset KEY
+dc run --rm backup restore <nom affiché par la commande précédente>
+dc run --rm backup restore-files   # remet les morceaux et les images
+dc up -d
+```
+
+Changer de serveur sans rien perdre : sur l'ancien, `dc stop api worker web`, puis
+`dc exec backup ondify-backup once` et `dc exec backup ondify-backup mirror` ; ensuite, le
+nouveau serveur comme ci-dessus, puis le DNS vers sa nouvelle adresse.

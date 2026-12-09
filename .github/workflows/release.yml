@@ -32,6 +32,8 @@ jobs:
         include:
           - target: align
             file: deploy/align.Dockerfile
+          - target: backup
+            file: deploy/backup.Dockerfile
     steps:
       - uses: actions/checkout@v5
 

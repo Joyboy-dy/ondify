@@ -1,0 +1,3 @@
+# Build context of the backup image: only its script is copied in.
+*
+!deploy/backup/backup.sh
