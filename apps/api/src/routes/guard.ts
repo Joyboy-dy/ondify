@@ -18,3 +18,10 @@ export const adminGuard = new Elysia().resolve({ as: "scoped" }, async ({ reques
   if (!isAdmin(actor.role)) return status(403, { message: "Cet espace est réservé aux admins." });
   return { actor };
 });
+
+/** Any signed-in person, listener or admin: what listening needs (covers, audio). */
+export const memberGuard = new Elysia().resolve({ as: "scoped" }, async ({ request, status }) => {
+  const actor = await currentActor(request.headers);
+  if (!actor) return status(401, { message: "Connecte-toi pour continuer." });
+  return { actor };
+});

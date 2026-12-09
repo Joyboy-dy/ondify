@@ -42,6 +42,17 @@ test("importer un morceau IA : conversion, catégorie IA et doublon", async ({ p
   await expect(page.getByText(/Déjà dans la bibliothèque : /)).toBeVisible();
   await page.getByRole("button", { name: "Ignorer" }).click();
   await expect(page.getByText(/Déjà dans la bibliothèque : /)).toHaveCount(0);
+
+  // The sheet keeps the IA choice, and saving it shows the track to listeners.
+  await page.getByRole("link", { name: /^Décrire ondify-e2e-\d+\.wav$/ }).click();
+  await expect(page.getByRole("switch", { name: "Généré par IA" })).toBeChecked();
+  await page.getByRole("combobox", { name: "Licence" }).click();
+  await page.getByRole("option", { name: "Création personnelle" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page).toHaveURL("/admin/bibliotheque");
+  const track = page.getByRole("listitem").filter({ hasText: /ondify e2e \d+/ });
+  await expect(track.getByText("IA", { exact: true })).toBeVisible();
+  await expect(track.getByText("Visible")).toBeVisible();
 });
 
 test("import refusé, quota plein", async ({ page }) => {

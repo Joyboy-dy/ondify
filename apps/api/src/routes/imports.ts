@@ -9,9 +9,11 @@ import {
   type ImportResponse,
   type ImportsPage,
 } from "@ondify/shared";
-import { prisma } from "../db";
+import { isTaken, prisma } from "../db";
 import { incomingKey } from "../storage";
-import { getUsage, removeTrack, reserveTrack, storeUpload, toImportRow } from "../tracks";
+import { aiCategory } from "../categories";
+import { removeTrack, reserveTrack, storeUpload, toImportRow, withAiFlag } from "../tracks";
+import { getUsage } from "../usage";
 import { adminGuard } from "./guard";
 
 export const importRoutes = new Elysia({ prefix: "/admin" })
@@ -23,6 +25,7 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
       where: { status: { not: "UPLOADING" } },
       orderBy: { createdAt: "desc" },
       take: 100,
+      include: withAiFlag,
     });
     return { rows: tracks.map(toImportRow), usage: await getUsage() };
   })
@@ -89,13 +92,14 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
           return tx.track.update({
             where: { id: track.id },
             data: { fingerprint, status: "PROCESSING" },
+            include: withAiFlag,
           });
         });
         return { outcome: "accepted", row: toImportRow(ready) } satisfies ImportResponse;
       } catch (error) {
         await removeTrack(track);
         // Unique constraint: the same file finished uploading a moment earlier.
-        if ((error as { code?: string }).code !== "P2002") throw error;
+        if (!isTaken(error)) throw error;
         const winner = await prisma.track.findUnique({ where: { fingerprint } });
         return {
           outcome: "duplicate",
@@ -109,11 +113,14 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
   .patch("/tracks/:id", async ({ params, body, status }) => {
     const parsed = trackPatchSchema.safeParse(body);
     if (!parsed.success) return status(400, { message: "Cette modification n'est pas valide." });
-    const { count } = await prisma.track.updateMany({
-      where: { id: params.id },
-      data: parsed.data,
-    });
-    if (count === 0) return status(404, { message: "Ce morceau n'existe plus." });
+    const ai = { id: await aiCategory() };
+    const updated = await prisma.track
+      .update({
+        where: { id: params.id },
+        data: { categories: parsed.data.isAi ? { connect: ai } : { disconnect: ai } },
+      })
+      .catch(() => null);
+    if (!updated) return status(404, { message: "Ce morceau n'existe plus." });
     return { ok: true as const };
   })
 

@@ -2,9 +2,13 @@ import { Elysia } from "elysia";
 import { MAX_UPLOAD_BYTES } from "@ondify/shared";
 import { auth } from "./auth";
 import { getEnv } from "./env";
+import { ImageError } from "./images";
 import { announceOwnerSetup } from "./owner";
 import { adminRoutes } from "./routes/admin";
+import { artistRoutes } from "./routes/artists";
+import { imageRoutes } from "./routes/images";
 import { importRoutes } from "./routes/imports";
+import { libraryRoutes } from "./routes/library";
 import { linkRoutes } from "./routes/links";
 import { storageRoutes } from "./routes/storage";
 import { ensureBucket } from "./storage";
@@ -15,6 +19,7 @@ export const app = new Elysia({ prefix: "/api" })
   // An unexpected error is logged here; the browser only gets a sentence, never its details.
   .onError(({ code, error, status }) => {
     if (code === "NOT_FOUND" || code === "VALIDATION" || code === "PARSE") return;
+    if (error instanceof ImageError) return status(400, { message: error.message });
     console.error(error);
     return status(500, { message: "Une erreur est survenue. Réessaie dans un instant." });
   })
@@ -24,6 +29,9 @@ export const app = new Elysia({ prefix: "/api" })
   .use(linkRoutes)
   .use(adminRoutes)
   .use(importRoutes)
+  .use(libraryRoutes)
+  .use(artistRoutes)
+  .use(imageRoutes)
   .use(storageRoutes);
 
 if (import.meta.main) {

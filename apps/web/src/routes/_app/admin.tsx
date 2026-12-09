@@ -3,6 +3,8 @@ import {
   ArrowLeftIcon,
   HardDrivesIcon,
   LinkSimpleIcon,
+  MicrophoneStageIcon,
+  MusicNotesIcon,
   UploadSimpleIcon,
   UsersIcon,
 } from "@phosphor-icons/react/ssr";
@@ -17,7 +19,9 @@ export const Route = createFileRoute("/_app/admin")({
 });
 
 const NAV = [
+  { to: "/admin/bibliotheque", label: "Bibliothèque", Icon: MusicNotesIcon, ownerOnly: false },
   { to: "/admin/importer", label: "Importer", Icon: UploadSimpleIcon, ownerOnly: false },
+  { to: "/admin/artistes", label: "Artistes", Icon: MicrophoneStageIcon, ownerOnly: false },
   { to: "/admin/invitations", label: "Invitations", Icon: LinkSimpleIcon, ownerOnly: false },
   { to: "/admin/equipe", label: "Équipe", Icon: UsersIcon, ownerOnly: false },
   { to: "/admin/stockage", label: "Stockage", Icon: HardDrivesIcon, ownerOnly: true },

@@ -82,7 +82,7 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
 - Écran Admin · Importer : états en toutes lettres, progression de la conversion, doublon ignoré, refus.
 - Écran Admin · Stockage (super admin) : espace utilisé, quota réglable, emplacement des fichiers, réglage de R2 et marche à suivre `rclone sync`.
 
-## Phase 3 — Fiches, catégories et images ⏳
+## Phase 3 — Fiches, catégories et images ✅
 
 - Fiche morceau : titre, artiste (choisir ou créer), catégories, licence. La case « généré par IA » range le morceau dans la catégorie IA. Un morceau reste invisible aux auditeurs tant que sa fiche n'est pas enregistrée.
 - Fiche artiste : nom, photo, bio, liens, morceaux. Gestion des catégories.
@@ -145,3 +145,12 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   - l'image du worker part d'Alpine (ffmpeg bien plus léger que sous Debian) ;
   - le Compose de production transmet enfin `SUPER_ADMIN_EMAIL` à l'API (oubli de la phase 1, l'API aurait refusé de démarrer) ;
   - tests E2E : import d'un morceau IA (conversion, case IA, doublon) et import refusé quota plein, puis quota agrandi.
+- **2026-12-09 · Phase 3 terminée.** Écrans Admin · Bibliothèque (morceaux et catégories), fiche morceau, Admin · Artistes et fiche artiste ; un lien « Décrire » sur les imports prêts ; `/admin` ouvre la bibliothèque. Écarts au plan ci-dessus :
+  - la recherche d'images tourne dans l'API, pas dans le worker : l'admin attend la réponse pour choisir. Une requête par seconde par processus de l'API, ce qui suffit tant qu'il n'y en a qu'un ;
+  - les vignettes des propositions s'affichent depuis la source pendant le choix ; seule l'image choisie est copiée, puis servie derrière la session ;
+  - la colonne `isAi` laisse place à la catégorie IA, créée par la migration avec les morceaux déjà cochés ; elle ne se renomme ni ne se supprime, et suit la case « Généré par IA » ;
+  - les images comptent dans le quota, comme l'audio ;
+  - Wikimedia sert ses vignettes depuis `thumb.wikimedia.org` en plus de `upload.wikimedia.org` : les deux hôtes sont admis ;
+  - pas de Segmented Control ni de Toast : la fiche enregistrée ramène à la liste, où l'état « Visible » le confirme ; une catégorie se renomme dans sa ligne ;
+  - la section Paroles de la maquette arrive en phase 5 ;
+  - test E2E de l'import prolongé jusqu'à la fiche : la case IA est gardée, la licence choisie, et le morceau enregistré apparaît « Visible » dans la catégorie IA. La remise à zéro de la base de test recrée la catégorie IA.

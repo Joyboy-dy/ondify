@@ -37,6 +37,17 @@ export function formatBytes(bytes: number): string {
   return `${decimal.format(unit === 0 ? Math.round(value) : value)} ${UNITS[unit]}`;
 }
 
+/** "3:08", "1:02:45": a track's length as players show it. */
+export function formatDuration(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const seconds = String(total % 60).padStart(2, "0");
+  const minutes = Math.floor(total / 60) % 60;
+  const hours = Math.floor(total / 3600);
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
+    : `${minutes}:${seconds}`;
+}
+
 /** "il reste 2,8 Go sur les 10 Go", the reason given when an import is refused. */
 export const roomLeft = ({ usedBytes, quotaBytes }: Usage) =>
   `il reste ${formatBytes(Math.max(0, quotaBytes - usedBytes))} sur les ${formatBytes(quotaBytes)}`;

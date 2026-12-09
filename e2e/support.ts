@@ -41,6 +41,8 @@ if (command === "prepare") {
       `truncate ${tables.map((t) => `"${t.tablename}"`).join(", ")} restart identity cascade`,
     );
   }
+  // Back to a freshly migrated database: the IA category comes from a migration, not from use.
+  await sql`insert into "category" ("id", "name", "nameKey", "key") values ('category-ai', 'IA', 'ia', 'ai')`;
   await sql.close();
   const s3 = new S3Client({
     endpoint: process.env.S3_ENDPOINT,

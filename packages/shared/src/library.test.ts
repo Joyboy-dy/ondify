@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { audioFormatOf, formatBytes, roomLeft, titleFromFileName } from "./library";
+import { audioFormatOf, formatBytes, formatDuration, roomLeft, titleFromFileName } from "./library";
 
 describe("library helpers", () => {
   test("audioFormatOf reads the extension, any case, and refuses the rest", () => {
@@ -13,6 +13,13 @@ describe("library helpers", () => {
   test("titleFromFileName drops the extension and separators", () => {
     expect(titleFromFileName("heures-lentes_master.wav")).toBe("heures lentes master");
     expect(titleFromFileName(".wav")).toBe(".wav");
+  });
+
+  test("formatDuration rounds to the second and shows hours only when needed", () => {
+    expect(formatDuration(188_400)).toBe("3:08");
+    expect(formatDuration(59_600)).toBe("1:00");
+    expect(formatDuration(3_765_000)).toBe("1:02:45");
+    expect(formatDuration(-5)).toBe("0:00");
   });
 
   test("formatBytes speaks French units in base 1024", () => {

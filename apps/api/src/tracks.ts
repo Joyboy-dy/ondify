@@ -1,22 +1,9 @@
-import type { ImportRow, Usage } from "@ondify/shared";
+import { AI_CATEGORY_KEY, type ImportRow, type Usage } from "@ondify/shared";
 import type { Track } from "@ondify/db";
 import { prisma } from "./db";
+import { deleteImage } from "./images";
 import { incomingKey, s3 } from "./storage";
-
-const DEFAULT_QUOTA = 10n * 1024n ** 3n;
-
-export async function getUsage(
-  db: Pick<typeof prisma, "track" | "appSettings"> = prisma,
-): Promise<Usage> {
-  const [sum, settings] = await Promise.all([
-    db.track.aggregate({ _sum: { storedBytes: true } }),
-    db.appSettings.findUnique({ where: { id: 1 } }),
-  ]);
-  return {
-    usedBytes: Number(sum._sum.storedBytes ?? 0n),
-    quotaBytes: Number(settings?.quotaBytes ?? DEFAULT_QUOTA),
-  };
-}
+import { getUsage } from "./usage";
 
 /**
  * Creates the track of an upload and reserves its size in the quota, or returns the usage
@@ -63,14 +50,20 @@ export async function storeUpload(
   return { bytes, fingerprint: hasher.digest("hex") };
 }
 
-/** Deletes a track and every file it holds in storage. */
+/** Deletes a track and every file it holds in storage, its cover included. */
 export async function removeTrack(track: Track): Promise<void> {
-  const keys = [incomingKey(track.id), track.audioKey, track.coverKey].filter(
-    (key): key is string => key !== null,
-  );
+  const keys = [incomingKey(track.id), track.audioKey].filter((key): key is string => key !== null);
   await Promise.all(keys.map((key) => s3.delete(key).catch(() => undefined)));
   await prisma.track.delete({ where: { id: track.id } }).catch(() => undefined);
+  if (track.coverId) {
+    await deleteImage(await prisma.image.findUnique({ where: { id: track.coverId } }));
+  }
 }
+
+/** Reads what Admin · Importer needs: whether the track sits in the IA category. */
+export const withAiFlag = {
+  categories: { where: { key: AI_CATEGORY_KEY }, select: { id: true } },
+} as const;
 
 /**
  * An upload streams through the API process: one still marked as uploading when the API
@@ -82,7 +75,7 @@ export async function dropInterruptedUploads(): Promise<void> {
   for (const track of cut) await removeTrack(track);
 }
 
-export function toImportRow(track: Track): ImportRow {
+export function toImportRow(track: Track & { categories: { id: string }[] }): ImportRow {
   return {
     id: track.id,
     originalName: track.originalName,
@@ -94,7 +87,7 @@ export function toImportRow(track: Track): ImportRow {
     audioBytes: track.audioBytes === null ? null : Number(track.audioBytes),
     progress: track.progress,
     error: track.error,
-    isAi: track.isAi,
+    isAi: track.categories.length > 0,
     createdAt: track.createdAt.toISOString(),
   };
 }

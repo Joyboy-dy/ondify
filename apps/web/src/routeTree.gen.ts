@@ -22,6 +22,10 @@ import { Route as AppAdminEquipeRouteImport } from './routes/_app/admin/equipe'
 import { Route as AppAdminImporterRouteImport } from './routes/_app/admin/importer'
 import { Route as AppAdminInvitationsRouteImport } from './routes/_app/admin/invitations'
 import { Route as AppAdminStockageRouteImport } from './routes/_app/admin/stockage'
+import { Route as AppAdminArtistesIndexRouteImport } from './routes/_app/admin/artistes/index'
+import { Route as AppAdminArtistesIdRouteImport } from './routes/_app/admin/artistes/$id'
+import { Route as AppAdminBibliothequeIndexRouteImport } from './routes/_app/admin/bibliotheque/index'
+import { Route as AppAdminBibliothequeIdRouteImport } from './routes/_app/admin/bibliotheque/$id'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -87,6 +91,27 @@ const AppAdminStockageRoute = AppAdminStockageRouteImport.update({
   path: '/stockage',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminArtistesIndexRoute = AppAdminArtistesIndexRouteImport.update({
+  id: '/artistes/',
+  path: '/artistes/',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminArtistesIdRoute = AppAdminArtistesIdRouteImport.update({
+  id: '/artistes/$id',
+  path: '/artistes/$id',
+  getParentRoute: () => AppAdminRoute,
+} as any)
+const AppAdminBibliothequeIndexRoute =
+  AppAdminBibliothequeIndexRouteImport.update({
+    id: '/bibliotheque/',
+    path: '/bibliotheque/',
+    getParentRoute: () => AppAdminRoute,
+  } as any)
+const AppAdminBibliothequeIdRoute = AppAdminBibliothequeIdRouteImport.update({
+  id: '/bibliotheque/$id',
+  path: '/bibliotheque/$id',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -101,6 +126,10 @@ export interface FileRoutesByFullPath {
   '/admin/invitations': typeof AppAdminInvitationsRoute
   '/admin/stockage': typeof AppAdminStockageRoute
   '/admin/': typeof AppAdminIndexRoute
+  '/admin/artistes/$id': typeof AppAdminArtistesIdRoute
+  '/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
+  '/admin/artistes/': typeof AppAdminArtistesIndexRoute
+  '/admin/bibliotheque/': typeof AppAdminBibliothequeIndexRoute
 }
 export interface FileRoutesByTo {
   '/connexion': typeof ConnexionRoute
@@ -114,6 +143,10 @@ export interface FileRoutesByTo {
   '/admin/invitations': typeof AppAdminInvitationsRoute
   '/admin/stockage': typeof AppAdminStockageRoute
   '/admin': typeof AppAdminIndexRoute
+  '/admin/artistes/$id': typeof AppAdminArtistesIdRoute
+  '/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
+  '/admin/artistes': typeof AppAdminArtistesIndexRoute
+  '/admin/bibliotheque': typeof AppAdminBibliothequeIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -130,6 +163,10 @@ export interface FileRoutesById {
   '/_app/admin/invitations': typeof AppAdminInvitationsRoute
   '/_app/admin/stockage': typeof AppAdminStockageRoute
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/admin/artistes/$id': typeof AppAdminArtistesIdRoute
+  '/_app/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
+  '/_app/admin/artistes/': typeof AppAdminArtistesIndexRoute
+  '/_app/admin/bibliotheque/': typeof AppAdminBibliothequeIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -146,6 +183,10 @@ export interface FileRouteTypes {
     | '/admin/invitations'
     | '/admin/stockage'
     | '/admin/'
+    | '/admin/artistes/$id'
+    | '/admin/bibliotheque/$id'
+    | '/admin/artistes/'
+    | '/admin/bibliotheque/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/connexion'
@@ -159,6 +200,10 @@ export interface FileRouteTypes {
     | '/admin/invitations'
     | '/admin/stockage'
     | '/admin'
+    | '/admin/artistes/$id'
+    | '/admin/bibliotheque/$id'
+    | '/admin/artistes'
+    | '/admin/bibliotheque'
   id:
     | '__root__'
     | '/_app'
@@ -174,6 +219,10 @@ export interface FileRouteTypes {
     | '/_app/admin/invitations'
     | '/_app/admin/stockage'
     | '/_app/admin/'
+    | '/_app/admin/artistes/$id'
+    | '/_app/admin/bibliotheque/$id'
+    | '/_app/admin/artistes/'
+    | '/_app/admin/bibliotheque/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -278,6 +327,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminStockageRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/artistes/': {
+      id: '/_app/admin/artistes/'
+      path: '/artistes'
+      fullPath: '/admin/artistes/'
+      preLoaderRoute: typeof AppAdminArtistesIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/artistes/$id': {
+      id: '/_app/admin/artistes/$id'
+      path: '/artistes/$id'
+      fullPath: '/admin/artistes/$id'
+      preLoaderRoute: typeof AppAdminArtistesIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/bibliotheque/': {
+      id: '/_app/admin/bibliotheque/'
+      path: '/bibliotheque'
+      fullPath: '/admin/bibliotheque/'
+      preLoaderRoute: typeof AppAdminBibliothequeIndexRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
+    '/_app/admin/bibliotheque/$id': {
+      id: '/_app/admin/bibliotheque/$id'
+      path: '/bibliotheque/$id'
+      fullPath: '/admin/bibliotheque/$id'
+      preLoaderRoute: typeof AppAdminBibliothequeIdRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
   }
 }
 
@@ -287,6 +364,10 @@ interface AppAdminRouteChildren {
   AppAdminInvitationsRoute: typeof AppAdminInvitationsRoute
   AppAdminStockageRoute: typeof AppAdminStockageRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminArtistesIdRoute: typeof AppAdminArtistesIdRoute
+  AppAdminBibliothequeIdRoute: typeof AppAdminBibliothequeIdRoute
+  AppAdminArtistesIndexRoute: typeof AppAdminArtistesIndexRoute
+  AppAdminBibliothequeIndexRoute: typeof AppAdminBibliothequeIndexRoute
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
@@ -295,6 +376,10 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminInvitationsRoute: AppAdminInvitationsRoute,
   AppAdminStockageRoute: AppAdminStockageRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminArtistesIdRoute: AppAdminArtistesIdRoute,
+  AppAdminBibliothequeIdRoute: AppAdminBibliothequeIdRoute,
+  AppAdminArtistesIndexRoute: AppAdminArtistesIndexRoute,
+  AppAdminBibliothequeIndexRoute: AppAdminBibliothequeIndexRoute,
 }
 
 const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(

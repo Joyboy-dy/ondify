@@ -7,8 +7,8 @@ Monorepo Bun. `apps/` contient ce qui tourne, `packages/` ce qui se partage. Une
 | Nom | Rôle | Framework | Port local | Conteneur | Domaine |
 |---|---|---|---|---|---|
 | `web` | Écoute (accueil, recherche, lecteur, hors ligne), connexion, invitation, espace admin, outils WebMCP | TanStack Start, UI SDK, Phosphor | 3190 | oui | à choisir (`ondify.app` était libre le 2026-12-08) |
-| `api` | Comptes (Better Auth), fiches, import, lecture des fichiers, invitations, quota, file de tâches | Elysia sous Bun | 3191 | oui | aucun : relayée par `web` sur `/api` |
-| `worker` | Conversion WAV/FLAC → AAC 256 kbit/s, extraction des pochettes et des métadonnées, recherche d'images (MusicBrainz, Commons) | Bun + ffmpeg | aucun | oui | aucun |
+| `api` | Comptes (Better Auth), fiches, import, lecture des fichiers et des images, invitations, quota, file de tâches, recherche d'images (MusicBrainz, Wikidata et Commons) | Elysia sous Bun | 3191 | oui | aucun : relayée par `web` sur `/api` |
+| `worker` | Conversion WAV/FLAC → AAC 256 kbit/s, extraction des pochettes et des métadonnées | Bun + ffmpeg | aucun | oui | aucun |
 
 Plus tard : un service `align` (Python, WhisperX, BSD-2-Clause) pour caler les paroles en phase 5, sans port public. Puis l'app mobile (phase mobile, hors MVP).
 
@@ -39,21 +39,21 @@ Pas de Mailpit : l'appli n'envoie pas d'e-mail.
 
 ```
 navigateur ──► web (TanStack Start) ──/api──► api (Elysia) ──► PostgreSQL
-                    │                            │   ▲
-                    │ service worker             │   │ tâches (table jobs, FOR UPDATE SKIP LOCKED)
-                    │ (Cache Storage, hors ligne)│   │
-                    │                            ▼   │
-                    │                         RustFS (S3) ◄── worker (Bun + ffmpeg)
-                    │                                            │
-                    │                                            └─► MusicBrainz / Cover Art Archive,
-                    │                                                Wikidata / Commons (1 requête/s, User-Agent)
+                    │                            │   │  ▲
+                    │ service worker             │   │  │ tâches (table jobs, FOR UPDATE SKIP LOCKED)
+                    │ (Cache Storage, hors ligne)│   │  │
+                    │                            │   ▼  │
+                    │                            │ RustFS (S3) ◄── worker (Bun + ffmpeg)
+                    │                            │
+                    │                            └─► MusicBrainz / Cover Art Archive,
+                    │                                Wikidata / Commons (1 requête/s, User-Agent)
                     └─ WebMCP (document.modelContext) : outils admin ──/api──► mêmes routes que l'interface
 ```
 
 - **Import :** le fichier est envoyé en flux à `POST /api/admin/imports`. L'API réserve la place sous un verrou (quota), enregistre l'original temporaire dans RustFS en calculant son empreinte SHA-256 (doublons), puis crée une tâche. Le worker la reprend : conversion si WAV ou FLAC, tags, pochette intégrée, durée. Il écrit le fichier final et supprime l'original.
 - **Écoute :** `GET /api/tracks/:id/audio` vérifie la session et lit RustFS par plages (`Range`). Le relais `/api` doit transmettre `Range` et la réponse en flux, à vérifier en phase 4. Les URL signées directes vers RustFS sont écartées, car elles exigeraient d'exposer RustFS.
 - **Hors ligne :** le service worker garde les fichiers téléchargés et les pochettes dans Cache Storage, et la liste dans IndexedDB.
-- **Images :** une copie de chaque image choisie va dans RustFS, avec sa source, son auteur et sa licence. L'appli ne pointe jamais vers une image distante.
+- **Images :** l'API cherche des propositions à la demande de l'admin (MusicBrainz et Cover Art Archive pour une pochette, Wikidata et Commons pour une photo d'artiste). Pendant le choix, les vignettes s'affichent depuis la source, sans référent. Seule l'image choisie est copiée dans RustFS, depuis une liste fermée d'hôtes en https, avec sa source, son auteur et sa licence ; elle est ensuite servie par `GET /api/images/:id` derrière la session. Les images comptent dans le quota.
 - **Stockage de secours :** les variables `S3_*` pointent vers R2 au lieu de RustFS. La recopie se fait avec `rclone sync`, documentée dans Admin · Stockage et dans le README.
 - **Agents :** chaque action admin est une route de l'API validée par un schéma Zod. Les outils WebMCP, enregistrés dans le layout `/admin` quand le navigateur les propose, appellent ces mêmes routes avec la session de l'admin. Une suppression demande une confirmation dans la page.
 - Pas d'e-mail, pas de paiement, pas de webhook.

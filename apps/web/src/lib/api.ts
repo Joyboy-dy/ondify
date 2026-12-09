@@ -3,25 +3,10 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; 
 
 const FALLBACK = "Une erreur est survenue. Réessaie dans un instant.";
 
-export async function callApi<T>(
-  path: string,
-  body?: unknown,
-  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = body === undefined ? "GET" : "POST",
-): Promise<ApiResult<T>> {
-  let response: Response;
-  try {
-    response = await fetch(`/api${path}`, {
-      method,
-      headers: body === undefined ? undefined : { "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    return {
-      ok: false,
-      status: 0,
-      message: "Le serveur ne répond pas. Vérifie ta connexion puis réessaie.",
-    };
-  }
+const OFFLINE = "Le serveur ne répond pas. Vérifie ta connexion puis réessaie.";
+
+async function answerOf<T>(response: Response | null): Promise<ApiResult<T>> {
+  if (!response) return { ok: false, status: 0, message: OFFLINE };
   const data: unknown = await response.json().catch(() => null);
   if (response.ok) return { ok: true, data: data as T };
   const message =
@@ -29,6 +14,29 @@ export async function callApi<T>(
       ? data.message
       : FALLBACK;
   return { ok: false, status: response.status, message };
+}
+
+export async function callApi<T>(
+  path: string,
+  body?: unknown,
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = body === undefined ? "GET" : "POST",
+): Promise<ApiResult<T>> {
+  const response = await fetch(`/api${path}`, {
+    method,
+    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }).catch(() => null);
+  return answerOf<T>(response);
+}
+
+/** Sends a file as the raw request body, as the API's file routes expect. */
+export async function sendFile<T>(path: string, file: File): Promise<ApiResult<T>> {
+  const response = await fetch(`/api${path}`, {
+    method: "POST",
+    headers: { "content-type": file.type || "application/octet-stream" },
+    body: file,
+  }).catch(() => null);
+  return answerOf<T>(response);
 }
 
 const SIGN_IN_ERRORS: Record<string, string> = {
@@ -43,7 +51,7 @@ export async function signIn(email: string, password: string): Promise<string | 
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ email, password }),
   }).catch(() => null);
-  if (!response) return "Le serveur ne répond pas. Vérifie ta connexion puis réessaie.";
+  if (!response) return OFFLINE;
   if (response.ok) return null;
   if (response.status === 429) return "Trop d'essais. Attends une minute avant de réessayer.";
   const data = (await response.json().catch(() => null)) as { code?: string } | null;

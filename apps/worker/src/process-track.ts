@@ -48,15 +48,21 @@ export async function processTrack(trackId: string): Promise<void> {
       type: audioFormat === "mp3" ? "audio/mpeg" : "audio/mp4",
     });
 
-    let coverKey: string | null = null;
-    let coverBytes = 0;
+    let cover: { id: string; key: string } | null = null;
     if (info.cover) {
       // A broken cover picture must not cost the track: it simply has none.
-      const cover = await extractCover(source, dir, info.cover).catch(() => null);
-      if (cover) {
-        coverKey = `covers/${track.id}.${cover.extension}`;
-        coverBytes = Bun.file(cover.path).size;
-        await s3.write(coverKey, Bun.file(cover.path), { type: cover.type });
+      const picture = await extractCover(source, dir, info.cover).catch(() => null);
+      if (picture) {
+        const key = `covers/${track.id}.${picture.extension}`;
+        const bytes = BigInt(Bun.file(picture.path).size);
+        await s3.write(key, Bun.file(picture.path), { type: picture.type });
+        // Keyed by the track: running again after a crash reuses the same row.
+        cover = await prisma.image.upsert({
+          where: { key },
+          create: { key, contentType: picture.type, bytes, source: "EMBEDDED" },
+          update: { contentType: picture.type, bytes },
+          select: { id: true, key: true },
+        });
       }
     }
 
@@ -71,14 +77,18 @@ export async function processTrack(trackId: string): Promise<void> {
         audioKey,
         audioFormat,
         audioBytes: BigInt(audioBytes),
-        coverKey,
-        storedBytes: BigInt(audioBytes + coverBytes),
+        coverId: cover?.id ?? null,
+        storedBytes: BigInt(audioBytes),
         progress: 100,
         error: null,
       },
     });
     if (count === 0) {
-      await Promise.all([s3.delete(audioKey), coverKey ? s3.delete(coverKey) : undefined]);
+      await s3.delete(audioKey);
+      if (cover) {
+        await s3.delete(cover.key);
+        await prisma.image.delete({ where: { id: cover.id } });
+      }
       return;
     }
     await s3.delete(incomingKey(track.id));

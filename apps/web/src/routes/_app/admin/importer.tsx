@@ -332,6 +332,15 @@ function ImportPage() {
                     <Button type="button" className={quietButton} onClick={() => remove(row)}>
                       Retirer
                     </Button>
+                  ) : row.status === "READY" ? (
+                    <Link
+                      to="/admin/bibliotheque/$id"
+                      params={{ id: row.id }}
+                      aria-label={`Décrire ${row.originalName}`}
+                      className={`inline-flex items-center no-underline ${quietButton}`}
+                    >
+                      Décrire
+                    </Link>
                   ) : null}
                 </span>
               </li>
