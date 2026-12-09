@@ -215,3 +215,11 @@ Demandée par le propriétaire le 2026-12-09 : écouter aussi des morceaux venus
   - le champ de recherche des listes passe dans `components/`, partagé par l'admin et Découvrir ;
   - vérifié dans le navigateur, de 390 à 1440 px : tendances, genre, recherche et lecture réelle d'un morceau Audius, sans débordement ;
   - pas vérifié : Jamendo en vrai (l'identifiant de test publié par Jamendo est suspendu ; il faut celui du propriétaire), ni les mots-clés de genre de Jamendo.
+- **2026-12-09 · Retours sur la recherche, les images et les paroles.** Précisions sur la phase 7 :
+  - une seule recherche, comme une application de musique : meilleur résultat, morceaux, artistes et catégories, avec des onglets ; la bibliothèque répond tout de suite, les plateformes ensuite, à la place réservée ;
+  - classement : les morceaux originaux avant les remix, beats et reprises, puis les plus proches du texte tapé, puis les plus écoutés ; un meilleur résultat seulement quand le nom ou le titre commence par les mots tapés ;
+  - les artistes des plateformes ont leur page (leurs morceaux les plus écoutés), gardée cinq minutes par l'API ;
+  - le lecteur d'un morceau Audius passe désormais par une redirection de l'API, qui trouve l'adresse du fichier à l'avance (premiers morceaux des listes, ligne survolée, morceau suivant) : environ une seconde au lieu de deux à trois, sans que le fichier passe par le serveur ;
+  - une pochette Audius en panne essaie ses copies sur les autres serveurs d'Audius avant l'onde dessinée ;
+  - les catégories montrent une mosaïque de quatre pochettes, les genres deux pochettes réelles de la semaine ;
+  - paroles : points d'attente pendant l'intro et les longues pauses, ligne chantée en clair, suivi qui se met en pause quand on fait défiler à la main ; aucune parole pour les morceaux des plateformes (Audius n'en fournit pas, LRCLIB n'en connaît aucune sur les tendances).

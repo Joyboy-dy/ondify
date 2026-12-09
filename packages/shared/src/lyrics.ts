@@ -74,6 +74,35 @@ export function lineAt(lines: LyricLine[], positionMs: number): number {
   return found;
 }
 
+const INTRO_MS = 3_000;
+const GAP_MS = 10_000;
+// A line is rarely sung for longer: past that, the music plays on its own.
+const SUNG_MS = 6_000;
+
+/** Where the music plays without words, as indexes of the line they follow: -1 for an intro,
+ *  `i` for a long gap after line `i`. The player shows a quiet pause there. */
+export function interludes(lines: LyricLine[]): number[] {
+  const found = (lines[0]?.timeMs ?? 0) > INTRO_MS ? [-1] : [];
+  lines.forEach((line, index) => {
+    const next = lines[index + 1]?.timeMs;
+    if (next != null && line.timeMs != null && next - line.timeMs > GAP_MS) found.push(index);
+  });
+  return found;
+}
+
+/** How far into the pause after line `after` the music is, from 0 to 1; null while words are
+ *  sung there. */
+export function interludeProgress(
+  lines: LyricLine[],
+  after: number,
+  positionMs: number,
+): number | null {
+  const start = after === -1 ? 0 : (lines[after]?.timeMs ?? 0) + SUNG_MS;
+  const end = lines[after + 1]?.timeMs;
+  if (end == null || positionMs < start || positionMs >= end) return null;
+  return (positionMs - start) / (end - start);
+}
+
 /** What the admin saves: the lyrics, and the lines still to check after an automatic placing. */
 export const lyricsSaveSchema = z.strictObject({
   text: z.string().max(MAX_LYRICS_LENGTH),

@@ -1,7 +1,9 @@
 import "./test-env";
 import { describe, expect, spyOn, test } from "bun:test";
 
-const { discover, fromAudius, fromJamendo, licenseName } = await import("./discover");
+const { discover, fromAudius, fromJamendo, licenseName, searchPlatforms } =
+  await import("./discover");
+const { genreById } = await import("@ondify/shared");
 
 const audiusTrack = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -67,7 +69,7 @@ describe("Audius", () => {
     expect(tracks[0]?.origin).toEqual({
       platform: "audius",
       page: "https://audius.co/nina/titre-a",
-      audio: "https://api.audius.co/v1/tracks/a/stream",
+      audio: "/api/discover/audius/a/audio",
       license: null,
     });
   });
@@ -82,17 +84,26 @@ describe("the Découvrir page", () => {
     }) as unknown as typeof fetch);
     const warn = spyOn(console, "warn").mockImplementation(() => undefined);
     try {
-      const page = await discover({ genre: null, q: "nuit" });
+      const page = await discover(genreById("jazz"));
       expect(page.shelves).toEqual([
         { platform: "audius", tracks: fromAudius([audiusTrack("a")]), failed: false },
       ]);
-      expect(calls).toEqual(["https://api.audius.co/v1/tracks/search?limit=30&query=nuit"]);
+      // The trends, then the first tracks' files found ahead of time.
+      expect(calls[0]).toBe(
+        "https://api.audius.co/v1/tracks/trending?limit=30&time=week&genre=Jazz",
+      );
 
       fetchMock.mockImplementation(
         (async () => new Response("", { status: 503 })) as unknown as typeof fetch,
       );
-      const down = await discover({ genre: null, q: "nuit" });
+      const down = await discover(genreById("rock"));
       expect(down.shelves).toEqual([{ platform: "audius", tracks: [], failed: true }]);
+      expect(await searchPlatforms("nuit")).toEqual({
+        platforms: ["audius"],
+        tracks: [],
+        artists: [],
+        unreachable: ["audius"],
+      });
     } finally {
       fetchMock.mockRestore();
       warn.mockRestore();

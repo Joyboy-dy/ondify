@@ -10,7 +10,9 @@ const waitingLabel = (online: boolean) =>
   online ? "Téléchargement en cours" : "Reprendra au retour du réseau";
 
 /** Beside "Tout lire" on a category or an artist: keeps the whole list on this device. */
-export function DownloadAll({ tracks }: { tracks: TrackCard[] }) {
+export function DownloadAll({ tracks: listed }: { tracks: TrackCard[] }) {
+  // Tracks from other platforms only stream: they never go on the device.
+  const tracks = listed.filter((track) => !track.origin);
   const items = useDownloads();
   const online = useOnline();
   const [message, setMessage] = useState<string | null>(null);

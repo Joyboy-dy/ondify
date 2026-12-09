@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CategoryArt, categoryName } from "@/features/listen/category-art";
+import { CategoryCover, categoryName } from "@/features/listen/category-art";
 import { GonePage, PlayAll } from "@/features/listen/play-all";
 import { TrackList, trackCount } from "@/features/listen/track-list";
 import { getCategory } from "@/server/listen.functions";
@@ -24,10 +24,10 @@ function CategoryPage() {
   return (
     <>
       <div className="flex flex-wrap items-end gap-8">
-        <CategoryArt
+        <CategoryCover
           id={category.id}
-          covers={tracks.slice(0, 2).map((track) => ({ id: track.id, cover: track.cover }))}
-          className="size-40 flex-none rounded-xl shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
+          covers={tracks.slice(0, 12).map((track) => ({ id: track.id, cover: track.cover }))}
+          className="size-40 flex-none !rounded-xl shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
         />
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 pb-1">
           <span className="text-sm leading-5 text-text-2">Catégorie</span>

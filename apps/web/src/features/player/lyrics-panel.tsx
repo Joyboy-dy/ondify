@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import { isTimed, lineAt, type LyricLine, type TrackLyrics } from "@ondify/shared";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  interludeProgress,
+  interludes,
+  isTimed,
+  lineAt,
+  type LyricLine,
+  type TrackLyrics,
+} from "@ondify/shared";
 import { callApi } from "@/lib/api";
 import { seek, usePlayer } from "./player-store";
 
@@ -26,7 +33,8 @@ function lyricsOf(trackId: string): Promise<LyricLine[] | null> {
   return lines;
 }
 
-const lineText = "m-0 text-xl leading-8 font-medium md:text-[28px] md:leading-10";
+const lineText =
+  "m-0 max-w-[760px] text-2xl leading-9 font-medium [overflow-wrap:anywhere] md:text-[32px] md:leading-[42px]";
 /** A note about the lyrics is not a sung line: plain text size. */
 const notice = "m-0 text-base leading-6 text-text-2";
 
@@ -48,7 +56,8 @@ export function LyricsPanel({ trackId, className = "" }: { trackId: string; clas
     <section
       aria-label="Paroles"
       aria-busy={lines === undefined || undefined}
-      className={`relative flex flex-col overflow-y-auto overscroll-contain ${className}`}
+      // Lines that scroll by fade in at the top and out at the bottom instead of being cut.
+      className={`relative flex flex-col overflow-y-auto overscroll-contain ${lines && isTimed(lines) ? "[mask-image:linear-gradient(to_bottom,transparent,black_8%,black_82%,transparent)]" : ""} ${className}`}
     >
       {lines === undefined ? null : lines === null ? (
         <p className={notice}>Les paroles ne se chargent pas pour l'instant.</p>
@@ -74,37 +83,92 @@ export function LyricsPanel({ trackId, className = "" }: { trackId: string; clas
 }
 
 function TimedLines({ lines }: { lines: LyricLine[] }) {
+  const pauses = useMemo(() => interludes(lines), [lines]);
   const current = usePlayer((s) => lineAt(lines, s.position * 1000));
+  // The pause the music is in, as the index of the line before it (-1: the intro).
+  const resting = usePlayer(
+    (s) =>
+      pauses.find((after) => interludeProgress(lines, after, s.position * 1000) !== null) ?? null,
+  );
+  // Its dots light up one by one as the next line comes.
+  const lit = usePlayer((s) => {
+    const progress = resting === null ? null : interludeProgress(lines, resting, s.position * 1000);
+    return progress === null ? 0 : Math.min(3, Math.floor(progress * 3) + 1);
+  });
+  const focus = resting !== null ? `pause-${resting}` : `line-${Math.max(0, current)}`;
   const list = useRef<HTMLOListElement>(null);
+  // Scrolling by hand reads ahead in peace: the lyrics follow the song again a moment later.
+  const followFrom = useRef(0);
 
   useEffect(() => {
-    const item = list.current?.children[Math.max(0, current)];
     const box = list.current?.parentElement;
-    if (!(item instanceof HTMLElement) || !box) return;
+    if (!box) return;
+    const hold = () => {
+      followFrom.current = Date.now() + 4_000;
+    };
+    box.addEventListener("wheel", hold, { passive: true });
+    box.addEventListener("touchmove", hold, { passive: true });
+    return () => {
+      box.removeEventListener("wheel", hold);
+      box.removeEventListener("touchmove", hold);
+    };
+  }, []);
+
+  useEffect(() => {
+    const item = list.current?.querySelector(`[data-focus="${focus}"]`);
+    const box = list.current?.parentElement;
+    if (!(item instanceof HTMLElement) || !box || Date.now() < followFrom.current) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     // The sung line sits a third of the way down, with what comes next in view.
     box.scrollTo({
       top: item.offsetTop - box.clientHeight / 3,
       behavior: still ? "auto" : "smooth",
     });
-  }, [current]);
+  }, [focus]);
 
+  const pause = (after: number) => (
+    <Interlude key={`pause-${after}`} id={`pause-${after}`} lit={resting === after ? lit : 0} />
+  );
   return (
-    <ol ref={list} className="m-0 flex list-none flex-col gap-3 p-0 pb-[30vh]">
-      {lines.map((line, index) => (
-        <li key={`${line.timeMs}:${line.text}`}>
-          <button
-            type="button"
-            onClick={() => seek((line.timeMs ?? 0) / 1000)}
-            aria-current={index === current ? "true" : undefined}
-            className={`${lineText} block w-full border-0 bg-transparent p-0 text-left transition-colors duration-200 ${
-              index === current ? "text-text" : "text-muted hover:text-text-2"
-            }`}
-          >
-            {line.text}
-          </button>
-        </li>
-      ))}
+    <ol ref={list} className="m-0 flex list-none flex-col gap-4 p-0 pt-[8vh] pb-[40vh] md:gap-5">
+      {pauses.includes(-1) && pause(-1)}
+      {lines.map((line, index) => {
+        const sung = index === current && resting === null;
+        return [
+          <li key={`${line.timeMs}:${line.text}`} data-focus={`line-${index}`}>
+            <button
+              type="button"
+              onClick={() => {
+                followFrom.current = 0;
+                seek((line.timeMs ?? 0) / 1000);
+              }}
+              aria-current={sung ? "true" : undefined}
+              className={`${lineText} block w-full border-0 bg-transparent p-0 text-left transition-colors duration-500 motion-reduce:transition-none ${
+                sung ? "text-text" : "text-muted hover:text-text-2"
+              }`}
+            >
+              {line.text}
+            </button>
+          </li>,
+          pauses.includes(index) && pause(index),
+        ];
+      })}
     </ol>
+  );
+}
+
+/** Three dots where the music plays without words; they light up as the next line nears. */
+function Interlude({ id, lit }: { id: string; lit: number }) {
+  return (
+    <li aria-hidden="true" data-focus={id} className="flex h-9 items-center gap-2.5 md:h-[42px]">
+      {[1, 2, 3].map((dot) => (
+        <span
+          key={dot}
+          className={`size-2.5 rounded-full bg-text transition-opacity duration-700 motion-reduce:transition-none ${
+            lit >= dot ? "opacity-100" : lit > 0 ? "opacity-35" : "opacity-20"
+          }`}
+        />
+      ))}
+    </li>
   );
 }

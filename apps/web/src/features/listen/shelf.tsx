@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { Shelf } from "@ondify/shared";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { Artwork } from "@/components/artwork";
-import { CategoryArt, categoryName } from "./category-art";
+import { CategoryCover, categoryName } from "./category-art";
 import { trackCount } from "./track-list";
 
 const FILTERS = [
@@ -68,10 +68,10 @@ export function ShelfList({ shelf, heading }: { shelf: Shelf; heading: "h1" | "h
             shelf.categories.map((category) => (
               <li key={category.id}>
                 <Link to="/categories/$id" params={{ id: category.id }} className={row}>
-                  <CategoryArt
+                  <CategoryCover
                     id={category.id}
                     covers={category.covers}
-                    className="size-11 flex-none rounded-md"
+                    className="size-11 flex-none !rounded-md"
                   />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm leading-5 font-medium">

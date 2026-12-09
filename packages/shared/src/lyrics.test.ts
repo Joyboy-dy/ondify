@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { formatStamp, lineAt, parseLyrics, writeLyrics } from "./lyrics";
+import {
+  formatStamp,
+  interludeProgress,
+  interludes,
+  lineAt,
+  parseLyrics,
+  writeLyrics,
+} from "./lyrics";
 
 describe("parseLyrics", () => {
   test("keeps sung lines of plain lyrics and drops section marks", () => {
@@ -51,4 +58,20 @@ test("lineAt finds the line being sung", () => {
   expect(lineAt(lines, 8_999)).toBe(1);
   expect(lineAt(lines, 60_000)).toBe(2);
   expect(lineAt([], 10)).toBe(-1);
+});
+
+test("the music alone: an intro, then a long gap after a sung line", () => {
+  const lines = [
+    { timeMs: 8_000, text: "a" },
+    { timeMs: 12_000, text: "b" },
+    { timeMs: 40_000, text: "c" },
+  ];
+  expect(interludes(lines)).toEqual([-1, 1]);
+  expect(interludeProgress(lines, -1, 4_000)).toBe(0.5);
+  expect(interludeProgress(lines, -1, 8_000)).toBeNull();
+  // Line b is still being sung for a few seconds, then the pause runs to line c.
+  expect(interludeProgress(lines, 1, 15_000)).toBeNull();
+  expect(interludeProgress(lines, 1, 18_000)).toBe(0);
+  expect(interludeProgress(lines, 1, 29_000)).toBe(0.5);
+  expect(interludes([{ timeMs: 1_000, text: "a" }])).toEqual([]);
 });

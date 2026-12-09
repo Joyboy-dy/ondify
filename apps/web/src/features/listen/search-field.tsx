@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "@tanstack/react-router";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { useLocation, useNavigate, useRouterState } from "@tanstack/react-router";
+import { CircleNotchIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { Input } from "@ui-sdk/react/input";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 
@@ -12,6 +12,10 @@ export function SearchField() {
   const query = onResults && typeof search.q === "string" ? search.q : "";
   const [text, setText] = useState(query);
   const field = useRef<HTMLInputElement>(null);
+  // The platforms take a moment to answer: the loupe turns while the results come.
+  const searching = useRouterState({
+    select: (state) => state.status === "pending" && state.location.pathname === "/recherche",
+  });
   useShortcut("/", () => field.current?.focus(), { description: "Rechercher" });
 
   // Back, forward or a link changed the page: show its search, unless the person is typing.
@@ -34,7 +38,15 @@ export function SearchField() {
       onSubmit={(event) => event.preventDefault()}
       className="flex h-10 min-w-0 flex-[0_1_420px] items-center gap-2.5 rounded-[10px] border border-line bg-hover pr-2 pl-3 text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)]"
     >
-      <MagnifyingGlassIcon size={18} aria-hidden="true" className="flex-none" />
+      {searching ? (
+        <CircleNotchIcon
+          size={18}
+          aria-hidden="true"
+          className="flex-none animate-spin motion-reduce:animate-none"
+        />
+      ) : (
+        <MagnifyingGlassIcon size={18} aria-hidden="true" className="flex-none" />
+      )}
       <Input
         ref={field}
         type="search"

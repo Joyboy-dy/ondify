@@ -1,17 +1,62 @@
 import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import type { ShelfCategory } from "@ondify/shared";
+import type { CoverRef, ShelfCategory } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { toneFor } from "@/lib/generated-art";
 
 export const categoryName = (category: { isAi: boolean; name: string }) =>
   category.isAi ? "Catégorie IA" : category.name;
 
-type Covers = ShelfCategory["covers"];
+/**
+ * A category's square picture, as music apps draw a playlist: four covers in a mosaic once it
+ * holds four different ones, else its latest cover, else drawn waves. Decorative.
+ */
+export function CategoryCover({
+  id,
+  covers,
+  className,
+}: {
+  id: string;
+  covers: CoverRef[];
+  className: string;
+}) {
+  // Tracks of one album share a cover: a mosaic of the same picture says nothing.
+  const distinct = covers.filter(
+    (item, index) =>
+      !item.cover || covers.findIndex((other) => other.cover?.url === item.cover?.url) === index,
+  );
+  if (distinct.length >= 4) {
+    return (
+      <div
+        aria-hidden="true"
+        className={`grid grid-cols-2 grid-rows-2 overflow-hidden ${className}`}
+      >
+        {distinct.slice(0, 4).map((item) => (
+          <Artwork
+            key={item.id}
+            image={item.cover}
+            kind="cover"
+            seed={item.id}
+            className="size-full min-h-0 !rounded-none"
+          />
+        ))}
+      </div>
+    );
+  }
+  const [first] = distinct;
+  return (
+    <Artwork
+      image={first?.cover ?? null}
+      kind="cover"
+      seed={first?.id ?? id}
+      className={className}
+    />
+  );
+}
 
 /**
- * A category's picture, made from what it holds, so nothing has to be imported: its own tone and
- * its latest covers tilted in a corner, as music apps draw their categories. Decorative.
+ * A wide tile for a category or a genre, so nothing has to be imported: its tone and two covers
+ * tilted in its corner, as music apps draw their browse tiles. Decorative.
  */
 export function CategoryArt({
   id,
@@ -21,7 +66,7 @@ export function CategoryArt({
   children,
 }: {
   id: string;
-  covers: Covers;
+  covers: CoverRef[];
   className: string;
   tone?: string;
   children?: React.ReactNode;

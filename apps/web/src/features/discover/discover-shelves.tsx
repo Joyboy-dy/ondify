@@ -6,11 +6,9 @@ import type { QueueSource } from "@/features/player/queue";
 export function DiscoverShelves({
   shelves,
   source,
-  searched = "",
 }: {
   shelves: DiscoverShelf[];
   source: QueueSource;
-  searched?: string;
 }) {
   if (shelves.length === 0) {
     return (
@@ -24,7 +22,7 @@ export function DiscoverShelves({
     <>
       <div className="flex flex-wrap gap-10">
         {shelves.map((shelf) => (
-          <Shelf key={shelf.platform} shelf={shelf} searched={searched} source={source} />
+          <Shelf key={shelf.platform} shelf={shelf} source={source} />
         ))}
       </div>
       <p className="m-0 text-xs leading-4 text-muted">
@@ -35,30 +33,20 @@ export function DiscoverShelves({
   );
 }
 
-function Shelf({
-  shelf,
-  searched,
-  source,
-}: {
-  shelf: DiscoverShelf;
-  searched: string;
-  source: QueueSource;
-}) {
+function Shelf({ shelf, source }: { shelf: DiscoverShelf; source: QueueSource }) {
   const name = platformNames[shelf.platform];
   const id = `shelf-${shelf.platform}`;
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-[1_1_420px] flex-col gap-3">
       <h2 id={id} className="m-0 text-xl leading-7 font-medium">
-        {searched ? `Sur ${name}` : `Cette semaine sur ${name}`}
+        Cette semaine sur {name}
       </h2>
       {shelf.failed ? (
         <p className="m-0 text-muted">
           {name} ne répond pas pour l'instant. Réessaie dans un moment.
         </p>
       ) : shelf.tracks.length === 0 ? (
-        <p className="m-0 text-muted">
-          {searched ? `Rien sur ${name} pour « ${searched} ».` : `Rien sur ${name} pour l'instant.`}
-        </p>
+        <p className="m-0 text-muted">Rien sur {name} pour l'instant.</p>
       ) : (
         <TrackList tracks={shelf.tracks} source={source} />
       )}

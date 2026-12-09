@@ -2,8 +2,8 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { genreById } from "@ondify/shared";
 import { DiscoverShelves } from "@/features/discover/discover-shelves";
-import { GenreGrid } from "@/features/discover/genre-grid";
-import { getDiscover } from "@/server/listen.functions";
+import { GenreGridLater } from "@/features/discover/genre-grid";
+import { getDiscover, getGenreCovers } from "@/server/listen.functions";
 
 type Search = { genre?: string };
 
@@ -14,14 +14,19 @@ export const Route = createFileRoute("/_app/_listen/decouvrir")({
     return genre ? { genre } : {};
   },
   loaderDeps: ({ search }) => ({ genre: search.genre ?? "" }),
-  loader: ({ deps }) => getDiscover({ data: { genre: deps.genre, q: "" } }),
+  loader: async ({ deps }) => ({
+    page: await getDiscover({ data: deps.genre }),
+    // Not awaited: the tiles show at once, their covers when Audius answers.
+    covers: deps.genre ? null : getGenreCovers(),
+  }),
   head: () => ({ meta: [{ title: "Découvrir · Ondify" }] }),
   component: DiscoverPage,
 });
 
 function DiscoverPage() {
   const genre = genreById(Route.useLoaderDeps().genre);
-  const { shelves } = Route.useLoaderData();
+  const { page, covers } = Route.useLoaderData();
+  const { shelves } = page;
 
   if (genre) {
     return (
@@ -57,7 +62,7 @@ function DiscoverPage() {
         <h2 id="genres-title" className="m-0 text-xl leading-7 font-medium">
           Genres
         </h2>
-        <GenreGrid />
+        {covers && <GenreGridLater covers={covers} />}
       </section>
       <DiscoverShelves shelves={shelves} source={{ label: "Découvrir", href: "/decouvrir" }} />
     </>

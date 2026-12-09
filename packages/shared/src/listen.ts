@@ -29,8 +29,11 @@ export type TrackOrigin = {
 export const trackSubtitle = (track: Pick<TrackCard, "artist" | "isAi">) =>
   track.artist?.name ?? (track.isAi ? "Généré par IA" : "Artiste inconnu");
 
+/** A cover in a mosaic or a tile, drawn from `id` when the track has none. */
+export type CoverRef = { id: string; cover: ImageView | null };
+
 /** A category with its latest covers: its tile shows them, as music apps do. */
-export type ShelfCategory = CategoryRow & { covers: { id: string; cover: ImageView | null }[] };
+export type ShelfCategory = CategoryRow & { covers: CoverRef[] };
 
 /** What the sidebar lists: categories and artists that have something to play. */
 export type Shelf = { categories: ShelfCategory[]; artists: ArtistRow[] };
@@ -41,12 +44,35 @@ export type HomePage = {
   ai: { id: string; trackCount: number; tracks: TrackCard[] } | null;
 };
 
-export type SearchResults = { tracks: TrackCard[]; artists: ArtistRow[] };
+/** An artist found by the search: in the library (`platform` null) or on another platform. */
+export type ArtistHit = ArtistRow & { platform: Platform | null; followers: number | null };
+
+/** What a search found, ranked like a music app: the closest and most listened first. `best` is
+ *  set only for a clear match, never for a remix or a beat. */
+export type Found = {
+  best: { artist: ArtistHit } | { track: TrackCard } | null;
+  tracks: TrackCard[];
+  artists: ArtistHit[];
+};
+
+/** The library's answer, at once. */
+export type SearchPage = Found & { categories: ShelfCategory[] };
+
+/** The platforms' answer, which can take seconds; those that did not answer. */
+export type PlatformSearch = Found & { unreachable: Platform[] };
 
 export type CategoryPage = { category: CategoryRow; tracks: TrackCard[] };
 
 export type ArtistPage = {
-  artist: { id: string; name: string; bio: string; links: string[]; photo: ImageView | null };
+  artist: {
+    id: string;
+    name: string;
+    bio: string;
+    links: string[];
+    photo: ImageView | null;
+    /** Set for an artist of another platform: their most played tracks, streamed from there. */
+    platform: Platform | null;
+  };
   tracks: TrackCard[];
 };
 
@@ -70,3 +96,6 @@ export const genreById = (id: string | undefined): DiscoverGenre | null =>
 export type DiscoverShelf = { platform: Platform; tracks: TrackCard[]; failed: boolean };
 
 export type DiscoverPage = { shelves: DiscoverShelf[] };
+
+/** Two covers of this week's tracks for each genre tile. */
+export type GenreCovers = Record<string, CoverRef[]>;

@@ -282,6 +282,20 @@ body {
 }
 
 @layer components {
+  /* A picture waiting for its copy on another server shows an empty square, not the browser's
+     broken-image icon: Chromium and Firefox draw pseudo-elements only on a broken image. */
+  .artwork {
+    position: relative;
+  }
+
+  .artwork::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(var(--hover), var(--hover)), var(--bg);
+  }
+
   /* Space used against the quota (UI SDK Meter: the indicator sets its own width) */
   .usage-track {
     overflow: hidden;

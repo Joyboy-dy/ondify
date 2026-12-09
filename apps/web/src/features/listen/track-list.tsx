@@ -4,7 +4,7 @@ import { formatDuration, trackSubtitle, type ArtistRow, type TrackCard } from "@
 import { Artwork } from "@/components/artwork";
 import { OriginLink } from "@/features/discover/origin-link";
 import { useDownloads } from "@/features/offline/downloads";
-import { currentTrack, playTracks, usePlayer } from "@/features/player/player-store";
+import { currentTrack, playTracks, usePlayer, warmTrack } from "@/features/player/player-store";
 import { PlayingWave } from "@/features/player/playing-wave";
 import type { QueueSource } from "@/features/player/queue";
 
@@ -31,6 +31,8 @@ export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: Que
             <button
               type="button"
               onClick={() => playTracks(tracks, index, source)}
+              onPointerEnter={() => warmTrack(track)}
+              onFocus={() => warmTrack(track)}
               aria-current={playing ? "true" : undefined}
               className="grid h-14 min-w-0 flex-1 grid-cols-[24px_40px_minmax(0,1fr)_auto] items-center gap-4 rounded-[10px] px-3 text-left tabular-nums hover:bg-hover"
             >

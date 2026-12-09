@@ -22,7 +22,13 @@ export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 /** A stored picture as the interface shows it: its address and its credit line. */
-export type ImageView = { url: string; credit: string | null };
+export type ImageView = {
+  url: string;
+  credit: string | null;
+  /** Copies on other servers, tried in turn when `url` does not load (Audius spreads its
+   *  pictures over nodes that are sometimes down). */
+  mirrors?: string[];
+};
 
 /** A picture found online, offered to the admin before anything is copied. */
 export type ImageProposal = {
