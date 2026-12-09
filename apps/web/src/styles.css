@@ -689,3 +689,8 @@ body {
 [data-slot="input"].search-input:focus-visible {
   outline: none;
 }
+/* No browser clear button: Escape still empties the field. */
+.search-input::-webkit-search-cancel-button,
+.search-input::-webkit-search-decoration {
+  appearance: none;
+}

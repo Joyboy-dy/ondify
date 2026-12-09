@@ -42,7 +42,7 @@ export function ListSearch({
     <form
       role="search"
       onSubmit={(event) => event.preventDefault()}
-      className="flex h-10 min-w-0 flex-[1_1_280px] items-center gap-2.5 rounded-[10px] border border-line bg-hover px-3 text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] md:max-w-[360px]"
+      className="flex h-10 w-full max-w-full flex-none items-center gap-2.5 rounded-[10px] border border-line bg-hover px-3 text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] sm:w-[360px]"
     >
       <MagnifyingGlassIcon size={18} aria-hidden="true" className="flex-none" />
       <Input
