@@ -10,3 +10,5 @@ export * from "./library";
 export * from "./catalog";
 export * from "./listen";
 export * from "./lyrics";
+export * from "./reclip";
+export * from "./deezer";

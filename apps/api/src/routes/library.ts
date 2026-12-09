@@ -22,6 +22,7 @@ import {
 import { aiCategory, sheetCategories } from "../categories";
 import { isMissing, isTaken, prisma } from "../db";
 import { deleteImage, imageFromChoice, imageFromUpload, imageView } from "../images";
+import { deezerFirst, searchDeezerCovers } from "../deezer";
 import { USER_AGENT, searchCovers } from "../lookup";
 import { adminGuard } from "./guard";
 
@@ -208,11 +209,12 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
   .get("/tracks/:id/cover-proposals", async ({ query, status }) => {
     const title = (query.title ?? "").trim();
     if (!title) return status(400, { message: "Donne d'abord un titre au morceau." });
-    try {
-      return await searchCovers(title, query.artist?.trim() || null);
-    } catch {
-      return status(502, { message: "MusicBrainz ne répond pas. Réessaie dans un instant." });
-    }
+    const artist = query.artist?.trim() || null;
+    const found = await deezerFirst(searchDeezerCovers(title, artist), searchCovers(title, artist));
+    return (
+      found ??
+      status(502, { message: "Deezer et MusicBrainz ne répondent pas. Réessaie dans un instant." })
+    );
   })
 
   .post("/tracks/:id/cover", async ({ params, body, status }) => {

@@ -204,7 +204,7 @@ function SheetForm({
           <ImagePicker
             label="Changer la pochette"
             title="Pochette"
-            description="Les pochettes viennent de MusicBrainz (Cover Art Archive). Tu peux aussi envoyer la tienne."
+            description="Les pochettes viennent de Deezer et de MusicBrainz (Cover Art Archive). Tu peux aussi envoyer la tienne."
             fields={[
               { name: "title", label: "Titre ou album", value: title },
               {

@@ -2,15 +2,22 @@ import { Elysia } from "elysia";
 import {
   MAX_UPLOAD_BYTES,
   FORMAT_NAMES,
+  ReclipError,
   audioFormatOf,
+  callReclip,
   formatBytes,
+  linkImportSchema,
+  readReclip,
+  reclipProbeSchema,
   roomLeft,
   titleFromFileName,
   trackPatchSchema,
   type ImportResponse,
   type ImportsPage,
+  type LinkImportResponse,
 } from "@ondify/shared";
 import { isTaken, prisma } from "../db";
+import { getEnv } from "../env";
 import { incomingKey } from "../storage";
 import { aiCategory } from "../categories";
 import { removeTrack, reserveTrack, storeUpload, toImportRow, withAiFlag } from "../tracks";
@@ -28,7 +35,83 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
       take: 100,
       include: withAiFlag,
     });
-    return { rows: tracks.map(toImportRow), usage: await getUsage() };
+    const { RECLIP_URL, RECLIP_API_KEY } = getEnv();
+    return {
+      rows: tracks.map(toImportRow),
+      usage: await getUsage(),
+      linkImport: RECLIP_URL !== "" && RECLIP_API_KEY !== "",
+    };
+  })
+
+  // Reclip reads what the link points at; the worker then downloads each track ("fetch-link").
+  .post("/imports/link", async ({ actor, body, status }) => {
+    const { RECLIP_URL, RECLIP_API_KEY } = getEnv();
+    if (!RECLIP_URL || !RECLIP_API_KEY) {
+      return status(503, { message: "L'import par lien n'est pas activé sur ce serveur." });
+    }
+    const parsed = linkImportSchema.safeParse(body);
+    if (!parsed.success) {
+      return status(400, {
+        message: "Colle l'adresse complète d'un morceau, d'un album ou d'une playlist.",
+      });
+    }
+    const { url } = parsed.data;
+    let probe;
+    try {
+      const answer = await callReclip(RECLIP_URL, RECLIP_API_KEY, "/probe", { body: { url } });
+      probe = await readReclip(answer, reclipProbeSchema);
+    } catch (error) {
+      const reclip = error instanceof ReclipError ? error : new ReclipError("internal");
+      return status(reclip.passing ? 502 : 422, { message: reclip.message });
+    }
+
+    const entries =
+      probe.kind === "video"
+        ? [{ url, title: probe.title, item: null }]
+        : probe.entries.map((entry) => ({
+            url: entry.url,
+            title: entry.title ?? null,
+            item: entry.playlist_item ?? null,
+          }));
+    const imported = await prisma.track.findMany({
+      where: { sourceUrl: { in: entries.map((entry) => entry.url) } },
+    });
+    const from = (entry: (typeof entries)[number]) =>
+      imported.filter((track) => track.sourceUrl === entry.url && track.sourceItem === entry.item);
+    // A link whose import failed is tried again; any other one is already in the library.
+    const fresh = entries.filter((entry) =>
+      from(entry).every((track) => track.status === "FAILED"),
+    );
+    for (const failed of fresh.flatMap(from)) await removeTrack(failed);
+
+    const rows = await prisma.$transaction(async (tx) => {
+      const created = [];
+      for (const entry of fresh) {
+        const title = entry.title?.trim() || "Morceau sans titre";
+        const track = await tx.track.create({
+          data: {
+            status: "DOWNLOADING",
+            title,
+            originalName: title,
+            sourceFormat: "m4a",
+            sourceBytes: 0n,
+            storedBytes: 0n,
+            sourceUrl: entry.url,
+            sourceItem: entry.item,
+            createdById: actor.id,
+          },
+          include: withAiFlag,
+        });
+        await tx.job.create({ data: { kind: "fetch-link", payload: { trackId: track.id } } });
+        created.push(toImportRow(track));
+      }
+      return created;
+    });
+    return {
+      title: probe.title,
+      rows,
+      known: entries.length - fresh.length,
+    } satisfies LinkImportResponse;
   })
 
   // The file is the raw body (no form encoding), so it streams to storage without being held in

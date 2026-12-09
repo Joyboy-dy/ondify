@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { genreFromTag, keepsItsAudio, parseProbe, progressFrom, rewrapsItsAudio } from "./media";
+import {
+  artistFromTags,
+  genreFromTag,
+  keepsItsAudio,
+  parseProbe,
+  progressFrom,
+  rewrapsItsAudio,
+} from "./media";
 
 describe("media", () => {
   test("parseProbe finds the audio codec, the cover and the tags in any case", () => {
@@ -53,5 +60,15 @@ describe("media", () => {
     expect(progressFrom("out_time_us=999000000", 100_000)).toBe(99);
     expect(progressFrom("speed=1.2x", 100_000)).toBeNull();
     expect(progressFrom("out_time_us=1000", null)).toBeNull();
+  });
+});
+
+describe("artistFromTags", () => {
+  test("prefers the main artist, and drops YouTube's channel suffixes", () => {
+    expect(artistFromTags({ artist: "Damso, Hamza", album_artist: "Damso" })).toBe("Damso");
+    expect(artistFromTags({ artist: "DamsoVEVO" })).toBe("Damso");
+    expect(artistFromTags({ artist: "Aya Nakamura - Topic" })).toBe("Aya Nakamura");
+    expect(artistFromTags({ artist: "VEVO" })).toBe("VEVO");
+    expect(artistFromTags({ title: "Sans artiste" })).toBeNull();
   });
 });

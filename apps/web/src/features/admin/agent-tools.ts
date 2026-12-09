@@ -6,6 +6,7 @@ import {
   createInvitationSchema,
   genreSchema,
   imageChoiceSchema,
+  linkImportSchema,
   trackSheetSchema,
 } from "@ondify/shared";
 import { type ApiResult, callApi } from "@/lib/api";
@@ -41,6 +42,13 @@ const search = (params: Record<string, string | number | undefined>) => {
 };
 
 export const ADMIN_TOOLS = [
+  tool({
+    name: "import_from_link",
+    description:
+      "Importe un morceau, un album ou une playlist à partir de son lien (Spotify, Deezer, Apple Music, YouTube, SoundCloud, Bandcamp…). Les morceaux se téléchargent ensuite sur le serveur, puis sont publiés avec leur titre, leur artiste et leur pochette. Les liens déjà importés sont ignorés.",
+    input: linkImportSchema,
+    run: (link) => callApi("/admin/imports/link", link),
+  }),
   tool({
     name: "list_tracks",
     description:
@@ -158,7 +166,7 @@ export const ADMIN_TOOLS = [
   tool({
     name: "find_track_covers",
     description:
-      "Cherche des pochettes pour un morceau sur MusicBrainz et Cover Art Archive, d'après son titre et son artiste. Rien n'est copié avant set_track_cover.",
+      "Cherche des pochettes pour un morceau sur Deezer, puis MusicBrainz et Cover Art Archive, d'après son titre et son artiste. Rien n'est copié avant set_track_cover.",
     input: z.object({
       trackId: id,
       title: z.string().min(1).max(200),
@@ -178,7 +186,7 @@ export const ADMIN_TOOLS = [
   tool({
     name: "find_artist_photos",
     description:
-      "Cherche des photos libres d'un artiste sur Wikidata et Wikimedia Commons, d'après son nom. Rien n'est copié avant set_artist_photo.",
+      "Cherche des photos d'un artiste sur Deezer, puis des photos libres sur Wikidata et Wikimedia Commons, d'après son nom. Rien n'est copié avant set_artist_photo.",
     input: z.object({ artistId: id, name: z.string().min(1).max(120) }),
     readOnly: true,
     run: ({ artistId, name }) =>

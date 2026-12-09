@@ -5,6 +5,7 @@ import { claimJob, failJob, finishJob, heartbeat, housekeeping } from "./jobs";
 import { MediaError } from "./media";
 import { alignFailed, alignLyrics } from "./align-lyrics";
 import { markTrackFailed, processTrack } from "./process-track";
+import { LinkError, fetchLink, markLinkFailed } from "./fetch-link";
 
 const IDLE_MS = 2000;
 const HOUSEKEEPING_MS = 60_000;
@@ -19,6 +20,7 @@ const KINDS: Record<
     giveUp: (trackId: string, error: unknown) => Promise<void>;
   }
 > = {
+  "fetch-link": { run: fetchLink, giveUp: markLinkFailed },
   "process-track": { run: processTrack, giveUp: markTrackFailed },
   "align-lyrics": { run: alignLyrics, giveUp: alignFailed },
 };
@@ -63,7 +65,8 @@ while (!stopping) {
     await finishJob(job);
   } catch (error) {
     console.error(`Job ${job.id} (${job.kind}) failed, try ${job.attempts}`, error);
-    if (await failJob(job, error, error instanceof MediaError)) await afterGivingUp(job, error);
+    const hopeless = error instanceof MediaError || error instanceof LinkError;
+    if (await failJob(job, error, hopeless)) await afterGivingUp(job, error);
   } finally {
     stop();
   }

@@ -88,7 +88,7 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
           <ImagePicker
             label="Changer la photo"
             title="Photo de l'artiste"
-            description="Les photos viennent de Wikimedia Commons, avec leur auteur et leur licence. Tu peux aussi envoyer la tienne."
+            description="Les photos viennent de Deezer et de Wikimedia Commons, avec leur crédit. Tu peux aussi envoyer la tienne."
             fields={[{ name: "name", label: "Nom", value: name }]}
             path={`/admin/artists/${artist.id}/photo`}
             round

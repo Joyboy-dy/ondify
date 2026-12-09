@@ -8,3 +8,4 @@ export { PrismaClient };
 export function createPrismaClient(databaseUrl: string): PrismaClient {
   return new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
 }
+export { getUsage, reserveRoom, type Room } from "./usage";

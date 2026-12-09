@@ -3,7 +3,14 @@ import type { LyricsSummary } from "./lyrics";
 import type { TrackStatus } from "./library";
 
 /** Licences a track can carry: the keys are stored, the labels shown. */
-export const LICENSES = ["personal", "free", "cc0", "cc-by", "cc-by-sa"] as const;
+export const LICENSES = [
+  "personal",
+  "free",
+  "cc0",
+  "cc-by",
+  "cc-by-sa",
+  "rights-reserved",
+] as const;
 export type License = (typeof LICENSES)[number];
 
 export const licenseLabels: Record<License, string> = {
@@ -12,6 +19,7 @@ export const licenseLabels: Record<License, string> = {
   cc0: "Domaine public (CC0)",
   "cc-by": "Creative Commons BY",
   "cc-by-sa": "Creative Commons BY-SA",
+  "rights-reserved": "Tous droits réservés",
 };
 
 /** The `key` of the IA category, created by a migration and never deleted. */

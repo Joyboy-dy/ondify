@@ -5,8 +5,15 @@ export class MediaError extends Error {}
 
 import { normalize } from "@ondify/shared";
 
-export type Tags = { title?: string; artist?: string; album?: string; genre?: string };
-const TAG_NAMES = new Set(["title", "artist", "album", "genre"]);
+export type Tags = {
+  title?: string;
+  artist?: string;
+  album?: string;
+  genre?: string;
+  /** The main artist when several sing: Reclip writes the platform's first one here. */
+  album_artist?: string;
+};
+const TAG_NAMES = new Set(["title", "artist", "album", "genre", "album_artist"]);
 
 export type Probe = {
   durationMs: number | null;
@@ -39,6 +46,15 @@ export function genreFromTag<T extends { name: string }>(tag: string | undefined
   return genres.find((genre) => parts.has(normalize(genre.name))) ?? null;
 }
 
+/** The artist a file names. YouTube channels lose their suffix: "DamsoVEVO", "Damso - Topic". */
+export function artistFromTags(tags: Tags): string | null {
+  const name = (tags.album_artist ?? tags.artist ?? "")
+    .replace(/\s+-\s+Topic$/i, "")
+    .replace(/(?<=\S)VEVO$/, "")
+    .trim();
+  return name || null;
+}
+
 /** Reads ffprobe's JSON. Tag names vary in case between formats (TITLE, title). */
 export function parseProbe(output: FfprobeOutput): Probe {
   const streams = output.streams ?? [];
@@ -49,7 +65,8 @@ export function parseProbe(output: FfprobeOutput): Probe {
   const raw = { ...audio?.tags, ...output.format?.tags };
   const tags: Tags = {};
   for (const [key, value] of Object.entries(raw)) {
-    const name = key.toLowerCase();
+    // FLAC and Ogg spell it ALBUMARTIST.
+    const name = key.toLowerCase().replace(/^albumartist$/, "album_artist");
     if (TAG_NAMES.has(name) && value.trim()) tags[name as keyof Tags] = value.trim();
   }
   const seconds = Number(output.format?.duration);

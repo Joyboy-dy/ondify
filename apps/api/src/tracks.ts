@@ -1,28 +1,20 @@
 import { AI_CATEGORY_KEY, type ImportRow, type Usage } from "@ondify/shared";
-import type { Track } from "@ondify/db";
+import { reserveRoom, type Track } from "@ondify/db";
 import { prisma } from "./db";
 import { deleteImage } from "./images";
 import { incomingKey, s3 } from "./storage";
-import { getUsage } from "./usage";
 
-/**
- * Creates the track of an upload and reserves its size in the quota, or returns the usage
- * when it does not fit. A database lock makes reservations take turns, so two uploads can
- * never both take the last free space.
- */
+/** Creates the track of an upload and reserves its size in the quota, or returns the usage
+ *  when it does not fit. */
 export async function reserveTrack(
   data: Pick<Track, "title" | "originalName" | "sourceFormat" | "createdById">,
   size: number,
 ): Promise<{ track: Track } | { usage: Usage }> {
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`select 1 as locked from pg_advisory_xact_lock(hashtext('ondify:quota'))`;
-    const usage = await getUsage(tx);
-    if (usage.usedBytes + size > usage.quotaBytes) return { usage };
-    const bytes = BigInt(size);
-    return {
-      track: await tx.track.create({ data: { ...data, sourceBytes: bytes, storedBytes: bytes } }),
-    };
-  });
+  const bytes = BigInt(size);
+  const reserved = await reserveRoom(prisma, size, (tx) =>
+    tx.track.create({ data: { ...data, sourceBytes: bytes, storedBytes: bytes } }),
+  );
+  return "taken" in reserved ? { track: reserved.taken } : reserved;
 }
 
 /**
@@ -94,6 +86,7 @@ export function toImportRow(track: Track & { categories: { id: string }[] }): Im
     progress: track.progress,
     error: track.error,
     isAi: track.categories.length > 0,
+    sourceUrl: track.sourceUrl,
     createdAt: track.createdAt.toISOString(),
   };
 }

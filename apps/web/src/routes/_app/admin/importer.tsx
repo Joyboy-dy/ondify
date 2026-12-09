@@ -3,6 +3,8 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { CheckIcon, UploadSimpleIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
+import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@ui-sdk/react/file-input";
 import {
   AUDIO_FORMATS,
@@ -13,11 +15,13 @@ import {
   wasConverted,
   type ImportRow,
   type ImportsPage,
+  type LinkImportResponse,
 } from "@ondify/shared";
 import { FormAlert } from "@/components/form-alert";
 import { UsageMeter } from "@/components/usage-meter";
 import { uploadFile } from "@/features/admin/upload";
 import { callApi } from "@/lib/api";
+import { useSubmit } from "@/lib/use-submit";
 import { getImports } from "@/server/library.functions";
 
 export const Route = createFileRoute("/_app/admin/importer")({
@@ -42,7 +46,23 @@ const POLL_MS = 2000;
 
 const formatName = (format: string) => format.toUpperCase();
 
+/** "« Discovery » : 14 morceaux ajoutés. 2 morceaux étaient déjà là." */
+function linkNotice({ title, rows, known }: LinkImportResponse): string {
+  if (rows.length === 0) return `Rien de nouveau dans « ${title} » : tout est déjà importé.`;
+  const added = rows.length === 1 ? "1 morceau ajouté" : `${rows.length} morceaux ajoutés`;
+  const already =
+    known === 0
+      ? ""
+      : known === 1
+        ? " 1 morceau était déjà là."
+        : ` ${known} morceaux étaient déjà là.`;
+  return `« ${title} » : ${added}.${already}`;
+}
+
 function formatText(row: ImportRow): string {
+  if (row.sourceUrl && row.sourceBytes === 0) {
+    return `Lien · ${new URL(row.sourceUrl).hostname.replace(/^www\./, "")}`;
+  }
   const source = `${formatName(row.sourceFormat)} ${formatBytes(row.sourceBytes)}`;
   if (row.status !== "READY" || row.audioBytes === null) return source;
   if (row.audioFormat && wasConverted(row)) {
@@ -57,6 +77,11 @@ function stateText(row: ImportRow): { text: string; tone: string; percent: numbe
   }
   if (row.status === "FAILED") {
     return { text: row.error ?? "L'import a échoué.", tone: "text-danger", percent: null };
+  }
+  if (row.status === "DOWNLOADING") {
+    return row.progress > 0
+      ? { text: `Téléchargement · ${row.progress} %`, tone: "text-muted", percent: row.progress }
+      : { text: "En attente de téléchargement", tone: "text-muted", percent: null };
   }
   if (row.progress > 0) {
     return {
@@ -104,7 +129,7 @@ function ImportPage() {
   }, []);
 
   const busy = uploads.some((u) => u.state === "waiting" || u.state === "sending");
-  const converting = rows.some((r) => r.status === "PROCESSING");
+  const converting = rows.some((r) => r.status === "PROCESSING" || r.status === "DOWNLOADING");
   useEffect(() => {
     if (!converting && !busy) return;
     const timer = setInterval(refresh, POLL_MS);
@@ -188,6 +213,21 @@ function ImportPage() {
     await refresh();
   };
 
+  // A new key empties the link field once its tracks are on their way.
+  const [linkKey, setLinkKey] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const importLink = useSubmit(async (form) => {
+    setNotice(null);
+    const result = await callApi<LinkImportResponse>("/admin/imports/link", {
+      url: String(form.get("url") ?? ""),
+    });
+    if (!result.ok) return result.message;
+    setNotice(linkNotice(result.data));
+    setLinkKey((key) => key + 1);
+    await refresh();
+    return null;
+  });
+
   const isOwner = viewer.role === "superadmin";
   const free = Math.max(0, usage.quotaBytes - usage.usedBytes);
 
@@ -197,7 +237,8 @@ function ImportPage() {
         <div className="flex flex-col gap-1">
           <h1 className="m-0 text-[28px] leading-[34px] font-medium">Importer</h1>
           <p className="m-0 text-sm leading-5 text-muted">
-            Plusieurs fichiers à la fois. Les doublons sont repérés avant l'import.
+            {initial.linkImport ? "Un lien ou des fichiers" : "Plusieurs fichiers à la fois"}. Les
+            doublons sont repérés avant l'import.
           </p>
         </div>
         <div className="flex w-full flex-col gap-2 tabular-nums md:max-w-[300px]">
@@ -210,6 +251,39 @@ function ImportPage() {
           <UsageMeter usage={usage} />
         </div>
       </div>
+
+      {initial.linkImport ? (
+        <form
+          key={linkKey}
+          method="post"
+          onSubmit={importLink.onSubmit}
+          className="flex flex-col gap-3"
+        >
+          <div className="flex flex-wrap items-start gap-3">
+            <Field className="min-w-[220px] flex-[1_1_320px] md:max-w-[640px]">
+              <FieldLabel>Lien d'un morceau, d'un album ou d'une playlist</FieldLabel>
+              <Input name="url" type="url" inputMode="url" required autoComplete="off" />
+              <FieldDescription>
+                Spotify, Deezer, Apple Music, YouTube, SoundCloud, Bandcamp… Les morceaux arrivent
+                avec leur titre, leur artiste et leur pochette, et sont publiés dès qu'ils sont
+                prêts. Tout reste modifiable sur leur fiche.
+              </FieldDescription>
+            </Field>
+            <Button
+              type="submit"
+              focusableWhenDisabled
+              disabled={importLink.pending}
+              className={`${quietButton} h-[52px] md:mt-6`}
+            >
+              {importLink.pending ? "Lecture du lien…" : "Importer"}
+            </Button>
+          </div>
+          <FormAlert message={importLink.error} />
+          <p aria-live="polite" className="m-0 text-sm leading-5 text-text-2 empty:hidden">
+            {notice}
+          </p>
+        </form>
+      ) : null}
 
       <FileInput
         multiple
@@ -330,7 +404,16 @@ function ImportPage() {
                   )}
                 </span>
                 <span className="flex md:justify-end">
-                  {row.status === "FAILED" ? (
+                  {row.status === "DOWNLOADING" ? (
+                    <Button
+                      type="button"
+                      aria-label={`Annuler ${row.originalName}`}
+                      className={quietButton}
+                      onClick={() => remove(row)}
+                    >
+                      Annuler
+                    </Button>
+                  ) : row.status === "FAILED" ? (
                     <Button type="button" className={quietButton} onClick={() => remove(row)}>
                       Retirer
                     </Button>
@@ -352,7 +435,9 @@ function ImportPage() {
       </section>
 
       <p className="m-0 text-sm leading-5 text-muted">
-        Un morceau reste invisible pour les auditeurs tant que sa fiche n'est pas enregistrée.
+        Un fichier envoyé reste invisible pour les auditeurs tant que sa fiche n'est pas
+        enregistrée.
+        {initial.linkImport ? " Un morceau importé par lien est publié dès qu'il est prêt." : null}
       </p>
     </>
   );

@@ -20,6 +20,7 @@ export const getImports = createServerFn({ method: "GET" }).handler(
     (await getFromApi<ImportsPage>("/admin/imports")) ?? {
       rows: [],
       usage: { usedBytes: 0, quotaBytes: 0 },
+      linkImport: false,
     },
 );
 

@@ -113,6 +113,8 @@ model AccessLink {
 enum TrackStatus {
   /// Bytes are arriving; the row already reserves their place in the quota.
   UPLOADING
+  /// Reclip is fetching the file of a pasted link; nothing is stored yet.
+  DOWNLOADING
   /// Waiting for the worker, or being converted.
   PROCESSING
   READY
@@ -143,6 +145,9 @@ model Track {
   tags         Json?
   error        String?
   createdById  String?
+  /// The link the track was imported from with Reclip, and its rank when the link is a playlist.
+  sourceUrl    String?
+  sourceItem   Int?
   coverId      String?      @unique
   cover        Image?       @relation("TrackCover", fields: [coverId], references: [id], onDelete: SetNull)
   artistId     String?
@@ -166,6 +171,7 @@ model Track {
   @@index([createdAt])
   @@index([artistId])
   @@index([genreId])
+  @@index([sourceUrl])
   @@map("track")
 }
 

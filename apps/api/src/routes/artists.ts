@@ -13,6 +13,7 @@ import {
 } from "@ondify/shared";
 import { isMissing, isTaken, prisma } from "../db";
 import { deleteImage, imageFromChoice, imageFromUpload, imageView } from "../images";
+import { deezerFirst, searchDeezerArtists } from "../deezer";
 import { USER_AGENT, searchArtistPhotos } from "../lookup";
 import { adminGuard } from "./guard";
 
@@ -133,11 +134,11 @@ export const artistRoutes = new Elysia({ prefix: "/admin/artists" })
   .get("/:id/photo-proposals", async ({ query, status }) => {
     const name = (query.name ?? "").trim();
     if (!name) return status(400, { message: "Donne d'abord un nom à l'artiste." });
-    try {
-      return await searchArtistPhotos(name);
-    } catch {
-      return status(502, { message: "Wikidata ne répond pas. Réessaie dans un instant." });
-    }
+    const found = await deezerFirst(searchDeezerArtists(name), searchArtistPhotos(name));
+    return (
+      found ??
+      status(502, { message: "Deezer et Wikidata ne répondent pas. Réessaie dans un instant." })
+    );
   })
 
   .post("/:id/photo", async ({ params, body, status }) => {

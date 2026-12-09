@@ -144,10 +144,10 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
 - **Catégories** : une pochette choisie dans l'admin, sinon la mosaïque de leurs pochettes.
 - Côté écoute : les genres en tuiles dans Rechercher et sur l'accueil, une page par genre ; la recherche trouve aussi les genres.
 
-## Phase 9 — Import par lien et images automatiques ⏳
+## Phase 9 — Import par lien et images automatiques ✅
 
 - Coller un lien de morceau, d'album ou de playlist (Spotify, Deezer, Apple Music, SoundCloud, Bandcamp, YouTube Music…) dans Admin · Importer. L'API demande le fichier à **Reclip** (outil du propriétaire, `RECLIP_URL` et `RECLIP_API_KEY`, vides : le champ n'apparaît pas) ; le worker le télécharge en M4A, le range dans le stockage, puis la conversion habituelle reprend (doublons, quota, pochette et étiquettes du fichier).
-- Un morceau venu d'un lien arrive rempli : titre, artiste (retrouvé par son nom, ou créé), pochette, genre ; licence « Droits réservés à l'artiste » ; visible dès qu'il est prêt. Tout reste modifiable.
+- Un morceau venu d'un lien arrive rempli : titre, artiste (retrouvé par son nom, ou créé), pochette, genre quand le fichier en porte un ; licence « Tous droits réservés » ; visible dès qu'il est prêt. Tout reste modifiable.
 - **Deezer** (API publique sans clé, usage personnel non commercial) pour les images : photo d'un artiste créé par un lien, prise quand le nom correspond exactement ; propositions de photos et de pochettes dans les fiches, avant MusicBrainz et Wikimedia.
 
 ## Phase 10 — Admin : recherche, filtres et actions groupées ⏳
@@ -259,3 +259,10 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - écoute : tuiles de genres dans Rechercher et à l'Accueil, une page par genre, onglet Genres dans les résultats ; « electro » trouve Électro ;
   - outils WebMCP pour les genres et les images des tuiles ;
   - vérifié dans le navigateur à 375 et 1440 px : recherche, page de genre, accueil, admin des genres (image Deezer choisie, ordre), fiche ; pas vérifié : un import réel d'un fichier portant une étiquette de genre (couvert par un test unitaire seulement).
+- **2026-12-09 · Phase 9 : import par lien et images automatiques.**
+  - Admin · Importer : un champ pour coller un lien ; l'API le fait lire par Reclip (`POST /probe`) et crée un morceau « en téléchargement » par titre (50 au plus pour un album ou une playlist) ; un lien déjà importé est ignoré, un lien en échec est retenté ;
+  - tâche `fetch-link` du worker : Reclip télécharge en M4A avec les étiquettes et la pochette de la plateforme, le worker suit la progression, réserve la place sous le verrou du quota (désormais partagé dans `@ondify/db`), copie le fichier, repère les doublons, puis la conversion habituelle reprend ; « Annuler » arrête aussi le travail chez Reclip ;
+  - à la fin, l'artiste est retrouvé par son nom ou créé, avec la photo Deezer d'un artiste au nom exactement identique (le plus suivi) ; licence « Tous droits réservés » ; publication immédiate ;
+  - fiches : Deezer propose d'abord photos d'artistes (homonymes exacts) et pochettes d'albums, avant Wikidata et MusicBrainz ;
+  - outil WebMCP `import_from_link` ;
+  - vérifié : un import réel de bout en bout par Reclip (fichier libre de Wikimedia Commons), le refus d'un lien introuvable, le lien déjà importé, la photo Deezer d'un artiste créé, les propositions Deezer, l'écran à 375 et 1280 px ; pas vérifié : un album ou une playlist réels, l'annulation pendant un téléchargement, un lien Spotify, Deezer ou YouTube téléchargé en entier (seule leur lecture par Reclip a été essayée).

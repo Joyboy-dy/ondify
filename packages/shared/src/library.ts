@@ -70,7 +70,13 @@ export function formatDuration(ms: number): string {
 export const roomLeft = ({ usedBytes, quotaBytes }: Usage) =>
   `il reste ${formatBytes(Math.max(0, quotaBytes - usedBytes))} sur les ${formatBytes(quotaBytes)}`;
 
-export const TRACK_STATUSES = ["UPLOADING", "PROCESSING", "READY", "FAILED"] as const;
+export const TRACK_STATUSES = [
+  "UPLOADING",
+  "DOWNLOADING",
+  "PROCESSING",
+  "READY",
+  "FAILED",
+] as const;
 export type TrackStatus = (typeof TRACK_STATUSES)[number];
 
 /** One line of Admin · Importer. Sizes in bytes. */
@@ -86,6 +92,8 @@ export type ImportRow = {
   progress: number;
   error: string | null;
   isAi: boolean;
+  /** The link it was imported from, null for a file sent from the computer. */
+  sourceUrl: string | null;
   createdAt: string;
 };
 
@@ -95,7 +103,24 @@ export const wasConverted = (track: { sourceBytes: number; audioBytes: number | 
 
 export type Usage = { usedBytes: number; quotaBytes: number };
 
-export type ImportsPage = { rows: ImportRow[]; usage: Usage };
+export type ImportsPage = {
+  rows: ImportRow[];
+  usage: Usage;
+  /** The downloader is set up: Admin · Importer offers to paste a link. */
+  linkImport: boolean;
+};
+
+/** A link pasted in Admin · Importer: a track, an album or a playlist. */
+export const linkImportSchema = z.strictObject({
+  url: z
+    .string()
+    .trim()
+    .max(2000)
+    .pipe(z.url({ protocol: /^https?$/ })),
+});
+
+/** Answer of a pasted link: the tracks it adds, and how many were already imported from it. */
+export type LinkImportResponse = { title: string; rows: ImportRow[]; known: number };
 
 /** Answer of an upload: a new track, or the track that already holds this file. */
 export type ImportResponse =

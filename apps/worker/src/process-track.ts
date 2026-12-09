@@ -10,6 +10,7 @@ import {
   probe,
   rewrapsItsAudio,
 } from "./media";
+import { describeFromLink } from "./link-artist";
 import { incomingKey, prisma, s3 } from "./services";
 
 /** Copies a stored file to disk without holding it in memory (originals can weigh 2 GB). */
@@ -115,6 +116,12 @@ export async function processTrack(trackId: string): Promise<void> {
       return;
     }
     await s3.delete(incomingKey(track.id));
+    // The track plays already: a description that fails is left to the admin.
+    if (track.sourceUrl) {
+      await describeFromLink(track.id, info.tags).catch((error) =>
+        console.warn(`Could not describe track ${track.id} from its link`, error),
+      );
+    }
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
