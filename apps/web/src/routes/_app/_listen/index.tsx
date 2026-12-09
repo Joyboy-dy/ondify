@@ -8,6 +8,7 @@ import {
   type PlaylistRow,
 } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
+import { Marquee } from "@/components/marquee";
 import { quietButton } from "@/components/quiet-button";
 import { PlaylistCover } from "@/features/collection/playlist-cover";
 import { CategoryGrid, GenreGrid } from "@/features/listen/category-art";
@@ -92,8 +93,8 @@ function SharedPlaylists({ playlists }: { playlists: PlaylistRow[] }) {
               className="aspect-square w-full !rounded-lg transition-opacity group-hover:opacity-85"
             />
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm leading-5 font-medium">{playlist.name}</span>
-              <span className="truncate text-xs leading-4 text-muted">{playlist.owner}</span>
+              <Marquee text={playlist.name} className="text-sm leading-5 font-medium" />
+              <Marquee text={playlist.owner ?? ""} className="text-xs leading-4 text-muted" />
             </span>
           </Link>
         </li>

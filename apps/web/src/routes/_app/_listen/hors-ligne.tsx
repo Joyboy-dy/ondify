@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { WifiSlashIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { formatBytes, trackCount, trackSubtitle } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
+import { Marquee } from "@/components/marquee";
 import { type Download, removeDownloads, useDownloads } from "@/features/offline/downloads";
 import { currentTrack, playTracks, usePlayer } from "@/features/player/player-store";
 import { PlayingWave } from "@/features/player/playing-wave";
@@ -66,18 +67,20 @@ function OfflineList({ items, online }: { items: Download[]; online: boolean }) 
         const playing = track.id === playingId;
         const lines = (
           <span className="flex min-w-0 flex-col">
-            <span
-              className={`truncate text-sm leading-5 font-medium ${playing ? "text-accent-text" : ""} ${state === "done" ? "" : "text-muted"}`}
-            >
-              {track.title}
-            </span>
-            <span className="truncate text-xs leading-4 text-muted">
-              {state === "done"
-                ? trackSubtitle(track)
-                : online
-                  ? "Téléchargement en cours"
-                  : "Reprendra au retour du réseau"}
-            </span>
+            <Marquee
+              text={track.title}
+              className={`text-sm leading-5 font-medium ${playing ? "text-accent-text" : ""} ${state === "done" ? "" : "text-muted"}`}
+            />
+            <Marquee
+              text={
+                state === "done"
+                  ? trackSubtitle(track)
+                  : online
+                    ? "Téléchargement en cours"
+                    : "Reprendra au retour du réseau"
+              }
+              className="text-xs leading-4 text-muted"
+            />
           </span>
         );
         const cover = (

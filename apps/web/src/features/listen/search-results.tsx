@@ -2,12 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { PlayIcon } from "@phosphor-icons/react/ssr";
 import { trackSubtitle, type ArtistRow, type SearchPage } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
+import { Marquee } from "@/components/marquee";
 import { playTracks } from "@/features/player/player-store";
 import type { QueueSource } from "@/features/player/queue";
 
 const bestCard =
   "group relative flex w-full flex-col gap-5 rounded-2xl bg-surface p-5 text-left text-text no-underline hover:bg-hover";
-const bestName = "truncate text-[28px] leading-[34px] font-medium";
+const bestName = "text-[28px] leading-[34px] font-medium";
 
 /** The one result that is clearly what was typed: the artist, or the track. */
 export function BestResult({
@@ -25,7 +26,7 @@ export function BestResult({
       <Link to="/artistes/$id" params={{ id: artist.id }} className={bestCard}>
         <Artwork image={artist.photo} kind="photo" seed={artist.id} className="size-24" />
         <span className="flex min-w-0 flex-col gap-1">
-          <span className={bestName}>{artist.name}</span>
+          <Marquee text={artist.name} className={bestName} />
           <span className="text-sm leading-5 text-text-2">Artiste</span>
         </span>
       </Link>
@@ -42,10 +43,11 @@ export function BestResult({
     >
       <Artwork image={track.cover} kind="cover" seed={track.id} className="size-24 !rounded-lg" />
       <span className="flex min-w-0 flex-col gap-1 pr-14">
-        <span className={bestName}>{track.title}</span>
-        <span className="truncate text-sm leading-5 text-text-2">
-          Morceau · {trackSubtitle(track)}
-        </span>
+        <Marquee text={track.title} className={bestName} />
+        <Marquee
+          text={`Morceau · ${trackSubtitle(track)}`}
+          className="text-sm leading-5 text-text-2"
+        />
       </span>
       <span
         aria-hidden="true"
@@ -75,7 +77,7 @@ export function ArtistCards({ artists }: { artists: ArtistRow[] }) {
               className="aspect-square w-full transition-opacity group-hover:opacity-85"
             />
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm leading-5 font-medium">{artist.name}</span>
+              <Marquee text={artist.name} className="text-sm leading-5 font-medium" />
               <span className="truncate text-xs leading-4 text-muted">Artiste</span>
             </span>
           </Link>

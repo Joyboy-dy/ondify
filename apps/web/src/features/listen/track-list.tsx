@@ -10,6 +10,7 @@ import {
   type TrackCard,
 } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
+import { Marquee } from "@/components/marquee";
 import { SaveButton, rowAction } from "@/features/collection/save-button";
 import { TrackMenu } from "@/features/collection/track-menu";
 import { useDownloads } from "@/features/offline/downloads";
@@ -103,14 +104,11 @@ export function TrackList({
                   className="size-10 !rounded-md"
                 />
                 <span className="flex min-w-0 flex-col">
-                  <span
-                    className={`truncate text-sm leading-5 font-medium ${playing ? "text-accent-text" : ""}`}
-                  >
-                    {track.title}
-                  </span>
-                  <span className="truncate text-xs leading-4 text-muted">
-                    {trackSubtitle(track)}
-                  </span>
+                  <Marquee
+                    text={track.title}
+                    className={`text-sm leading-5 font-medium ${playing ? "text-accent-text" : ""}`}
+                  />
+                  <Marquee text={trackSubtitle(track)} className="text-xs leading-4 text-muted" />
                 </span>
                 <span className="flex min-w-11 items-center justify-end gap-2 text-sm leading-5 text-muted">
                   {kept.has(track.id) && (
@@ -166,8 +164,8 @@ export function TrackGrid({ tracks, source }: { tracks: TrackCard[]; source: Que
               className="aspect-square w-full !rounded-lg transition-opacity group-hover:opacity-85"
             />
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm leading-5 font-medium">{track.title}</span>
-              <span className="truncate text-xs leading-4 text-muted">{trackSubtitle(track)}</span>
+              <Marquee text={track.title} className="text-sm leading-5 font-medium" />
+              <Marquee text={trackSubtitle(track)} className="text-xs leading-4 text-muted" />
             </span>
           </button>
         </li>
@@ -193,7 +191,7 @@ export function ArtistList({ artists }: { artists: ArtistRow[] }) {
               className="size-11 flex-none"
             />
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-sm leading-5 font-medium">{artist.name}</span>
+              <Marquee text={artist.name} className="text-sm leading-5 font-medium" />
               <span className="text-xs leading-4 text-muted">{trackCount(artist.trackCount)}</span>
             </span>
           </Link>

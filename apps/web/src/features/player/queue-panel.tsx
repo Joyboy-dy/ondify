@@ -2,6 +2,7 @@ import { DotsSixVerticalIcon } from "@phosphor-icons/react/ssr";
 import { formatDuration } from "@ondify/shared";
 import { createParts } from "@ui-sdk/react/primitive";
 import { Artwork } from "@/components/artwork";
+import { Marquee } from "@/components/marquee";
 import { jumpTo, reorder, usePlayer } from "./player-store";
 import { queueOrder } from "./queue-order";
 import { PlayingWave } from "./playing-wave";
@@ -27,7 +28,7 @@ export function QueuePanel({ className = "" }: { className?: string }) {
         </h2>
         <span className="truncate text-xs leading-4 text-text-2">depuis {queue.source.label}</span>
       </div>
-      <div className="flex items-center gap-3 rounded-[10px] bg-selected p-2">
+      <div data-marquee-host className="flex items-center gap-3 rounded-[10px] bg-selected p-2">
         <Artwork
           image={current.cover}
           kind="cover"
@@ -35,7 +36,7 @@ export function QueuePanel({ className = "" }: { className?: string }) {
           className="size-11 flex-none !rounded-md"
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm leading-5 font-medium">{current.title}</span>
+          <Marquee text={current.title} className="text-sm leading-5 font-medium" />
           <span className="text-xs leading-4 text-text-2">En cours</span>
         </div>
         <PlayingWave />
@@ -84,7 +85,7 @@ export function QueuePanel({ className = "" }: { className?: string }) {
                         seed={track.id}
                         className="size-10 flex-none !rounded-md"
                       />
-                      <span className="truncate text-sm leading-5">{track.title}</span>
+                      <Marquee text={track.title} className="text-sm leading-5" />
                     </button>
                     <span className="text-xs leading-4 text-text-2 tabular-nums">
                       {formatDuration(track.durationMs)}

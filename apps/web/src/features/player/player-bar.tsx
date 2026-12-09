@@ -36,6 +36,7 @@ import {
   toggleQueue,
   usePlayer,
 } from "./player-store";
+import { Marquee } from "@/components/marquee";
 import { LyricsPanel } from "./lyrics-panel";
 import { QueuePanel } from "./queue-panel";
 
@@ -97,13 +98,13 @@ function TrackLines({ track }: { track: TrackCard }) {
   const error = usePlayer((s) => s.error);
   return (
     <div className="flex min-w-0 flex-col">
-      <span className="truncate text-sm leading-5 font-medium">{track.title}</span>
+      <Marquee text={track.title} auto className="text-sm leading-5 font-medium" />
       {error ? (
         <span role="alert" className="truncate text-xs leading-4 text-danger">
           {error}
         </span>
       ) : (
-        <span className="truncate text-xs leading-4 text-muted">{trackSubtitle(track)}</span>
+        <Marquee text={trackSubtitle(track)} auto className="text-xs leading-4 text-muted" />
       )}
     </div>
   );
@@ -276,9 +277,13 @@ function FullPlayer() {
             <div className="flex items-start gap-1">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <DrawerTitle className="m-0 text-2xl leading-8 font-medium md:text-[28px] md:leading-[34px]">
-                  {track.title}
+                  <Marquee text={track.title} auto />
                 </DrawerTitle>
-                <p className="m-0 text-sm leading-5 text-text-2">{trackSubtitle(track)}</p>
+                <Marquee
+                  text={trackSubtitle(track)}
+                  auto
+                  className="text-sm leading-5 text-text-2"
+                />
               </div>
               <SaveButton track={track} size={24} className="!size-10" />
               <TrackMenu track={track} className="!size-10" />

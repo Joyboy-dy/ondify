@@ -606,6 +606,45 @@ body {
   background: var(--bg);
 }
 
+/* A title or a name on one line (components/marquee.tsx): "…" at rest; while it scrolls, both
+   ends fade (wider for a bigger font) so no letter is cut sharply. The left fade reaches past its
+   place, into the gap before it, so the text still starts where the lines below it start; the
+   right one stays inside, so the text never runs under a button next to it. */
+.marquee {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.marquee-track {
+  display: flex;
+}
+.marquee-text {
+  flex: none;
+}
+.marquee:not([data-marquee]) .marquee-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.marquee[data-marquee] {
+  --marquee-fade: 0.75em;
+  margin-left: calc(-1 * var(--marquee-fade));
+  padding-left: var(--marquee-fade);
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--marquee-fade),
+    #000 calc(100% - var(--marquee-fade)),
+    transparent
+  );
+}
+.marquee[data-marquee] .marquee-track {
+  width: max-content;
+  gap: 48px;
+}
+
 /* Confirmations float above the player and the tab bar, newest at the bottom */
 .toast-region {
   position: fixed;

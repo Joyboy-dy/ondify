@@ -4,6 +4,7 @@ import { ArrowRightIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { trackCount, type LibraryItem, type LibraryType, type Shelf } from "@ondify/shared";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { Artwork } from "@/components/artwork";
+import { Marquee } from "@/components/marquee";
 import { IconTip } from "@/components/icon-tip";
 import { LikedCover } from "@/features/collection/liked-cover";
 import { PlaylistCover } from "@/features/collection/playlist-cover";
@@ -29,8 +30,8 @@ export const libraryTab =
 function RowText({ title, detail }: { title: string; detail: string }) {
   return (
     <span className="flex min-w-0 flex-col">
-      <span className="truncate text-sm leading-5 font-medium">{title}</span>
-      <span className="truncate text-xs leading-4 text-muted">{detail}</span>
+      <Marquee text={title} className="text-sm leading-5 font-medium" />
+      <Marquee text={detail} className="text-xs leading-4 text-muted" />
     </span>
   );
 }
