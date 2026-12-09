@@ -1,13 +1,15 @@
 import { Elysia } from "elysia";
-import type { Image } from "@ondify/db";
+import type { Image, Prisma } from "@ondify/db";
 import {
   ADMIN_PAGE_SIZE,
   artistNameSchema,
   artistSchema,
+  artistsQuerySchema,
   clampPage,
-  listQuerySchema,
   nameKey,
+  searchFold,
   type ArtistOption,
+  type ArtistSort,
   type ArtistSheet,
   type ArtistsPage,
 } from "@ondify/shared";
@@ -18,6 +20,12 @@ import { USER_AGENT, searchArtistPhotos } from "../lookup";
 import { adminGuard } from "./guard";
 
 const gone = { message: "Cet artiste n'existe plus." };
+
+const ARTIST_ORDER: Record<ArtistSort, Prisma.ArtistOrderByWithRelationInput> = {
+  nom: { searchKey: "asc" },
+  recents: { createdAt: "desc" },
+  morceaux: { tracks: { _count: "desc" } },
+};
 
 /** Puts a new photo on an artist and deletes the one it replaces. */
 async function setPhoto(artistId: string, image: Image): Promise<boolean> {
@@ -38,13 +46,17 @@ export const artistRoutes = new Elysia({ prefix: "/admin/artists" })
   .use(adminGuard)
 
   .get("/", async ({ query }): Promise<ArtistsPage> => {
-    const { q = "", page: asked = 1 } = listQuerySchema.parse(query);
-    const where = q ? { name: { contains: q, mode: "insensitive" as const } } : {};
+    const { q = "", page: asked = 1, tri = "nom", photo } = artistsQuerySchema.parse(query);
+    const words = searchFold(q);
+    const where: Prisma.ArtistWhereInput = {
+      ...(words ? { searchKey: { contains: words } } : {}),
+      ...(photo === "sans" ? { photoId: null } : {}),
+    };
     const total = await prisma.artist.count({ where });
     const page = clampPage(asked, total);
     const artists = await prisma.artist.findMany({
       where,
-      orderBy: [{ name: "asc" }, { id: "asc" }],
+      orderBy: [ARTIST_ORDER[tri], { id: "asc" }],
       skip: (page - 1) * ADMIN_PAGE_SIZE,
       take: ADMIN_PAGE_SIZE,
       include: { photo: true, _count: { select: { tracks: true } } },
@@ -81,7 +93,10 @@ export const artistRoutes = new Elysia({ prefix: "/admin/artists" })
       where: { id: params.id },
       include: {
         photo: true,
-        tracks: { orderBy: { title: "asc" }, select: { id: true, title: true, publishedAt: true } },
+        tracks: {
+          orderBy: { title: "asc" },
+          select: { id: true, title: true, publishedAt: true, status: true, license: true },
+        },
       },
     });
     if (!artist) return status(404, gone);
@@ -95,6 +110,7 @@ export const artistRoutes = new Elysia({ prefix: "/admin/artists" })
         id: track.id,
         title: track.title,
         published: track.publishedAt !== null,
+        hidden: track.status === "READY" && track.publishedAt === null && track.license !== null,
       })),
     } satisfies ArtistSheet;
   })

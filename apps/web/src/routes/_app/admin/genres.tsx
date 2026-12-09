@@ -14,6 +14,7 @@ const TEXTS = {
     "Un morceau a un genre au plus, repris du fichier quand il y figure. Les tuiles suivent cet ordre dans Rechercher et à l'Accueil ; un genre sans morceau visible n'y apparaît pas.",
   newLabel: "Nouveau genre",
   listLabel: "Liste des genres",
+  searchLabel: "Chercher un genre",
   deleteTitle: (name: string) => `Supprimer le genre ${name} ?`,
   deleteDescription: "Les morceaux restent dans la bibliothèque. Ils perdent seulement ce genre.",
 };

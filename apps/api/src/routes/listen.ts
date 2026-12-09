@@ -4,6 +4,7 @@ import {
   AI_CATEGORY_KEY,
   isAdmin,
   parseLyrics,
+  searchFold,
   type ArtistPage,
   type ArtistRow,
   type CategoryPage,
@@ -175,16 +176,15 @@ export const listenRoutes = new Elysia()
   .get("/search", async ({ query }): Promise<SearchPage> => {
     const text = (query.q ?? "").trim().slice(0, 100);
     if (!text) return NOTHING;
-    const contains = (word: string) => ({ contains: word, mode: "insensitive" }) as const;
+    // Folded like searchKey, which the database keeps without accents or case.
+    const contains = (word: string) => ({ searchKey: { contains: searchFold(word) } });
     // The database narrows by each word; the ranking then keeps words that start with them.
     const eachWord = text
       .split(/[^\p{L}\p{N}]+/u)
-      .flatMap((word) =>
-        word ? [{ OR: [{ title: contains(word) }, { artist: { name: contains(word) } }] }] : [],
-      );
+      .flatMap((word) => (word ? [{ OR: [contains(word), { artist: contains(word) }] }] : []));
     const [found, foundArtists, categories, genres] = await Promise.all([
       publishedTracks({ AND: eachWord }, 50),
-      artistRows({ name: contains(text) }, 12),
+      artistRows(contains(text), 12),
       // A few dozen of each: filtered here, where accents do not count ("electro" finds Électro).
       categoryRows(),
       genreTiles(),

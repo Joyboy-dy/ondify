@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { clampPage, libraryQuerySchema } from "./catalog";
+import { clampPage, libraryQuerySchema, searchFold } from "./catalog";
 
 test("clampPage keeps the page inside the list", () => {
   expect(clampPage(1, 0)).toBe(1);
@@ -16,4 +16,15 @@ test("a hand-edited address falls back to the defaults", () => {
   });
   expect(libraryQuerySchema.parse({})).toEqual({});
   expect(libraryQuerySchema.parse({ page: "2" })).toEqual({ page: 2 });
+  expect(libraryQuerySchema.parse({ tri: "x", paroles: "avec", genre: "g".repeat(80) })).toEqual({
+    tri: "recents",
+    paroles: undefined,
+    genre: undefined,
+  });
+});
+
+test("searchFold folds a search as the database folds titles", () => {
+  expect(searchFold("  Beyoncé ")).toBe("beyonce");
+  expect(searchFold("Cœur ÉLECTRO")).toBe("coeur electro");
+  expect(searchFold("Straße")).toBe("strasse");
 });

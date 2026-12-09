@@ -76,6 +76,8 @@ export type LibraryRow = {
   status: TrackStatus;
   /** The sheet was saved: listeners can see the track. */
   published: boolean;
+  /** Its sheet was saved once, then the track was hidden from listeners. */
+  hidden: boolean;
 };
 
 /** Rows per page of a long admin list. */
@@ -95,18 +97,70 @@ export const listQuerySchema = z.object({
 export type ListQuery = z.infer<typeof listQuerySchema>;
 
 /** Filters of Admin · Bibliothèque, as they read in the address. */
-export const LIBRARY_STATES = ["tous", "a-remplir", "visibles", "en-conversion"] as const;
+export const LIBRARY_STATES = [
+  "tous",
+  "a-remplir",
+  "visibles",
+  "masques",
+  "en-conversion",
+] as const;
 export type LibraryState = (typeof LIBRARY_STATES)[number];
+export const LIBRARY_SORTS = ["recents", "titre", "duree"] as const;
+export type LibrarySort = (typeof LIBRARY_SORTS)[number];
+
+/** An id in the address; a hand-edited one that is too long is dropped. */
+const idParam = z.string().trim().min(1).max(40).optional().catch(undefined);
 
 export const libraryQuerySchema = listQuerySchema.extend({
   etat: z.enum(LIBRARY_STATES).catch("tous").optional(),
+  tri: z.enum(LIBRARY_SORTS).catch("recents").optional(),
+  genre: idParam,
+  categorie: idParam,
+  artiste: idParam,
+  /** "sans": only tracks without lyrics. */
+  paroles: z.enum(["sans"]).optional().catch(undefined),
 });
 export type LibraryQuery = z.infer<typeof libraryQuerySchema>;
 
+export type Choice = { id: string; name: string };
+
 export type LibraryPage = Paged<LibraryRow> & {
-  /** Tracks under each filter, for the current search. */
+  /** Tracks under each state, for the current search and filters. */
   counts: Record<LibraryState, number>;
+  /** What the filters offer, and the artist the list is narrowed to. */
+  filters: { genres: Choice[]; categories: Choice[]; artist: Choice | null };
 };
+
+/** What may change on several tracks at once, deleting aside (agents are offered these). */
+export const trackChangeSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("show") }),
+  z.strictObject({ type: z.literal("hide") }),
+  z.strictObject({ type: z.literal("category"), categoryId: z.string().min(1).max(40) }),
+  z.strictObject({ type: z.literal("genre"), genreId: z.string().min(1).max(40).nullable() }),
+]);
+
+/** Changes made to several tracks at once, from Admin · Bibliothèque (one page at most). */
+export const bulkTracksSchema = z.strictObject({
+  ids: z.array(z.string().min(1).max(40)).min(1).max(ADMIN_PAGE_SIZE),
+  action: z.discriminatedUnion("type", [
+    ...trackChangeSchema.options,
+    z.strictObject({ type: z.literal("delete") }),
+  ]),
+});
+export type BulkTracksInput = z.infer<typeof bulkTracksSchema>;
+
+/** How many tracks changed, and how many were left as they were (a sheet to fill first). */
+export type BulkTracksResponse = { changed: number; skipped: number };
+
+export const ARTIST_SORTS = ["nom", "recents", "morceaux"] as const;
+export type ArtistSort = (typeof ARTIST_SORTS)[number];
+
+export const artistsQuerySchema = listQuerySchema.extend({
+  tri: z.enum(ARTIST_SORTS).catch("nom").optional(),
+  /** "sans": only artists without a photo. */
+  photo: z.enum(["sans"]).optional().catch(undefined),
+});
+export type ArtistsQuery = z.infer<typeof artistsQuerySchema>;
 
 export type TrackSheet = {
   id: string;
@@ -146,7 +200,8 @@ export type ArtistSheet = {
   bio: string;
   links: string[];
   photo: ImageView | null;
-  tracks: { id: string; title: string; published: boolean }[];
+  /** hidden: its sheet was saved once, then it was hidden from listeners. */
+  tracks: { id: string; title: string; published: boolean; hidden: boolean }[];
 };
 
 const name = (max: number) => z.string().trim().min(1).max(max);
@@ -187,6 +242,17 @@ export type ImageChoice = z.infer<typeof imageChoiceSchema>;
 
 /** Names are compared without case or surrounding spaces: "Nuit" and " nuit" are one. */
 export const nameKey = (value: string) => value.trim().toLocaleLowerCase("fr");
+
+/** "Beyoncé" → "beyonce": how the database folds titles and names for searches (unaccent, lower). */
+export const searchFold = (text: string): string =>
+  text
+    .trim()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[œŒ]/g, "oe")
+    .replace(/[æÆ]/g, "ae")
+    .replace(/ß/g, "ss")
+    .toLowerCase();
 
 /** "Damsö — Ipséité" → "damso ipseite": case, accents and punctuation do not count. */
 export const normalize = (text: string): string =>

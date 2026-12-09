@@ -4,17 +4,21 @@ import {
   ADMIN_PAGE_SIZE,
   LIBRARY_STATES,
   LICENSES,
+  bulkTracksSchema,
   categorySchema,
   clampPage,
   isTimed,
   libraryQuerySchema,
   nameKey,
   parseLyrics,
+  searchFold,
   trackSheetSchema,
   wasConverted,
+  type BulkTracksResponse,
   type CategoryRow,
   type License,
   type LibraryPage,
+  type LibrarySort,
   type LibraryState,
   type LyricsSummary,
   type TrackSheetPage,
@@ -24,6 +28,7 @@ import { isMissing, isTaken, prisma } from "../db";
 import { deleteImage, imageFromChoice, imageFromUpload, imageView } from "../images";
 import { deezerFirst, searchDeezerCovers } from "../deezer";
 import { USER_AGENT, searchCovers } from "../lookup";
+import { removeTrack } from "../tracks";
 import { adminGuard } from "./guard";
 
 function lyricsSummary(lyrics: string | null): LyricsSummary {
@@ -49,12 +54,25 @@ async function categoryRows(): Promise<CategoryRow[]> {
   }));
 }
 
-/** Failed imports stay in Admin · Importer, where they can be sent again. */
+/** Failed imports stay in Admin · Importer, where they can be sent again. A track hidden after
+ *  its sheet was saved keeps its licence: one without is still to fill in. */
 const STATE_FILTERS: Record<LibraryState, Prisma.TrackWhereInput> = {
   tous: { status: { in: ["PROCESSING", "READY"] } },
-  "a-remplir": { status: "READY", publishedAt: null },
+  "a-remplir": { status: "READY", publishedAt: null, license: null },
   visibles: { status: "READY", publishedAt: { not: null } },
+  masques: { status: "READY", publishedAt: null, license: { not: null } },
   "en-conversion": { status: "PROCESSING" },
+};
+
+const SORTS: Record<LibrarySort, Prisma.TrackOrderByWithRelationInput[]> = {
+  // Sheets still to fill in come first.
+  recents: [
+    { publishedAt: { sort: "desc", nulls: "first" } },
+    { createdAt: "desc" },
+    { id: "asc" },
+  ],
+  titre: [{ searchKey: "asc" }, { id: "asc" }],
+  duree: [{ durationMs: { sort: "asc", nulls: "last" } }, { id: "asc" }],
 };
 
 /** Puts a new cover on a track and deletes the one it replaces. */
@@ -72,35 +90,54 @@ async function setCover(trackId: string, image: Image): Promise<boolean> {
 export const libraryRoutes = new Elysia({ prefix: "/admin" })
   .use(adminGuard)
 
-  // Sheets still to fill in come first. shortcut: the search scans titles and names (ILIKE),
-  // fine for some tens of thousands of tracks; past that, a trigram index.
+  // shortcut: the search scans folded titles and names (LIKE), fine for some tens of thousands
+  // of tracks; past that, a trigram index on searchKey.
   .get("/library", async ({ query }): Promise<LibraryPage> => {
-    const { q = "", etat = "tous", page: asked = 1 } = libraryQuerySchema.parse(query);
-    const search: Prisma.TrackWhereInput = q
-      ? {
-          OR: [
-            { title: { contains: q, mode: "insensitive" } },
-            { artist: { name: { contains: q, mode: "insensitive" } } },
-          ],
-        }
-      : {};
-    const counted = await Promise.all(
-      LIBRARY_STATES.map((state) =>
-        prisma.track.count({ where: { AND: [STATE_FILTERS[state], search] } }),
+    const {
+      q = "",
+      etat = "tous",
+      tri = "recents",
+      page: asked = 1,
+      genre,
+      categorie,
+      artiste,
+      paroles,
+    } = libraryQuerySchema.parse(query);
+    const words = searchFold(q);
+    const narrowed: Prisma.TrackWhereInput[] = [
+      words
+        ? {
+            OR: [
+              { searchKey: { contains: words } },
+              { artist: { searchKey: { contains: words } } },
+            ],
+          }
+        : {},
+      genre ? { genreId: genre } : {},
+      categorie ? { categories: { some: { id: categorie } } } : {},
+      artiste ? { artistId: artiste } : {},
+      paroles === "sans" ? { OR: [{ lyrics: null }, { lyrics: "" }] } : {},
+    ];
+    const [counted, genres, categories, artist] = await Promise.all([
+      Promise.all(
+        LIBRARY_STATES.map((state) =>
+          prisma.track.count({ where: { AND: [STATE_FILTERS[state], ...narrowed] } }),
+        ),
       ),
-    );
+      prisma.genre.findMany({ orderBy: { position: "asc" }, select: { id: true, name: true } }),
+      prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+      artiste
+        ? prisma.artist.findUnique({ where: { id: artiste }, select: { id: true, name: true } })
+        : null,
+    ]);
     const counts = Object.fromEntries(
       LIBRARY_STATES.map((state, index) => [state, counted[index] ?? 0]),
     ) as Record<LibraryState, number>;
     const total = counts[etat];
     const page = clampPage(asked, total);
     const tracks = await prisma.track.findMany({
-      where: { AND: [STATE_FILTERS[etat], search] },
-      orderBy: [
-        { publishedAt: { sort: "desc", nulls: "first" } },
-        { createdAt: "desc" },
-        { id: "asc" },
-      ],
+      where: { AND: [STATE_FILTERS[etat], ...narrowed] },
+      orderBy: SORTS[tri],
       skip: (page - 1) * ADMIN_PAGE_SIZE,
       take: ADMIN_PAGE_SIZE,
       include: { artist: true, cover: true, categories: { orderBy: { name: "asc" } } },
@@ -115,12 +152,74 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
         durationMs: track.durationMs,
         status: track.status,
         published: track.publishedAt !== null,
+        hidden: track.status === "READY" && track.publishedAt === null && track.license !== null,
       })),
       total,
       page,
       pageSize: ADMIN_PAGE_SIZE,
       counts,
+      filters: { genres, categories, artist },
     };
+  })
+
+  // One page of tracks at most. Showing needs a licence: a sheet to fill in waits for it.
+  .post("/tracks/bulk", async ({ body, status }) => {
+    const parsed = bulkTracksSchema.safeParse(body);
+    if (!parsed.success) return status(400, { message: "Cette action n'est pas valide." });
+    const { ids, action } = parsed.data;
+    const chosen = { id: { in: ids } };
+    const done = (changed: number, skipped = 0): BulkTracksResponse => ({ changed, skipped });
+
+    if (action.type === "show") {
+      const waiting = { ...chosen, status: "READY" as const, publishedAt: null };
+      const { count } = await prisma.track.updateMany({
+        where: { ...waiting, license: { not: null } },
+        data: { publishedAt: new Date() },
+      });
+      return done(count, await prisma.track.count({ where: waiting }));
+    }
+    if (action.type === "hide") {
+      const { count } = await prisma.track.updateMany({
+        where: { ...chosen, publishedAt: { not: null } },
+        data: { publishedAt: null },
+      });
+      return done(count);
+    }
+    if (action.type === "genre") {
+      if (action.genreId && !(await prisma.genre.findUnique({ where: { id: action.genreId } }))) {
+        return status(409, { message: "Ce genre a été supprimé. Recharge la page." });
+      }
+      const { count } = await prisma.track.updateMany({
+        where: chosen,
+        data: { genreId: action.genreId },
+      });
+      return done(count);
+    }
+    if (action.type === "category") {
+      const tracks = await prisma.track.findMany({ where: chosen, select: { id: true } });
+      const updated = await prisma.category
+        .update({
+          where: { id: action.categoryId },
+          data: { tracks: { connect: tracks } },
+        })
+        .catch((error: unknown) => {
+          if (isMissing(error)) return null;
+          throw error;
+        });
+      if (!updated) {
+        return status(409, { message: "Cette catégorie a été supprimée. Recharge la page." });
+      }
+      return done(tracks.length);
+    }
+    // A file still arriving is removed from the importer, once it has arrived.
+    const tracks = await prisma.track.findMany({
+      where: { ...chosen, status: { not: "UPLOADING" } },
+    });
+    for (const track of tracks) await removeTrack(track);
+    return done(
+      tracks.length,
+      await prisma.track.count({ where: { ...chosen, status: "UPLOADING" } }),
+    );
   })
 
   // A few dozen categories at most: the whole list, without pages.

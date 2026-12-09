@@ -125,6 +125,9 @@ model Track {
   id           String       @id @default(cuid())
   status       TrackStatus  @default(UPLOADING)
   title        String
+  /// The title in lower case without accents, for searches. Kept by a database trigger: never
+  /// written by the app.
+  searchKey    String       @default("")
   originalName String
   /// A key of AUDIO_FORMATS in packages/shared, read from the file name and checked by the worker.
   sourceFormat String
@@ -180,6 +183,8 @@ model Artist {
   name      String
   /// The name in lower case: two artists never share a name, whatever its case.
   nameKey   String   @unique
+  /// The name in lower case without accents, for searches. Kept by a database trigger.
+  searchKey String   @default("")
   bio       String?
   links     String[]
   photoId   String?  @unique

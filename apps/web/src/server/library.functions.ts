@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
+  artistsQuerySchema,
   libraryQuerySchema,
-  listQuerySchema,
   type ArtistSheet,
   type ArtistsPage,
   type CategoryRow,
@@ -48,7 +48,8 @@ export const getLibrary = createServerFn({ method: "GET" })
     async ({ data }): Promise<LibraryPage> =>
       (await getFromApi<LibraryPage>(`/admin/library${queryString(data)}`)) ?? {
         ...emptyPage,
-        counts: { tous: 0, "a-remplir": 0, visibles: 0, "en-conversion": 0 },
+        counts: { tous: 0, "a-remplir": 0, visibles: 0, masques: 0, "en-conversion": 0 },
+        filters: { genres: [], categories: [], artist: null },
       },
   );
 
@@ -75,7 +76,7 @@ export const getTrackLyrics = createServerFn({ method: "GET" })
   );
 
 export const getArtists = createServerFn({ method: "GET" })
-  .validator(listQuerySchema)
+  .validator(artistsQuerySchema)
   .handler(
     async ({ data }): Promise<ArtistsPage> =>
       (await getFromApi<ArtistsPage>(`/admin/artists${queryString(data)}`)) ?? emptyPage,

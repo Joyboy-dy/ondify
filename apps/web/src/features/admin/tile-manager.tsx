@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import type { ImageView } from "@ondify/shared";
+import { searchFold, type ImageView } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { ConfirmAction } from "@/components/confirm-action";
 import { FormAlert } from "@/components/form-alert";
+import { ListSearch } from "@/components/list-tools";
 import { quietButton } from "@/components/quiet-button";
 import { ImagePicker } from "@/features/admin/image-picker";
 import { callApi } from "@/lib/api";
@@ -28,6 +29,7 @@ export type TileTexts = {
   intro: string;
   newLabel: string;
   listLabel: string;
+  searchLabel: string;
   deleteTitle: (name: string) => string;
   deleteDescription: string;
 };
@@ -55,6 +57,10 @@ export function TileManager({
   // A new key empties the "new" form once the tile exists.
   const [addKey, setAddKey] = useState(0);
   const refresh = () => void router.invalidate();
+  // Filtered here: a few dozen tiles at most. The arrows hide meanwhile, the order is the whole list's.
+  const [query, setQuery] = useState("");
+  const wanted = searchFold(query);
+  const shown = wanted ? tiles.filter((tile) => searchFold(tile.name).includes(wanted)) : tiles;
 
   const add = useSubmit(async (form) => {
     const result = await callApi(`/admin/${kind}`, { name: String(form.get("name") ?? "") });
@@ -98,8 +104,22 @@ export function TileManager({
       </form>
       <FormAlert message={add.error ?? error} />
 
+      {tiles.length > 8 ? (
+        <ListSearch
+          value={query}
+          label={texts.searchLabel}
+          placeholder="Un nom"
+          onSearch={setQuery}
+        />
+      ) : null}
+      {wanted && shown.length === 0 ? (
+        <p className="m-0 px-3 text-sm leading-5 text-muted">
+          Aucun nom ne correspond à « {query} ».
+        </p>
+      ) : null}
+
       <ul aria-label={texts.listLabel} className="m-0 flex list-none flex-col p-0">
-        {tiles.map((tile, index) => (
+        {shown.map((tile, index) => (
           <li
             key={tile.id}
             className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] px-3 py-2 hover:bg-hover md:gap-x-4"
@@ -128,6 +148,16 @@ export function TileManager({
                 </span>
                 {/* On a phone the actions go under the name, the arrows stay beside it. */}
                 <span className="flex flex-wrap gap-1 max-md:order-last max-md:-ml-3 max-md:w-full">
+                  {tile.trackCount > 0 ? (
+                    <Link
+                      to="/admin/bibliotheque"
+                      search={kind === "genres" ? { genre: tile.id } : { categorie: tile.id }}
+                      aria-label={`Voir les morceaux de ${tile.name}`}
+                      className="row-action inline-flex items-center no-underline"
+                    >
+                      Morceaux
+                    </Link>
+                  ) : null}
                   <ImagePicker
                     label="Image"
                     title={`Image de ${tile.name}`}
@@ -163,7 +193,7 @@ export function TileManager({
                     </>
                   )}
                 </span>
-                {ordered && (
+                {ordered && !wanted && (
                   <span className="flex">
                     <Button
                       className="row-action"

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  ARTIST_SORTS,
+  LIBRARY_SORTS,
   LIBRARY_STATES,
   artistSchema,
   categorySchema,
@@ -7,6 +9,7 @@ import {
   genreSchema,
   imageChoiceSchema,
   linkImportSchema,
+  trackChangeSchema,
   trackSheetSchema,
 } from "@ondify/shared";
 import { type ApiResult, callApi } from "@/lib/api";
@@ -52,15 +55,38 @@ export const ADMIN_TOOLS = [
   tool({
     name: "list_tracks",
     description:
-      "Liste les morceaux de la bibliothèque, 50 par page. state « a-remplir » : les morceaux dont la fiche reste à remplir ; « visibles » : ceux que les auditeurs voient ; « en-conversion » : ceux que le serveur convertit encore.",
+      "Liste les morceaux de la bibliothèque, 50 par page. state « a-remplir » : les morceaux dont la fiche reste à remplir ; « visibles » : ceux que les auditeurs voient ; « masques » : ceux qu'on a masqués aux auditeurs ; « en-conversion » : ceux que le serveur convertit encore. genreId, categoryId et artistId gardent ceux de ce genre, de cette catégorie ou de cet artiste ; withoutLyrics, ceux qui n'ont pas de paroles. sort : recents, titre ou duree.",
     input: z.object({
       state: z.enum(LIBRARY_STATES).optional(),
       search: z.string().max(200).optional(),
+      genreId: id.optional(),
+      categoryId: id.optional(),
+      artistId: id.optional(),
+      withoutLyrics: z.boolean().optional(),
+      sort: z.enum(LIBRARY_SORTS).optional(),
       page,
     }),
     readOnly: true,
-    run: ({ state, search: q, page: p }) =>
-      callApi(`/admin/library${search({ etat: state, q, page: p })}`),
+    run: (input) =>
+      callApi(
+        `/admin/library${search({
+          etat: input.state,
+          q: input.search,
+          genre: input.genreId,
+          categorie: input.categoryId,
+          artiste: input.artistId,
+          paroles: input.withoutLyrics ? "sans" : undefined,
+          tri: input.sort,
+          page: input.page,
+        })}`,
+      ),
+  }),
+  tool({
+    name: "update_tracks",
+    description:
+      "Change jusqu'à 50 morceaux d'un coup. show les rend visibles (ceux dont la fiche a une licence ; les autres sont comptés dans skipped), hide les masque aux auditeurs, category les range dans une catégorie, genre leur donne un genre (genreId null pour le retirer). Ne supprime rien.",
+    input: z.object({ trackIds: z.array(id).min(1).max(50), action: trackChangeSchema }),
+    run: ({ trackIds, action }) => callApi("/admin/tracks/bulk", { ids: trackIds, action }),
   }),
   tool({
     name: "read_track_sheet",
@@ -138,10 +164,24 @@ export const ADMIN_TOOLS = [
   }),
   tool({
     name: "list_artists",
-    description: "Liste les fiches artistes, 50 par page, avec une recherche par nom.",
-    input: z.object({ search: z.string().max(200).optional(), page }),
+    description:
+      "Liste les fiches artistes, 50 par page, avec une recherche par nom. sort : nom, recents ou morceaux (le plus de morceaux d'abord). withoutPhoto : seulement ceux qui n'ont pas de photo.",
+    input: z.object({
+      search: z.string().max(200).optional(),
+      sort: z.enum(ARTIST_SORTS).optional(),
+      withoutPhoto: z.boolean().optional(),
+      page,
+    }),
     readOnly: true,
-    run: ({ search: q, page: p }) => callApi(`/admin/artists${search({ q, page: p })}`),
+    run: (input) =>
+      callApi(
+        `/admin/artists${search({
+          q: input.search,
+          tri: input.sort,
+          photo: input.withoutPhoto ? "sans" : undefined,
+          page: input.page,
+        })}`,
+      ),
   }),
   tool({
     name: "create_artist",

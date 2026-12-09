@@ -182,9 +182,20 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
       </div>
 
       <section aria-labelledby="artist-tracks" className="flex flex-col gap-2">
-        <h2 id="artist-tracks" className="m-0 text-xl leading-7 font-medium">
-          Morceaux
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="artist-tracks" className="m-0 text-xl leading-7 font-medium">
+            Morceaux
+          </h2>
+          {artist.tracks.length > 0 ? (
+            <Link
+              to="/admin/bibliotheque"
+              search={{ artiste: artist.id }}
+              className="text-sm leading-5 text-text-2 underline underline-offset-4 hover:text-text"
+            >
+              Les gérer dans la bibliothèque
+            </Link>
+          ) : null}
+        </div>
         {artist.tracks.length === 0 ? (
           <p className="m-0 text-sm leading-5 text-muted">
             Aucun morceau. Choisis cet artiste dans la fiche d'un morceau.
@@ -199,8 +210,16 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
                   className="flex min-h-12 items-center justify-between gap-4 rounded-[10px] px-3 text-sm leading-5 text-text no-underline hover:bg-hover"
                 >
                   <span className="truncate font-medium">{track.title}</span>
-                  <span className={track.published ? "text-text-2" : "text-accent-text"}>
-                    {track.published ? "Visible" : "Fiche à remplir"}
+                  <span
+                    className={
+                      track.published
+                        ? "text-text-2"
+                        : track.hidden
+                          ? "text-muted"
+                          : "text-accent-text"
+                    }
+                  >
+                    {track.published ? "Visible" : track.hidden ? "Masqué" : "Fiche à remplir"}
                   </span>
                 </Link>
               </li>

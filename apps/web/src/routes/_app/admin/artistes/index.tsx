@@ -1,35 +1,50 @@
 import { useCallback } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { CheckIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@ui-sdk/react/button";
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { listQuerySchema, type ArtistOption } from "@ondify/shared";
+import {
+  artistsQuerySchema,
+  type ArtistOption,
+  type ArtistSort,
+  type ArtistsQuery,
+} from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { FormAlert } from "@/components/form-alert";
-import { ListSearch, Pager } from "@/components/list-tools";
+import { FilterSelect, ListSearch, Pager } from "@/components/list-tools";
 import { quietButton } from "@/components/quiet-button";
 import { callApi } from "@/lib/api";
 import { useSubmit } from "@/lib/use-submit";
 import { getArtists } from "@/server/library.functions";
 
 export const Route = createFileRoute("/_app/admin/artistes/")({
-  validateSearch: listQuerySchema,
+  validateSearch: artistsQuerySchema,
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => getArtists({ data: deps }),
   head: () => ({ meta: [{ title: "Artistes · Admin · Ondify" }] }),
   component: ArtistsPage,
 });
 
+const SORT_ITEMS: { value: ArtistSort; label: string }[] = [
+  { value: "nom", label: "Par nom" },
+  { value: "recents", label: "Les plus récents" },
+  { value: "morceaux", label: "Le plus de morceaux" },
+];
+
 const count = (n: number) => (n === 0 ? "Aucun morceau" : n === 1 ? "1 morceau" : `${n} morceaux`);
 
 function ArtistsPage() {
   const { rows: artists, total, page, pageSize } = Route.useLoaderData();
-  const { q = "" } = Route.useSearch();
+  const { q = "", tri = "nom", photo } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const search = useCallback(
-    (query: string) => void navigate({ search: { q: query || undefined } }),
+  const change = useCallback(
+    (next: Partial<ArtistsQuery>) =>
+      void navigate({ search: (prev) => ({ ...prev, ...next, page: undefined }) }),
     [navigate],
   );
+  const search = useCallback((query: string) => change({ q: query || undefined }), [change]);
   const goTo = (next: number) => {
     void navigate({ search: (prev) => ({ ...prev, page: next === 1 ? undefined : next }) });
     window.scrollTo({ top: 0 });
@@ -71,18 +86,39 @@ function ArtistsPage() {
       </form>
       <FormAlert message={add.error} />
 
-      <ListSearch
-        value={q}
-        label="Chercher un artiste"
-        placeholder="Un nom d'artiste"
-        onSearch={search}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <ListSearch
+          value={q}
+          label="Chercher un artiste"
+          placeholder="Un nom d'artiste"
+          onSearch={search}
+        />
+        <FilterSelect
+          label="Trier"
+          value={tri}
+          items={SORT_ITEMS}
+          onChange={(value) => change({ tri: value === "nom" ? undefined : value })}
+        />
+        <label className="inline-flex h-10 cursor-pointer items-center gap-2.5 px-2 text-sm leading-5 text-text-2">
+          <Checkbox
+            checked={photo === "sans"}
+            onCheckedChange={(checked) => change({ photo: checked === true ? "sans" : undefined })}
+          >
+            <CheckboxIndicator>
+              <CheckIcon size={12} weight="bold" aria-hidden="true" />
+            </CheckboxIndicator>
+          </Checkbox>
+          Sans photo
+        </label>
+      </div>
 
       {artists.length === 0 ? (
         <p className="m-0 px-3 text-sm leading-5 text-muted">
           {q
             ? `Aucun artiste ne correspond à « ${q} ».`
-            : "Aucun artiste pour l'instant. Tu peux aussi en créer un depuis la fiche d'un morceau."}
+            : photo
+              ? "Tous les artistes ont une photo."
+              : "Aucun artiste pour l'instant. Tu peux aussi en créer un depuis la fiche d'un morceau."}
         </p>
       ) : (
         <ul aria-label="Liste des artistes" className="m-0 flex list-none flex-col p-0">

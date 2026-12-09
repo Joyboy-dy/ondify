@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import {
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  CheckIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react/ssr";
 import { Input } from "@ui-sdk/react/input";
 import {
   Pagination,
@@ -10,6 +16,14 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@ui-sdk/react/pagination";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
 
 /** Filters a long list as you type. The query lives in the address, so Back and a reload keep it. */
 export function ListSearch({
@@ -120,5 +134,44 @@ export function Pager({
         </PaginationList>
       </Pagination>
     </div>
+  );
+}
+
+/** A compact choice beside a list's search, like a genre or an order. */
+export function FilterSelect<V extends string>({
+  label,
+  value,
+  items,
+  onChange,
+}: {
+  label: string;
+  value: V;
+  items: { value: V; label: string }[];
+  onChange: (value: V) => void;
+}) {
+  return (
+    <Select
+      items={items}
+      value={value}
+      onValueChange={(next) => {
+        const item = items.find((entry) => entry.value === next);
+        if (item) onChange(item.value);
+      }}
+    >
+      <SelectTrigger aria-label={label} className="filter-select">
+        <SelectValue className="flex-1 truncate" />
+        <CaretDownIcon size={14} aria-hidden="true" className="flex-none text-muted" />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+            <SelectItemIndicator>
+              <CheckIcon size={16} aria-hidden="true" />
+            </SelectItemIndicator>
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

@@ -150,7 +150,7 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
 - Un morceau venu d'un lien arrive rempli : titre, artiste (retrouvé par son nom, ou créé), pochette, genre quand le fichier en porte un ; licence « Tous droits réservés » ; visible dès qu'il est prêt. Tout reste modifiable.
 - **Deezer** (API publique sans clé, usage personnel non commercial) pour les images : photo d'un artiste créé par un lien, prise quand le nom correspond exactement ; propositions de photos et de pochettes dans les fiches, avant MusicBrainz et Wikimedia.
 
-## Phase 10 — Admin : recherche, filtres et actions groupées ⏳
+## Phase 10 — Admin : recherche, filtres et actions groupées ✅
 
 - Bibliothèque : filtres par genre, catégorie et artiste, « sans paroles », tri (récents, titre, durée) ; sélection de plusieurs morceaux pour les rendre visibles ou les masquer, les ranger dans une catégorie, leur donner un genre, les supprimer.
 - Artistes : tri et filtre « sans photo ». Catégories et genres : recherche.
@@ -266,3 +266,11 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - fiches : Deezer propose d'abord photos d'artistes (homonymes exacts) et pochettes d'albums, avant Wikidata et MusicBrainz ;
   - outil WebMCP `import_from_link` ;
   - vérifié : un import réel de bout en bout par Reclip (fichier libre de Wikimedia Commons), le refus d'un lien introuvable, le lien déjà importé, la photo Deezer d'un artiste créé, les propositions Deezer, l'écran à 375 et 1280 px ; pas vérifié : un album ou une playlist réels, l'annulation pendant un téléchargement, un lien Spotify, Deezer ou YouTube téléchargé en entier (seule leur lecture par Reclip a été essayée).
+- **2026-12-09 · Phase 10 : admin, recherche, filtres et actions groupées.**
+  - Bibliothèque : filtres genre, catégorie, « sans paroles », artiste (depuis sa fiche), tri (récents, titre, durée), état « Masqués » ; cases pour choisir les morceaux d'une page, puis rendre visibles, masquer, ranger dans une catégorie, donner ou retirer un genre, supprimer (avec confirmation) ; la barre d'actions reste en vue en haut de la liste ;
+  - un morceau masqué garde sa fiche : « Rendre visibles » ne publie que les fiches qui ont une licence, et dit combien restent à remplir ;
+  - Artistes : tri (nom, récents, le plus de morceaux) et « Sans photo » ; fiche artiste : lien vers ses morceaux dans la bibliothèque, état « Masqué » ;
+  - Catégories et genres : recherche sans accents au-delà de 8 tuiles, lien « Morceaux » vers la bibliothèque filtrée ;
+  - recherche sans accents (`unaccent`, colonnes `searchKey` tenues par déclencheur) pour l'admin et l'écoute ;
+  - outils WebMCP : filtres et tri de `list_tracks` et `list_artists`, `update_tracks` (sans suppression) ;
+  - vérifié dans le navigateur à 375 et 1280 px : filtres, choix, masquer puis rendre visibles, menu des genres, recherche « electro », lien genre → bibliothèque ; « Ranger dans… », une catégorie disparue et un morceau déjà supprimé essayés directement sur l'API ; pas vérifié : la barre collante sur une longue liste (4 morceaux en local), une vraie suppression groupée.
