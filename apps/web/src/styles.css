@@ -923,34 +923,54 @@ body {
     );
   }
 
-  /* The top bar lets the page's colour through until the page scrolls under it (a page too
-     short to scroll keeps it clear). Without scroll-driven animations it simply stays solid. */
+  /* The top bar stays clear over the page's colour until the page scrolls under it, then takes
+     that colour, as the top of the wash (Spotify does the same). Its fill runs across the whole
+     window, behind the floating sidebar, so no edge cuts the colour; the layout clips it. A page
+     without colour fills it with the night. Without scroll-driven animations it stays filled. */
   .top-bar {
-    background-color: var(--bg);
+    --bar: color-mix(in oklab, var(--page-tone, var(--bg)) 70%, var(--bg));
+  }
+  .top-bar::before,
+  .top-bar::after {
+    content: "";
+    position: absolute;
+    left: -100vw;
+    right: -100vw;
+    pointer-events: none;
+  }
+  .top-bar::before {
+    top: 0;
+    bottom: 0;
+    z-index: -1;
+    background-color: var(--bar);
+    transition: background-color 500ms;
+  }
+  .top-bar::after {
+    top: 100%;
+    height: 24px;
+    background-image: linear-gradient(var(--bar), transparent);
   }
   @supports (animation-timeline: scroll()) {
-    .top-bar {
-      background-color: transparent;
-      animation: bar-fill linear both;
-      animation-timeline: scroll(root block);
-      animation-range: 0 48px;
-    }
+    .top-bar::before,
     .top-bar::after {
-      opacity: 0;
       animation: bar-fade linear both;
       animation-timeline: scroll(root block);
       animation-range: 0 48px;
     }
   }
-}
-@keyframes bar-fill {
-  to {
-    background-color: var(--bg);
+  @media (prefers-reduced-motion: reduce) {
+    .top-bar::before {
+      transition: none;
+    }
+  }
+  /* On a phone the collection's name takes the logo's place once the header is gone. */
+  .top-bar:has(.bar-title) .bar-logo {
+    display: none;
   }
 }
 @keyframes bar-fade {
-  to {
-    opacity: 1;
+  from {
+    opacity: 0;
   }
 }
 

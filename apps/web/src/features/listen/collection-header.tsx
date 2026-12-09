@@ -39,6 +39,15 @@ function Ambient({ image, tone }: { image: string | null; tone: string }) {
     };
   }, [image]);
   const shown = known === undefined ? undefined : (known ?? tone);
+  // The top bar, outside this page, takes the same colour once the page scrolls under it.
+  useEffect(() => {
+    if (!shown) return;
+    const root = document.documentElement.style;
+    root.setProperty("--page-tone", shown);
+    return () => {
+      root.removeProperty("--page-tone");
+    };
+  }, [shown]);
   return (
     <div
       aria-hidden="true"

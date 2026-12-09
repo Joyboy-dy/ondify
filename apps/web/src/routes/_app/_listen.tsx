@@ -77,11 +77,12 @@ function ListenLayout() {
   const searching = useLocation({ select: (location) => location.pathname === "/recherche" });
   return (
     // The whole layout holds a page's colour (Ambient): it washes behind the floating sidebar,
-    // which lets it through, so no edge cuts the colour.
-    <div className="relative isolate flex min-h-svh">
+    // which lets it through, so no edge cuts the colour. It clips the top bar's full-width fill;
+    // the sidebar floats over that fill too.
+    <div className="relative isolate flex min-h-svh overflow-x-clip">
       <aside
         aria-label="Navigation"
-        className={`${sidePanel} sticky top-3 m-3 mr-0 hidden h-[calc(100svh-24px)] w-[264px] flex-none flex-col gap-6 px-3 pt-5 pb-3 md:flex`}
+        className={`${sidePanel} sticky top-3 z-25 m-3 mr-0 hidden h-[calc(100svh-24px)] w-[264px] flex-none flex-col gap-6 px-3 pt-5 pb-3 md:flex`}
       >
         <BrandLogo className="ml-3 block h-9 w-[100px]" />
         <nav aria-label="Principale" className="flex flex-col gap-0.5">

@@ -70,8 +70,11 @@ const POLL_MS = 2000;
 const formatName = (format: string) => format.toUpperCase();
 
 /** "« Discovery » : 14 morceaux ajoutés. 2 morceaux étaient déjà là." */
-function linkNotice({ title, rows, known }: LinkImportResponse): string {
-  if (rows.length === 0) return `Rien de nouveau dans « ${title} » : tout est déjà importé.`;
+function linkNotice({ title, rows, known, playlist }: LinkImportResponse): string {
+  const list = !playlist
+    ? ""
+    : ` La playlist « ${playlist.name} » est ${playlist.created ? "créée" : "à jour"}.`;
+  if (rows.length === 0) return `Rien de nouveau dans « ${title} » : tout est déjà importé.${list}`;
   const added = rows.length === 1 ? "1 morceau ajouté" : `${rows.length} morceaux ajoutés`;
   const already =
     known === 0
@@ -79,7 +82,7 @@ function linkNotice({ title, rows, known }: LinkImportResponse): string {
       : known === 1
         ? " 1 morceau était déjà là."
         : ` ${known} morceaux étaient déjà là.`;
-  return `« ${title} » : ${added}.${already}`;
+  return `« ${title} » : ${added}.${already}${list}`;
 }
 
 function formatText(row: ImportRow): string {
@@ -169,14 +172,14 @@ function ChooseMode() {
 function LinkForm({ onImported }: { onImported: () => Promise<unknown> }) {
   // A new key empties the field once its tracks are on their way.
   const [key, setKey] = useState(0);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<LinkImportResponse | null>(null);
   const submit = useSubmit(async (form) => {
     setNotice(null);
     const result = await callApi<LinkImportResponse>("/admin/imports/link", {
       url: String(form.get("url") ?? ""),
     });
     if (!result.ok) return result.message;
-    setNotice(linkNotice(result.data));
+    setNotice(result.data);
     setKey((value) => value + 1);
     await onImported();
     return null;
@@ -214,11 +217,24 @@ function LinkForm({ onImported }: { onImported: () => Promise<unknown> }) {
         </button>
       </div>
       <p className="m-0 text-sm leading-5 text-muted">
-        Les morceaux sont publiés dès qu'ils sont prêts. Tout reste modifiable sur leur fiche.
+        Les morceaux sont publiés dès qu'ils sont prêts. Une playlist ou un album arrive aussi dans
+        tes playlists, avec sa pochette.
       </p>
       <FormAlert message={submit.error} />
       <p aria-live="polite" className="m-0 text-sm leading-5 text-text-2 empty:hidden">
-        {notice}
+        {notice && linkNotice(notice)}
+        {notice?.playlist && (
+          <>
+            {" "}
+            <Link
+              to="/playlists/$id"
+              params={{ id: notice.playlist.id }}
+              className="text-text underline underline-offset-2"
+            >
+              Ouvrir la playlist
+            </Link>
+          </>
+        )}
       </p>
     </form>
   );

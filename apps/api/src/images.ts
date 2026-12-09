@@ -50,8 +50,13 @@ const WIKIMEDIA_HOSTS = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"])
 /** Deezer serves its pictures from its image CDN. */
 const isDeezerHost = (host: string) => host === "dzcdn.net" || host.endsWith(".dzcdn.net");
 
-/** Hosts a chosen picture may be copied from: Cover Art Archive (and the Internet Archive it
- *  redirects to), Wikimedia Commons and Deezer. Nothing else is ever fetched. */
+/** Spotify serves playlist covers from these hosts. */
+const isSpotifyHost = (host: string) =>
+  host === "i.scdn.co" || host === "mosaic.scdn.co" || host.endsWith(".spotifycdn.com");
+
+/** Hosts a picture may be copied from: Cover Art Archive (and the Internet Archive it redirects
+ *  to), Wikimedia Commons, Deezer, and Spotify for a pasted playlist's cover. Nothing else is
+ *  ever fetched. */
 export function isAllowedImageHost(url: URL): boolean {
   const host = url.hostname;
   return (
@@ -60,7 +65,8 @@ export function isAllowedImageHost(url: URL): boolean {
       host === "archive.org" ||
       host.endsWith(".archive.org") ||
       WIKIMEDIA_HOSTS.has(host) ||
-      isDeezerHost(host))
+      isDeezerHost(host) ||
+      isSpotifyHost(host))
   );
 }
 
@@ -133,6 +139,7 @@ export async function deleteImage(image: Pick<Image, "id" | "key"> | null): Prom
 export function creditOf(image: Pick<Image, "source" | "author" | "license">): string | null {
   if (image.source === "MUSICBRAINZ") return "Cover Art Archive";
   if (image.source === "DEEZER") return "Deezer";
+  if (image.source === "SPOTIFY") return "Spotify";
   if (image.source !== "WIKIMEDIA") return null;
   return [image.author, image.license, "Wikimedia Commons"].filter(Boolean).join(" · ");
 }
@@ -154,7 +161,9 @@ export async function imageFromChoice(body: unknown, userAgent: string): Promise
     ? "WIKIMEDIA"
     : isDeezerHost(host)
       ? "DEEZER"
-      : "MUSICBRAINZ";
+      : isSpotifyHost(host)
+        ? "SPOTIFY"
+        : "MUSICBRAINZ";
   return saveImage(bytes, { source, sourceUrl, author, license });
 }
 

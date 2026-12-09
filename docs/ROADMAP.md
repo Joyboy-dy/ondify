@@ -162,6 +162,7 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
 - Playlists personnelles : créer, renommer, supprimer ; ajouter un morceau depuis une liste ou le lecteur, retirer, réordonner. Elles se lisent et se téléchargent comme une catégorie.
 - Chaque auditeur voit seulement les siennes, dans sa bibliothèque.
 - Pochette au choix : automatique (ses morceaux), une teinte de la marque, ou une image envoyée ; « Lecture aléatoire » à côté de « Tout lire », sur toutes les collections.
+- Une playlist ou un album collé dans l'import par lien devient une playlist de l'admin, dans le même ordre, avec la pochette de la plateforme ; le même lien recollé la complète.
 
 ## Phase 12 — Mise en ligne 🚧
 
@@ -323,3 +324,10 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - une image remplacée, ou dont la playlist est supprimée, est effacée du stockage ;
   - « Lecture aléatoire » à côté de « Tout lire », sur les playlists, les titres likés, les catégories, les genres et les artistes : un premier morceau au hasard, et le mode aléatoire reste allumé ;
   - vérifié dans le navigateur (903 et 375 px) : couleur, image envoyée, retour à « Automatique », menu, refus d'une couleur inconnue, d'un fichier qui n'est pas une image et d'une playlist d'un autre. Pas vu en capture : la fenêtre de choix (le panneau du navigateur était en arrière-plan), seulement mesurée dans la page ; « Lecture aléatoire » pas lancée dans le navigateur (un morceau était chargé dans le lecteur), sa file est couverte par les tests.
+- **2026-12-09 · Import d'une playlist par lien, barre du haut aux couleurs de la page.**
+  - le lien d'une playlist ou d'un album importe tous ses morceaux (50 au plus par lien, la limite de Reclip) et crée une playlist au nom de la source, dans son ordre, pour l'admin qui importe ; les morceaux déjà dans la bibliothèque y entrent aussi, sans être téléchargés de nouveau ; la playlist se remplit à mesure que les morceaux sont prêts ;
+  - pochette : celle de la plateforme pour une playlist Spotify (oEmbed public, 300 px) ou Deezer (API publique, 1000 px), copiée dans le stockage et créditée ; un album ou une playlist YouTube garde la pochette automatique (ses morceaux) ; la pochette n'est copiée qu'à la création, donc recoller le lien ne touche pas à celle choisie depuis ;
+  - le même lien recollé (même partagé autrement) complète la même playlist au lieu d'en créer une autre ; un morceau dont le téléchargement avait échoué est retenté et se place à la fin ; une liste vide ne crée pas de playlist ;
+  - choix retenu : une playlist plutôt qu'une catégorie, parce qu'une liste a un ordre et qu'une catégorie n'en a pas ; la playlist se travaille comme les autres (nom, pochette, ordre, retrait), et chaque morceau dans Admin · Bibliothèque ;
+  - barre du haut : en défilant, elle prend la couleur du haut de la page au lieu du noir, sur toute la largeur, derrière la barre latérale ; une fois « Tout lire » passé dessous, elle montre le nom de la collection et un bouton de lecture (le nom remplace le logo sur téléphone). Spotify fait de même ; son en-tête défile lui aussi, il ne reste pas fixe ;
+  - vérifié : route éprouvée sur un second port de l'API avec un faux Reclip (liste de deux morceaux déjà importés : ordre, pochette Spotify créditée, lien recollé sans doublon et sans remettre la pochette après un retour à « Automatique », liste vide ; playlists d'essai supprimées ensuite) ; message de la page Importer vu dans le navigateur avec une réponse simulée ; barre vue à 903 et 375 px. Pas vérifié : un vrai import de playlist par Reclip (téléchargements réels), une playlist Deezer de bout en bout (seule sa réponse a été lue), Firefox et Safari pour la barre.

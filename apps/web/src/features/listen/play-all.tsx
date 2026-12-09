@@ -1,19 +1,69 @@
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { PlayIcon, ShuffleIcon } from "@phosphor-icons/react/ssr";
 import type { TrackCard } from "@ondify/shared";
 import { IconTip } from "@/components/icon-tip";
 import { DownloadAll } from "@/features/offline/download-buttons";
 import { playTracks, shuffleTracks } from "@/features/player/player-store";
 import type { QueueSource } from "@/features/player/queue";
+import { TOP_BAR_SLOT } from "./top-bar";
+
+/** The top bar's height on a computer (a little less on a phone: close enough). */
+const BAR_HEIGHT = 64;
+
+/** Whether the element, once it is on the page (`present`), has gone up under the top bar. */
+function useUnderBar(ref: RefObject<HTMLElement | null>, present: boolean) {
+  const [under, setUnder] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setUnder(!entry.isIntersecting && entry.boundingClientRect.top < BAR_HEIGHT),
+      { rootMargin: `-${BAR_HEIGHT}px 0px 0px 0px` },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref, present]);
+  return under;
+}
+
+/**
+ * The collection's name and a play button in the top bar once its header has scrolled away, as
+ * in Spotify: what is on screen stays named, and playing it stays one click away. Only rendered
+ * in the browser, after a scroll, so the bar is there to hold it.
+ */
+function BarTitle({ name, onPlay }: { name: string; onPlay: () => void }) {
+  const slot = document.getElementById(TOP_BAR_SLOT);
+  if (!slot) return null;
+  return createPortal(
+    <div className="bar-title flex min-w-0 items-center gap-3 transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none">
+      <IconTip
+        label="Tout lire"
+        side="bottom"
+        onClick={onPlay}
+        className="grid size-9 flex-none place-items-center rounded-full bg-text text-bg hover:opacity-90"
+      >
+        <PlayIcon weight="fill" size={16} aria-hidden="true" />
+      </IconTip>
+      <span className="truncate text-base leading-6 font-medium">{name}</span>
+    </div>,
+    slot,
+  );
+}
 
 /** "Tout lire", "Lecture aléatoire" and "Télécharger", above the tracks of a collection. */
 export function PlayAll({ tracks, source }: { tracks: TrackCard[]; source: QueueSource }) {
+  const row = useRef<HTMLDivElement>(null);
+  const under = useUnderBar(row, tracks.length > 0);
   if (tracks.length === 0) return null;
+  // From the start, even when the first track is the one in the player.
+  const playAll = () => playTracks(tracks, 0, source, 0);
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div ref={row} className="flex flex-wrap items-center gap-3">
+      {under && <BarTitle name={source.label} onPlay={playAll} />}
       <button
         type="button"
-        // From the start, even when the first track is the one in the player.
-        onClick={() => playTracks(tracks, 0, source, 0)}
+        onClick={playAll}
         className="inline-flex h-11 items-center gap-2.5 rounded-[10px] bg-text pr-5 pl-4 text-sm font-medium text-bg hover:opacity-90"
       >
         <PlayIcon weight="fill" size={16} aria-hidden="true" />

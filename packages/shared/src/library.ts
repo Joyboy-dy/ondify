@@ -121,8 +121,16 @@ export const linkImportSchema = z.strictObject({
     .pipe(z.url({ protocol: /^https?$/ })),
 });
 
-/** Answer of a pasted link: the tracks it adds, and how many were already imported from it. */
-export type LinkImportResponse = { title: string; rows: ImportRow[]; known: number };
+/**
+ * Answer of a pasted link: the tracks it adds, how many were already imported from it, and the
+ * playlist a list (a playlist, an album) fills.
+ */
+export type LinkImportResponse = {
+  title: string;
+  rows: ImportRow[];
+  known: number;
+  playlist: { id: string; name: string; created: boolean } | null;
+};
 
 /** Answer of an upload: a new track, or the track that already holds this file. */
 export type ImportResponse =

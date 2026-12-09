@@ -254,9 +254,12 @@ model Playlist {
   coverId   String?         @unique
   cover     Image?          @relation("PlaylistCover", fields: [coverId], references: [id], onDelete: SetNull)
   tone      String?
+  /// The platform list it was imported from, by its link: pasting the link again fills this one.
+  sourceUrl String?
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 
+  @@unique([ownerId, sourceUrl])
   @@index([ownerId])
   @@map("playlist")
 }
@@ -294,6 +297,8 @@ enum ImageSource {
   MANUAL
   /// Deezer's public API: genre and playlist pictures, artist photos, album covers.
   DEEZER
+  /// Spotify's public oEmbed: the cover of a playlist imported from its link.
+  SPOTIFY
 }
 
 /// A copy kept in storage of a cover or an artist photo, with what its credit needs.

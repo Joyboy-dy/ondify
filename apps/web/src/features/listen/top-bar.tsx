@@ -35,12 +35,15 @@ function useHistoryReach() {
   return { back: (pages & 1) !== 0, forward: (pages & 2) !== 0 };
 }
 
+/** Where a collection puts its name and play button once its header has scrolled away. */
+export const TOP_BAR_SLOT = "top-bar-slot";
+
 const step =
   "grid size-8 place-items-center rounded-full bg-black/35 text-text hover:bg-black/55 aria-disabled:opacity-40 aria-disabled:hover:bg-black/35";
 
 /**
- * Stays on top of the page while it scrolls, so the account is always one click away. Its own
- * background fades into the page instead of cutting it.
+ * Stays on top of the page while it scrolls, so the account is always one click away. Its fill,
+ * in the page's colour, fades into the page instead of cutting it (styles.css).
  */
 export function TopBar({ viewer }: { viewer: Viewer }) {
   const { history } = useRouter();
@@ -57,8 +60,8 @@ export function TopBar({ viewer }: { viewer: Viewer }) {
     { description: "Rechercher" },
   );
   return (
-    <header className="top-bar sticky top-0 z-20 flex items-center gap-2 px-4 py-3 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-linear-to-b after:from-bg after:to-transparent md:px-8 md:pt-5">
-      <BrandLogo className="block h-8 w-[88px] md:hidden" />
+    <header className="top-bar sticky top-0 z-20 flex items-center gap-2 px-4 py-3 md:px-8 md:pt-5">
+      <BrandLogo className="bar-logo h-8 w-[88px] md:hidden" />
       <div className="hidden gap-2 md:flex">
         <IconTip
           label="Page précédente"
@@ -79,9 +82,8 @@ export function TopBar({ viewer }: { viewer: Viewer }) {
           <CaretRightIcon size={18} aria-hidden="true" />
         </IconTip>
       </div>
-      <div className="ml-auto">
-        <AccountMenu viewer={viewer} />
-      </div>
+      <div id={TOP_BAR_SLOT} className="flex min-w-0 flex-1 md:ml-2" />
+      <AccountMenu viewer={viewer} />
     </header>
   );
 }

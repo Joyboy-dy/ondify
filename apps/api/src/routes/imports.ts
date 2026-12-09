@@ -3,6 +3,8 @@ import {
   ADMIN_PAGE_SIZE,
   MAX_UPLOAD_BYTES,
   FORMAT_NAMES,
+  MAX_PLAYLISTS,
+  MAX_PLAYLIST_TRACKS,
   ReclipError,
   audioFormatOf,
   callReclip,
@@ -23,6 +25,7 @@ import { isTaken, prisma } from "../db";
 import { getEnv } from "../env";
 import { incomingKey } from "../storage";
 import { aiCategory } from "../categories";
+import { coverFromLink, listKey, toAppend } from "../link-list";
 import { removeTrack, reserveTrack, storeUpload, toImportRow, forImportRow } from "../tracks";
 import { getUsage } from "../usage";
 import { adminGuard } from "./guard";
@@ -83,6 +86,25 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
             title: entry.title ?? null,
             item: entry.playlist_item ?? null,
           }));
+    // A list (a playlist, an album) also becomes a playlist of whoever imports it, in its own
+    // order; pasting it again fills the same playlist with what it lacks.
+    const listUrl = probe.kind === "playlist" ? listKey(url) : null;
+    const listed = listUrl
+      ? await prisma.playlist.findUnique({
+          where: { ownerId_sourceUrl: { ownerId: actor.id, sourceUrl: listUrl } },
+          select: { id: true, name: true },
+        })
+      : null;
+    // shortcut: counted before the insert, as for a playlist made by hand.
+    if (
+      listUrl &&
+      !listed &&
+      (await prisma.playlist.count({ where: { ownerId: actor.id } })) >= MAX_PLAYLISTS
+    ) {
+      return status(409, {
+        message: `Tu as déjà ${MAX_PLAYLISTS} playlists. Supprimes-en une pour importer celle-ci.`,
+      });
+    }
     const imported = await prisma.track.findMany({
       where: { sourceUrl: { in: entries.map((entry) => entry.url) } },
     });
@@ -94,8 +116,9 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
     );
     for (const failed of fresh.flatMap(from)) await removeTrack(failed);
 
-    const rows = await prisma.$transaction(async (tx) => {
+    const { rows, playlist } = await prisma.$transaction(async (tx) => {
       const created = [];
+      const made = new Map<(typeof entries)[number], string>();
       for (const entry of fresh) {
         const title = entry.title?.trim() || "Morceau sans titre";
         const track = await tx.track.create({
@@ -114,13 +137,49 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
         });
         await tx.job.create({ data: { kind: "fetch-link", payload: { trackId: track.id } } });
         created.push(toImportRow(track));
+        made.set(entry, track.id);
       }
-      return created;
+      const order = entries
+        .map((entry) => made.get(entry) ?? from(entry).find((t) => t.status !== "FAILED")?.id)
+        .filter((id): id is string => id !== undefined);
+      // An empty list makes no playlist.
+      if (!listUrl || order.length === 0) return { rows: created, playlist: null };
+
+      const list =
+        listed ??
+        (await tx.playlist.create({
+          data: {
+            ownerId: actor.id,
+            name: probe.title.trim().slice(0, 60) || "Playlist importée",
+            sourceUrl: listUrl,
+          },
+          select: { id: true, name: true },
+        }));
+      const present = await tx.playlistTrack.findMany({
+        where: { playlistId: list.id },
+        select: { trackId: true, position: true },
+      });
+      // shortcut: a track tried again after a failed download lands at the end of the playlist,
+      // not at its place in the list; place it by its index if that bothers.
+      await tx.playlistTrack.createMany({
+        data: toAppend(order, present, MAX_PLAYLIST_TRACKS).map((entry) => ({
+          playlistId: list.id,
+          ...entry,
+        })),
+      });
+      return { rows: created, playlist: { id: list.id, name: list.name, created: !listed } };
     });
+    // Only for a new playlist: one pasted again keeps the cover its owner has since chosen.
+    if (playlist?.created && listUrl) {
+      void coverFromLink(playlist.id, listUrl).catch((error: unknown) =>
+        console.warn("The cover of a pasted playlist was not copied", error),
+      );
+    }
     return {
       title: probe.title,
       rows,
       known: entries.length - fresh.length,
+      playlist,
     } satisfies LinkImportResponse;
   })
 
