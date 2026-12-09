@@ -52,14 +52,43 @@ export type LibraryRow = {
   published: boolean;
 };
 
-export type LibraryPage = { tracks: LibraryRow[]; categories: CategoryRow[] };
+/** Rows per page of a long admin list. */
+export const ADMIN_PAGE_SIZE = 50;
+
+/** One page of a long list, and how many rows the whole list holds. */
+export type Paged<T> = { rows: T[]; total: number; page: number; pageSize: number };
+
+const searchText = z.string().trim().max(100).catch("");
+const pageNumber = z.coerce.number().int().min(1).max(100_000).catch(1);
+
+/** `?q=…&page=2`: the address keeps the search and the page, so Back and links work. */
+export const listQuerySchema = z.object({
+  q: searchText.optional(),
+  page: pageNumber.optional(),
+});
+export type ListQuery = z.infer<typeof listQuerySchema>;
+
+/** Filters of Admin · Bibliothèque, as they read in the address. */
+export const LIBRARY_STATES = ["tous", "a-remplir", "visibles", "en-conversion"] as const;
+export type LibraryState = (typeof LIBRARY_STATES)[number];
+
+export const libraryQuerySchema = listQuerySchema.extend({
+  etat: z.enum(LIBRARY_STATES).catch("tous").optional(),
+});
+export type LibraryQuery = z.infer<typeof libraryQuerySchema>;
+
+export type LibraryPage = Paged<LibraryRow> & {
+  /** Tracks under each filter, for the current search. */
+  counts: Record<LibraryState, number>;
+};
 
 export type TrackSheet = {
   id: string;
   title: string;
   originalName: string;
   status: TrackStatus;
-  sourceFormat: string;
+  /** Listeners receive an AAC made from the file, not the file itself. */
+  converted: boolean;
   audioFormat: string | null;
   durationMs: number | null;
   /** Title, artist and album read from the file, offered as suggestions. */
@@ -80,6 +109,7 @@ export type TrackSheetPage = {
 };
 
 export type ArtistRow = { id: string; name: string; photo: ImageView | null; trackCount: number };
+export type ArtistsPage = Paged<ArtistRow>;
 
 export type ArtistSheet = {
   id: string;
@@ -124,3 +154,8 @@ export type ImageChoice = z.infer<typeof imageChoiceSchema>;
 
 /** Names are compared without case or surrounding spaces: "Nuit" and " nuit" are one. */
 export const nameKey = (value: string) => value.trim().toLocaleLowerCase("fr");
+
+/** The page actually shown: past the last one, the last one. */
+export function clampPage(page: number, total: number, pageSize = ADMIN_PAGE_SIZE): number {
+  return Math.min(Math.max(1, page), Math.max(1, Math.ceil(total / pageSize)));
+}

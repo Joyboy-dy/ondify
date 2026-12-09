@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { keepsItsAudio, parseProbe, progressFrom } from "./media";
+import { keepsItsAudio, parseProbe, progressFrom, rewrapsItsAudio } from "./media";
 
 describe("media", () => {
   test("parseProbe finds the audio codec, the cover and the tags in any case", () => {
@@ -33,6 +33,11 @@ describe("media", () => {
     expect(keepsItsAudio("m4a", "alac")).toBe(false);
     expect(keepsItsAudio("wav", "pcm_s16le")).toBe(false);
     expect(keepsItsAudio("wav", "mp3")).toBe(false);
+    expect(keepsItsAudio("mp4", "aac")).toBe(true);
+    expect(keepsItsAudio("aac", "aac")).toBe(false);
+    expect(keepsItsAudio("ogg", "vorbis")).toBe(false);
+    expect(rewrapsItsAudio("aac", "aac")).toBe(true);
+    expect(rewrapsItsAudio("m4a", "alac")).toBe(false);
   });
 
   test("progressFrom reads out_time_us against the duration, capped below 100", () => {

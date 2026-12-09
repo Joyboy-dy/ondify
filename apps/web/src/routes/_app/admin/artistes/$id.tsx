@@ -50,15 +50,16 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
       url,
     })),
   );
+  const [bio, setBio] = useState(artist.bio);
   const [photo, setPhoto] = useState<ImageView | null>(artist.photo);
   const [error, setError] = useState<string | null>(null);
 
-  const save = useSubmit(async (form) => {
-    const sheet: ArtistInput = {
-      name,
-      bio: String(form.get("bio") ?? ""),
-      links: links.map((link) => link.url.trim()).filter(Boolean),
-    };
+  const filledLinks = links.map((link) => link.url.trim()).filter(Boolean);
+  const canSave =
+    name !== artist.name || bio !== artist.bio || filledLinks.join(" ") !== artist.links.join(" ");
+
+  const save = useSubmit(async () => {
+    const sheet: ArtistInput = { name, bio, links: filledLinks };
     const result = await callApi(`/admin/artists/${artist.id}`, sheet, "PUT");
     if (!result.ok) return result.message;
     await navigate({ to: "/admin/artistes" });
@@ -73,7 +74,7 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
 
   return (
     <>
-      <SheetHeader list={LIST} form="artist-sheet" pending={save.pending} />
+      <SheetHeader list={LIST} form="artist-sheet" pending={save.pending} canSave={canSave} />
 
       <h1 className="m-0 text-[28px] leading-[34px] font-medium [overflow-wrap:anywhere]">
         {name.trim() || artist.name}
@@ -106,7 +107,10 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
         <form
           id="artist-sheet"
           method="post"
-          onSubmit={save.onSubmit}
+          onSubmit={(event) => {
+            if (canSave) void save.onSubmit(event);
+            else event.preventDefault();
+          }}
           className="flex min-w-0 flex-[1_1_420px] flex-col gap-5"
         >
           <Field>
@@ -123,7 +127,12 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
 
           <Field name="bio">
             <FieldLabel>Quelques mots</FieldLabel>
-            <Textarea defaultValue={artist.bio} maxLength={2000} rows={5} />
+            <Textarea
+              value={bio}
+              onChange={(event) => setBio(event.currentTarget.value)}
+              maxLength={2000}
+              rows={5}
+            />
           </Field>
 
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">

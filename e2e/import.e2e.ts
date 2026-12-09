@@ -49,7 +49,7 @@ test("importer un morceau IA : conversion, catégorie IA et doublon", async ({ p
   const trackId = new URL(page.url()).pathname.split("/").at(-1);
   await page.getByRole("combobox", { name: "Licence" }).click();
   await page.getByRole("option", { name: "Création personnelle" }).click();
-  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Publier" }).click();
   await expect(page).toHaveURL("/admin/bibliotheque");
   const track = page.getByRole("listitem").filter({ hasText: /ondify e2e \d+/ });
   await expect(track.getByText("IA", { exact: true })).toBeVisible();

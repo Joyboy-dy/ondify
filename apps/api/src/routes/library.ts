@@ -1,13 +1,19 @@
 import { Elysia } from "elysia";
-import type { Image } from "@ondify/db";
+import type { Image, Prisma } from "@ondify/db";
 import {
+  ADMIN_PAGE_SIZE,
+  LIBRARY_STATES,
   LICENSES,
   categorySchema,
+  clampPage,
+  libraryQuerySchema,
   nameKey,
   trackSheetSchema,
+  wasConverted,
   type CategoryRow,
   type License,
   type LibraryPage,
+  type LibraryState,
   type TrackSheetPage,
 } from "@ondify/shared";
 import { aiCategory, sheetCategories } from "../categories";
@@ -19,6 +25,7 @@ import { adminGuard } from "./guard";
 const isLicense = (value: string | null): value is License =>
   LICENSES.some((license) => license === value);
 
+// shortcut: every category in one list (a few dozen at most), paginate past a few hundred.
 async function categoryRows(): Promise<CategoryRow[]> {
   const categories = await prisma.category.findMany({
     orderBy: { name: "asc" },
@@ -31,6 +38,14 @@ async function categoryRows(): Promise<CategoryRow[]> {
     trackCount: category._count.tracks,
   }));
 }
+
+/** Failed imports stay in Admin · Importer, where they can be sent again. */
+const STATE_FILTERS: Record<LibraryState, Prisma.TrackWhereInput> = {
+  tous: { status: { in: ["PROCESSING", "READY"] } },
+  "a-remplir": { status: "READY", publishedAt: null },
+  visibles: { status: "READY", publishedAt: { not: null } },
+  "en-conversion": { status: "PROCESSING" },
+};
 
 /** Puts a new cover on a track and deletes the one it replaces. */
 async function setCover(trackId: string, image: Image): Promise<boolean> {
@@ -47,19 +62,41 @@ async function setCover(trackId: string, image: Image): Promise<boolean> {
 export const libraryRoutes = new Elysia({ prefix: "/admin" })
   .use(adminGuard)
 
-  // Sheets still to fill in come first. shortcut: the 500 latest tracks, paginate past that.
-  .get("/library", async (): Promise<LibraryPage> => {
-    const [tracks, categories] = await Promise.all([
-      prisma.track.findMany({
-        where: { status: { in: ["PROCESSING", "READY"] } },
-        orderBy: [{ publishedAt: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }],
-        take: 500,
-        include: { artist: true, cover: true, categories: { orderBy: { name: "asc" } } },
-      }),
-      categoryRows(),
-    ]);
+  // Sheets still to fill in come first. shortcut: the search scans titles and names (ILIKE),
+  // fine for some tens of thousands of tracks; past that, a trigram index.
+  .get("/library", async ({ query }): Promise<LibraryPage> => {
+    const { q = "", etat = "tous", page: asked = 1 } = libraryQuerySchema.parse(query);
+    const search: Prisma.TrackWhereInput = q
+      ? {
+          OR: [
+            { title: { contains: q, mode: "insensitive" } },
+            { artist: { name: { contains: q, mode: "insensitive" } } },
+          ],
+        }
+      : {};
+    const counted = await Promise.all(
+      LIBRARY_STATES.map((state) =>
+        prisma.track.count({ where: { AND: [STATE_FILTERS[state], search] } }),
+      ),
+    );
+    const counts = Object.fromEntries(
+      LIBRARY_STATES.map((state, index) => [state, counted[index] ?? 0]),
+    ) as Record<LibraryState, number>;
+    const total = counts[etat];
+    const page = clampPage(asked, total);
+    const tracks = await prisma.track.findMany({
+      where: { AND: [STATE_FILTERS[etat], search] },
+      orderBy: [
+        { publishedAt: { sort: "desc", nulls: "first" } },
+        { createdAt: "desc" },
+        { id: "asc" },
+      ],
+      skip: (page - 1) * ADMIN_PAGE_SIZE,
+      take: ADMIN_PAGE_SIZE,
+      include: { artist: true, cover: true, categories: { orderBy: { name: "asc" } } },
+    });
     return {
-      tracks: tracks.map((track) => ({
+      rows: tracks.map((track) => ({
         id: track.id,
         title: track.title,
         artistName: track.artist?.name ?? null,
@@ -69,9 +106,15 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
         status: track.status,
         published: track.publishedAt !== null,
       })),
-      categories,
+      total,
+      page,
+      pageSize: ADMIN_PAGE_SIZE,
+      counts,
     };
   })
+
+  // A few dozen categories at most: the whole list, without pages.
+  .get("/categories", (): Promise<CategoryRow[]> => categoryRows())
 
   .get("/tracks/:id/sheet", async ({ params, status }) => {
     const [track, artists, categories, ai] = await Promise.all([
@@ -79,6 +122,8 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
         where: { id: params.id },
         include: { artist: true, cover: true, categories: { select: { id: true } } },
       }),
+      // shortcut: every artist name for the picker (a few kB per thousand), search the API past
+      // several thousand.
       prisma.artist.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
       categoryRows(),
       aiCategory(),
@@ -91,7 +136,10 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
         title: track.title,
         originalName: track.originalName,
         status: track.status,
-        sourceFormat: track.sourceFormat,
+        converted: wasConverted({
+          sourceBytes: Number(track.sourceBytes),
+          audioBytes: track.audioBytes === null ? null : Number(track.audioBytes),
+        }),
         audioFormat: track.audioFormat,
         durationMs: track.durationMs,
         tags: (track.tags ?? {}) as TrackSheetPage["track"]["tags"],

@@ -50,7 +50,8 @@ function ListenLayout() {
         <ShelfList shelf={shelf} heading="h2" />
         {admin}
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
+      {/* Centered in the space beside the sidebar, so a wide screen keeps a readable width. */}
+      <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4 md:px-8 md:pt-6">
           <BrandLogo className="block h-8 w-[88px] md:hidden" />
           <div className="order-last flex w-full md:order-none md:w-auto md:flex-1">

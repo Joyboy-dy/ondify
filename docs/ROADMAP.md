@@ -166,3 +166,9 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   - l'entrée « Hors ligne » du menu arrive avec la phase 6 ;
   - corrigé en passant : Bun 1.3 lève parfois une erreur interne quand on parcourt le corps d'une requête avec `for await`, ce qui faisait échouer l'import de fichiers de quelques Mo ; l'API lit désormais le flux à la main ;
   - test E2E : l'import se prolonge jusqu'à la lecture sur l'accueil, et une requête par plage répond 206.
+- **2026-12-09 · Retours du propriétaire sur l'usage quotidien.**
+  - Formats : MP3 et AAC (M4A, MP4) restent tels quels, car les réencoder perdrait en qualité sans gagner de place ; un `.aac` nu est remis dans un M4A sans réencodage ; WAV, FLAC, AIFF, OGG, Opus et WMA passent en AAC 256 kbit/s. Un OGG ou un Opus peut en sortir un peu plus lourd : c'est le prix d'un format que tous les appareils lisent ;
+  - thème sombre seul, le mode clair est retiré ;
+  - les barres latérales restent fixes, seul le contenu défile ; le contenu est centré dans l'espace restant, avec une largeur maximale ;
+  - Admin : page Catégories à part, recherche, filtre par état et pages de 50 dans la bibliothèque et les artistes (l'adresse garde la recherche et la page) ;
+  - les boutons Enregistrer ne s'activent qu'après une modification ; une fiche pas encore publiée affiche Publier.

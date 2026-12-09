@@ -8,32 +8,32 @@
   font-display: swap;
 }
 
-/* Brand colours (../ondify-brandmark/identity/color): dark follows Nuit, light follows Lin.
-   Edge, muted and focus values are darkened or lightened to keep 3:1 and 4.5:1. */
+/* Brand colours (../ondify-brandmark/identity/color). Dark only, like most music players: the
+   owner chose it on 2026-12-09. Edge and muted values are lightened to keep 3:1 and 4.5:1. */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   --nuit: #121212;
   --lin: #edebe6;
   --sable: #d4b48c;
   --ardoise: #1e1e1e;
   --cendre: #8a8884;
 
-  --bg: light-dark(var(--lin), var(--nuit));
-  --surface: light-dark(#f7f6f2, #181818);
-  --field: light-dark(#ffffff, rgb(30 30 30 / 0.72));
-  --text: light-dark(var(--nuit), var(--lin));
-  --text-2: light-dark(#3a3936, #c9c6c0);
-  --muted: light-dark(#5f5d59, var(--cendre));
-  --line: light-dark(rgb(18 18 18 / 0.1), rgb(237 235 230 / 0.08));
-  --edge: light-dark(#85837f, #64625e);
-  --hover: light-dark(rgb(18 18 18 / 0.05), rgb(237 235 230 / 0.06));
-  --selected: light-dark(rgb(18 18 18 / 0.08), rgb(237 235 230 / 0.08));
+  --bg: var(--nuit);
+  --surface: #181818;
+  --field: rgb(30 30 30 / 0.72);
+  --text: var(--lin);
+  --text-2: #c9c6c0;
+  --muted: var(--cendre);
+  --line: rgb(237 235 230 / 0.08);
+  --edge: #64625e;
+  --hover: rgb(237 235 230 / 0.06);
+  --selected: rgb(237 235 230 / 0.08);
   --accent: var(--sable);
   --on-accent: var(--nuit);
-  --accent-text: light-dark(#7a5c34, var(--sable));
-  --focus: light-dark(#7a5c34, var(--sable));
-  --danger: light-dark(#a33a2b, #e8907f);
-  --glass: light-dark(rgb(247 246 242 / 0.6), rgb(30 30 30 / 0.55));
+  --accent-text: var(--sable);
+  --focus: var(--sable);
+  --danger: #e8907f;
+  --glass: rgb(30 30 30 / 0.55);
 }
 
 @theme inline {
@@ -129,18 +129,6 @@ body {
   -webkit-backdrop-filter: blur(28px) saturate(160%);
   backdrop-filter: blur(28px) saturate(160%);
   border: 1px solid var(--line);
-}
-
-.logo-on-light {
-  display: none;
-}
-@media (prefers-color-scheme: light) {
-  .logo-on-dark {
-    display: none;
-  }
-  .logo-on-light {
-    display: block;
-  }
 }
 
 /* ui-sdk parts */
@@ -341,6 +329,11 @@ body {
   .row-action:hover {
     color: var(--text);
     background: var(--hover);
+  }
+  .row-action[aria-disabled="true"] {
+    opacity: 0.45;
+    background: none;
+    color: var(--text-2);
   }
   .row-action-strong {
     color: var(--danger);

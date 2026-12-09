@@ -124,7 +124,7 @@ model Track {
   status       TrackStatus @default(UPLOADING)
   title        String
   originalName String
-  /// "wav" | "flac" | "mp3" | "m4a", read from the file name and checked by the worker.
+  /// A key of AUDIO_FORMATS in packages/shared, read from the file name and checked by the worker.
   sourceFormat String
   sourceBytes  BigInt
   /// SHA-256 of the uploaded file: the same file is never imported twice.

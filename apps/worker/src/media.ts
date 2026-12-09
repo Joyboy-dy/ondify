@@ -49,9 +49,14 @@ export function parseProbe(output: FfprobeOutput): Probe {
   };
 }
 
-/** MP3 and AAC in M4A are kept as they are; everything else (WAV, FLAC, ALAC…) becomes AAC. */
+/** MP3, and AAC in M4A or MP4, are kept as they are; everything else (WAV, FLAC, ALAC…) becomes AAC. */
 export const keepsItsAudio = (format: string, codec: string) =>
-  (format === "mp3" && codec === "mp3") || (format === "m4a" && codec === "aac");
+  (format === "mp3" && codec === "mp3") ||
+  ((format === "m4a" || format === "mp4") && codec === "aac");
+
+/** A bare .aac file only needs an M4A box around its audio: re-encoding it would lose quality. */
+export const rewrapsItsAudio = (format: string, codec: string) =>
+  format === "aac" && codec === "aac";
 
 /** Percent done from one line of `ffmpeg -progress`, or null when the line says nothing. */
 export function progressFrom(line: string, durationMs: number | null): number | null {
@@ -98,12 +103,16 @@ export async function probe(path: string): Promise<Probe> {
   return parseProbe(JSON.parse(json) as FfprobeOutput);
 }
 
-/** Converts the first audio stream to AAC 256 kbit/s in M4A, tags kept, ready to stream. */
+/**
+ * Converts the first audio stream to AAC 256 kbit/s in M4A, tags kept, ready to stream. With
+ * `rewrap`, the AAC stream is copied as it is into the M4A file.
+ */
 export async function convertToAac(
   input: string,
   output: string,
   durationMs: number | null,
   onProgress: (percent: number) => void,
+  rewrap = false,
 ): Promise<void> {
   await run(
     [
@@ -118,10 +127,7 @@ export async function convertToAac(
       "0:a:0",
       "-map_metadata",
       "0",
-      "-c:a",
-      "aac",
-      "-b:a",
-      "256k",
+      ...(rewrap ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "256k"]),
       "-movflags",
       "+faststart",
       "-progress",

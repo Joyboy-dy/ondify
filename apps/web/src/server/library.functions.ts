@@ -1,12 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type {
-  ArtistRow,
-  ArtistSheet,
-  ImportsPage,
-  LibraryPage,
-  StorageInfo,
-  TrackSheetPage,
+import {
+  libraryQuerySchema,
+  listQuerySchema,
+  type ArtistSheet,
+  type ArtistsPage,
+  type CategoryRow,
+  type ImportsPage,
+  type LibraryPage,
+  type StorageInfo,
+  type TrackSheetPage,
 } from "@ondify/shared";
 import { getFromApi } from "./api";
 
@@ -24,9 +27,30 @@ export const getStorage = createServerFn({ method: "GET" }).handler(() =>
 
 const id = z.string().min(1).max(64);
 
-export const getLibrary = createServerFn({ method: "GET" }).handler(
-  async (): Promise<LibraryPage> =>
-    (await getFromApi<LibraryPage>("/admin/library")) ?? { tracks: [], categories: [] },
+/** `?q=nuit&page=2` from the values that are set. */
+function queryString(values: Record<string, string | number | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const text = params.toString();
+  return text ? `?${text}` : "";
+}
+
+const emptyPage = { rows: [], total: 0, page: 1, pageSize: 50 };
+
+export const getLibrary = createServerFn({ method: "GET" })
+  .validator(libraryQuerySchema)
+  .handler(
+    async ({ data }): Promise<LibraryPage> =>
+      (await getFromApi<LibraryPage>(`/admin/library${queryString(data)}`)) ?? {
+        ...emptyPage,
+        counts: { tous: 0, "a-remplir": 0, visibles: 0, "en-conversion": 0 },
+      },
+  );
+
+export const getCategories = createServerFn({ method: "GET" }).handler(
+  async () => (await getFromApi<CategoryRow[]>("/admin/categories")) ?? [],
 );
 
 /** Null when the track is gone: the page says so. */
@@ -36,9 +60,12 @@ export const getTrackSheet = createServerFn({ method: "GET" })
     getFromApi<TrackSheetPage>(`/admin/tracks/${encodeURIComponent(data)}/sheet`),
   );
 
-export const getArtists = createServerFn({ method: "GET" }).handler(
-  async () => (await getFromApi<ArtistRow[]>("/admin/artists")) ?? [],
-);
+export const getArtists = createServerFn({ method: "GET" })
+  .validator(listQuerySchema)
+  .handler(
+    async ({ data }): Promise<ArtistsPage> =>
+      (await getFromApi<ArtistsPage>(`/admin/artists${queryString(data)}`)) ?? emptyPage,
+  );
 
 export const getArtistSheet = createServerFn({ method: "GET" })
   .validator(id)

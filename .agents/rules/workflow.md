@@ -39,7 +39,7 @@ asks. These project instructions take precedence.
 ## Done
 
 - `bun run check` passes.
-- Changed UI was seen in a browser, in light and dark themes.
+- Changed UI was seen in a browser, in the dark theme (the only one).
 - The report says, in a few lines, what changed, what was checked and what was not.
 
 ## Loops

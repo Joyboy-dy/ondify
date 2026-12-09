@@ -1,22 +1,42 @@
-import { useState } from "react";
-import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
-import { Button } from "@ui-sdk/react/button";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
-import { formatDuration, type CategoryRow, type LibraryRow } from "@ondify/shared";
+import { useCallback } from "react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import {
+  LIBRARY_STATES,
+  formatDuration,
+  libraryQuerySchema,
+  type LibraryRow,
+  type LibraryState,
+} from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
-import { ConfirmAction } from "@/components/confirm-action";
-import { FormAlert } from "@/components/form-alert";
-import { quietButton } from "@/components/quiet-button";
-import { callApi } from "@/lib/api";
-import { useSubmit } from "@/lib/use-submit";
+import { ListSearch, Pager } from "@/features/admin/list-tools";
 import { getLibrary } from "@/server/library.functions";
 
 export const Route = createFileRoute("/_app/admin/bibliotheque/")({
-  loader: () => getLibrary(),
+  validateSearch: libraryQuerySchema,
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => getLibrary({ data: deps }),
   head: () => ({ meta: [{ title: "Bibliothèque · Admin · Ondify" }] }),
   component: LibraryPage,
 });
+
+const STATE_LABELS: Record<LibraryState, string> = {
+  tous: "Tous",
+  "a-remplir": "À remplir",
+  visibles: "Visibles",
+  "en-conversion": "En conversion",
+};
+
+const EMPTY: Record<LibraryState, string> = {
+  tous: "Aucun morceau pour l'instant.",
+  "a-remplir": "Toutes les fiches sont remplies.",
+  visibles: "Aucun morceau visible pour l'instant.",
+  "en-conversion": "Aucune conversion en cours.",
+};
 
 function stateOf(track: LibraryRow): { text: string; tone: string } {
   if (track.status !== "READY") return { text: "Conversion en cours", tone: "text-muted" };
@@ -24,10 +44,29 @@ function stateOf(track: LibraryRow): { text: string; tone: string } {
   return { text: "Visible", tone: "text-text-2" };
 }
 
-const count = (n: number) => (n === 1 ? "1 morceau" : `${n} morceaux`);
+const isState = (value: string): value is LibraryState =>
+  LIBRARY_STATES.some((state) => state === value);
 
 function LibraryPage() {
-  const { tracks, categories } = Route.useLoaderData();
+  const { rows, total, page, pageSize, counts } = Route.useLoaderData();
+  const { q = "", etat = "tous" } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+
+  // A new search or filter starts again at page 1; "tous" and an empty search leave the address.
+  const search = useCallback(
+    (query: string) =>
+      void navigate({ search: (prev) => ({ ...prev, q: query || undefined, page: undefined }) }),
+    [navigate],
+  );
+  const filter = (state: LibraryState) =>
+    void navigate({
+      search: (prev) => ({ ...prev, etat: state === "tous" ? undefined : state, page: undefined }),
+    });
+  const goTo = (next: number) => {
+    void navigate({ search: (prev) => ({ ...prev, page: next === 1 ? undefined : next }) });
+    window.scrollTo({ top: 0 });
+  };
+
   return (
     <>
       <div className="flex flex-col gap-1">
@@ -37,17 +76,51 @@ function LibraryPage() {
         </p>
       </div>
 
-      <section aria-label="Morceaux" className="flex flex-col">
-        {tracks.length === 0 ? (
-          <p className="m-0 text-sm leading-5 text-muted">
-            Aucun morceau pour l'instant.{" "}
-            <Link to="/admin/importer" className="text-text underline underline-offset-4">
-              Importer des morceaux
-            </Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <ListSearch
+          value={q}
+          label="Chercher un morceau"
+          placeholder="Un titre, un artiste"
+          onSearch={search}
+        />
+        <div className="-mx-1 max-w-full overflow-x-auto px-1 py-1">
+          <SegmentedControl
+            aria-label="Afficher"
+            value={etat}
+            onValueChange={(value: string | null) => {
+              if (value && isState(value)) filter(value);
+            }}
+          >
+            <SegmentedControlIndicator />
+            {LIBRARY_STATES.map((state) => (
+              <SegmentedControlItem key={state} value={state} className="whitespace-nowrap">
+                {STATE_LABELS[state]}
+                <span className="ml-1.5 text-muted tabular-nums">{counts[state]}</span>
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        </div>
+      </div>
+
+      <section aria-label="Morceaux" className="flex flex-col gap-4">
+        {rows.length === 0 ? (
+          <p className="m-0 px-3 text-sm leading-5 text-muted">
+            {q ? (
+              `Aucun morceau ne correspond à « ${q} ».`
+            ) : etat === "tous" ? (
+              <>
+                {EMPTY.tous}{" "}
+                <Link to="/admin/importer" className="text-text underline underline-offset-4">
+                  Importer des morceaux
+                </Link>
+              </>
+            ) : (
+              EMPTY[etat]
+            )}
           </p>
         ) : (
           <ul className="m-0 flex list-none flex-col p-0">
-            {tracks.map((track) => {
+            {rows.map((track) => {
               const state = stateOf(track);
               return (
                 <li key={track.id}>
@@ -78,134 +151,14 @@ function LibraryPage() {
             })}
           </ul>
         )}
+        <Pager
+          page={page}
+          total={total}
+          pageSize={pageSize}
+          label="Pages de la bibliothèque"
+          onPage={goTo}
+        />
       </section>
-
-      <Categories categories={categories} />
     </>
-  );
-}
-
-function Categories({ categories }: { categories: CategoryRow[] }) {
-  const router = useRouter();
-  const [editing, setEditing] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  // A new key empties the "new category" form once the category exists.
-  const [addKey, setAddKey] = useState(0);
-
-  const add = useSubmit(async (form) => {
-    const result = await callApi("/admin/categories", { name: String(form.get("name") ?? "") });
-    if (!result.ok) return result.message;
-    setAddKey((key) => key + 1);
-    await router.invalidate();
-    return null;
-  });
-
-  const rename = useSubmit(async (form) => {
-    const result = await callApi(
-      `/admin/categories/${editing}`,
-      { name: String(form.get("name") ?? "") },
-      "PATCH",
-    );
-    if (!result.ok) return result.message;
-    setEditing(null);
-    await router.invalidate();
-    return null;
-  });
-
-  const remove = async (category: CategoryRow) => {
-    const result = await callApi(`/admin/categories/${category.id}`, undefined, "DELETE");
-    setError(result.ok ? null : result.message);
-    await router.invalidate();
-  };
-
-  return (
-    <section aria-labelledby="categories-title" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 id="categories-title" className="m-0 text-xl leading-7 font-medium">
-          Catégories
-        </h2>
-        <p className="m-0 text-sm leading-5 text-muted">
-          Elles classent la bibliothèque des auditeurs. Un morceau peut en avoir plusieurs.
-        </p>
-      </div>
-
-      <form
-        key={addKey}
-        method="post"
-        onSubmit={add.onSubmit}
-        className="flex flex-wrap items-end gap-3"
-      >
-        <Field className="min-w-[200px] flex-[1_1_260px]">
-          <FieldLabel>Nouvelle catégorie</FieldLabel>
-          <Input name="name" required maxLength={40} autoComplete="off" />
-        </Field>
-        <Button
-          type="submit"
-          focusableWhenDisabled
-          disabled={add.pending}
-          className={`${quietButton} h-[52px]`}
-        >
-          Ajouter
-        </Button>
-      </form>
-      <FormAlert message={add.error ?? rename.error ?? error} />
-
-      <ul aria-label="Liste des catégories" className="m-0 flex list-none flex-col p-0">
-        {categories.map((category) => (
-          <li
-            key={category.id}
-            className="flex min-h-14 flex-wrap items-center gap-x-6 gap-y-1 rounded-[10px] px-3 py-2 hover:bg-hover"
-          >
-            {editing === category.id ? (
-              <form
-                method="post"
-                onSubmit={rename.onSubmit}
-                className="flex flex-1 flex-wrap items-center gap-2"
-              >
-                <Input
-                  name="name"
-                  aria-label={`Nouveau nom de ${category.name}`}
-                  defaultValue={category.name}
-                  required
-                  maxLength={40}
-                  autoFocus
-                  className="max-w-[320px]"
-                />
-                <Button type="submit" className="row-action" disabled={rename.pending}>
-                  Enregistrer
-                </Button>
-                <Button type="button" className="row-action" onClick={() => setEditing(null)}>
-                  Annuler
-                </Button>
-              </form>
-            ) : (
-              <>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm leading-5 font-medium">{category.name}</span>
-                  <span className="text-xs leading-4 text-muted">
-                    {count(category.trackCount)}
-                    {category.isAi ? " · suit la case « Généré par IA »" : ""}
-                  </span>
-                </span>
-                {category.isAi ? null : (
-                  <span className="-ml-3 flex gap-1 md:ml-0">
-                    <Button className="row-action" onClick={() => setEditing(category.id)}>
-                      Renommer
-                    </Button>
-                    <ConfirmAction
-                      label="Supprimer"
-                      title={`Supprimer la catégorie ${category.name} ?`}
-                      description="Les morceaux restent dans la bibliothèque. Ils quittent seulement cette catégorie."
-                      confirmLabel="Supprimer"
-                      onConfirm={() => void remove(category)}
-                    />
-                  </span>
-                )}
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

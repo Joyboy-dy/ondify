@@ -18,8 +18,7 @@ export const Route = createRootRoute({
         title: "Ondify",
       },
       { name: "description", content: "Ta musique, et rien d'autre." },
-      { name: "theme-color", content: "#121212", media: "(prefers-color-scheme: dark)" },
-      { name: "theme-color", content: "#edebe6", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#121212" },
     ],
     links: [
       {

@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { audioFormatOf, formatBytes, formatDuration, roomLeft, titleFromFileName } from "./library";
+import {
+  audioFormatOf,
+  formatBytes,
+  formatDuration,
+  roomLeft,
+  titleFromFileName,
+  wasConverted,
+} from "./library";
 
 describe("library helpers", () => {
   test("audioFormatOf reads the extension, any case, and refuses the rest", () => {
@@ -8,6 +15,13 @@ describe("library helpers", () => {
     expect(audioFormatOf("cover.jpg")).toBeNull();
     expect(audioFormatOf("wav")).toBeNull();
     expect(audioFormatOf("xwav")).toBeNull();
+    expect(audioFormatOf("Live.OPUS")).toBe("opus");
+  });
+
+  test("wasConverted compares what was sent with what listeners receive", () => {
+    expect(wasConverted({ sourceBytes: 50, audioBytes: 50 })).toBe(false);
+    expect(wasConverted({ sourceBytes: 50, audioBytes: 12 })).toBe(true);
+    expect(wasConverted({ sourceBytes: 50, audioBytes: null })).toBe(false);
   });
 
   test("titleFromFileName drops the extension and separators", () => {

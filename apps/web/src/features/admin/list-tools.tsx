@@ -1,0 +1,124 @@
+import { useEffect, useRef, useState } from "react";
+import { CaretLeftIcon, CaretRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import { Input } from "@ui-sdk/react/input";
+import {
+  Pagination,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationList,
+  PaginationNext,
+  PaginationPrevious,
+} from "@ui-sdk/react/pagination";
+
+/** Filters a long list as you type. The query lives in the address, so Back and a reload keep it. */
+export function ListSearch({
+  value,
+  label,
+  placeholder,
+  onSearch,
+}: {
+  value: string;
+  label: string;
+  placeholder: string;
+  onSearch: (query: string) => void;
+}) {
+  const [text, setText] = useState(value);
+  const field = useRef<HTMLInputElement>(null);
+
+  // Back, forward or a link changed the list: show its query, unless the person is typing.
+  useEffect(() => {
+    if (document.activeElement !== field.current) setText(value);
+  }, [value]);
+
+  useEffect(() => {
+    const wanted = text.trim();
+    if (wanted === value) return;
+    const timer = setTimeout(() => onSearch(wanted), 250);
+    return () => clearTimeout(timer);
+  }, [text, value, onSearch]);
+
+  return (
+    <form
+      role="search"
+      onSubmit={(event) => event.preventDefault()}
+      className="flex h-10 min-w-0 flex-[1_1_280px] items-center gap-2.5 rounded-[10px] border border-line bg-hover px-3 text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] md:max-w-[360px]"
+    >
+      <MagnifyingGlassIcon size={18} aria-hidden="true" className="flex-none" />
+      <Input
+        ref={field}
+        type="search"
+        aria-label={label}
+        placeholder={placeholder}
+        value={text}
+        onValueChange={(next: string) => setText(next)}
+        className="search-input min-w-0 flex-1 bg-transparent text-sm leading-5 text-text outline-none placeholder:text-muted"
+      />
+    </form>
+  );
+}
+
+const step =
+  "inline-flex size-9 items-center justify-center rounded-[10px] text-text-2 hover:bg-hover hover:text-text aria-disabled:opacity-40 aria-disabled:hover:bg-transparent";
+
+/** "51–100 sur 312" and the pages, under a list longer than one page. */
+export function Pager({
+  page,
+  total,
+  pageSize,
+  label,
+  onPage,
+}: {
+  page: number;
+  total: number;
+  pageSize: number;
+  label: string;
+  onPage: (page: number) => void;
+}) {
+  if (total <= pageSize) return null;
+  const first = (page - 1) * pageSize + 1;
+  const last = Math.min(page * pageSize, total);
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-3">
+      <p className="m-0 text-sm leading-5 text-muted tabular-nums">
+        {first}–{last} sur {total}
+      </p>
+      <Pagination
+        aria-label={label}
+        total={total}
+        pageSize={pageSize}
+        page={page}
+        onPageChange={(next: number) => onPage(next)}
+      >
+        <PaginationList className="m-0 flex list-none items-center gap-1 p-0">
+          {({ items }) => (
+            <>
+              <PaginationItem>
+                <PaginationPrevious className={step} aria-label="Page précédente">
+                  <CaretLeftIcon size={18} aria-hidden="true" />
+                </PaginationPrevious>
+              </PaginationItem>
+              {items.map((item) => (
+                <PaginationItem key={item}>
+                  {typeof item === "number" ? (
+                    <PaginationLink
+                      page={item}
+                      className={`${step} text-sm font-medium tabular-nums aria-[current=page]:bg-selected aria-[current=page]:text-text`}
+                    />
+                  ) : (
+                    <PaginationEllipsis className="inline-flex w-6 justify-center text-muted" />
+                  )}
+                </PaginationItem>
+              ))}
+              <PaginationItem>
+                <PaginationNext className={step} aria-label="Page suivante">
+                  <CaretRightIcon size={18} aria-hidden="true" />
+                </PaginationNext>
+              </PaginationItem>
+            </>
+          )}
+        </PaginationList>
+      </Pagination>
+    </div>
+  );
+}

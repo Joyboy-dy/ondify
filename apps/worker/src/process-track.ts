@@ -1,7 +1,14 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MediaError, convertToAac, extractCover, keepsItsAudio, probe } from "./media";
+import {
+  MediaError,
+  convertToAac,
+  extractCover,
+  keepsItsAudio,
+  probe,
+  rewrapsItsAudio,
+} from "./media";
 import { incomingKey, prisma, s3 } from "./services";
 
 /** Copies a stored file to disk without holding it in memory (originals can weigh 2 GB). */
@@ -12,7 +19,7 @@ async function download(key: string, path: string): Promise<void> {
 }
 
 /**
- * An imported file becomes a playable track: converted to AAC when it is WAV or FLAC, its
+ * An imported file becomes a playable track: converted to AAC unless it is MP3 or AAC, its
  * cover and tags read, the original deleted. Safe to run again after a crash.
  */
 export async function processTrack(trackId: string): Promise<void> {
@@ -33,14 +40,20 @@ export async function processTrack(trackId: string): Promise<void> {
       audioFormat = "aac";
       let shown = 0;
       let lastWrite = 0;
-      await convertToAac(source, audioPath, info.durationMs, (percent) => {
-        if (percent === shown || Date.now() - lastWrite < 1000) return;
-        shown = percent;
-        lastWrite = Date.now();
-        prisma.track
-          .update({ where: { id: track.id }, data: { progress: percent } })
-          .catch(() => {});
-      });
+      await convertToAac(
+        source,
+        audioPath,
+        info.durationMs,
+        (percent) => {
+          if (percent === shown || Date.now() - lastWrite < 1000) return;
+          shown = percent;
+          lastWrite = Date.now();
+          prisma.track
+            .update({ where: { id: track.id }, data: { progress: percent } })
+            .catch(() => {});
+        },
+        rewrapsItsAudio(track.sourceFormat, info.codec),
+      );
     }
     const audioKey = `audio/${track.id}.${audioFormat === "mp3" ? "mp3" : "m4a"}`;
     const audioBytes = Bun.file(audioPath).size;

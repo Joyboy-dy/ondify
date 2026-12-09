@@ -6,9 +6,11 @@ import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@ui-sdk/react/file-input";
 import {
   AUDIO_FORMATS,
+  FORMAT_NAMES,
   MAX_UPLOAD_BYTES,
   formatBytes,
   roomLeft,
+  wasConverted,
   type ImportRow,
   type ImportsPage,
 } from "@ondify/shared";
@@ -36,7 +38,6 @@ type LocalUpload = {
 };
 
 const ACCEPT = AUDIO_FORMATS.map((format) => `.${format}`);
-const CONVERTED = new Set(["wav", "flac"]);
 const POLL_MS = 2000;
 
 const formatName = (format: string) => format.toUpperCase();
@@ -44,7 +45,7 @@ const formatName = (format: string) => format.toUpperCase();
 function formatText(row: ImportRow): string {
   const source = `${formatName(row.sourceFormat)} ${formatBytes(row.sourceBytes)}`;
   if (row.status !== "READY" || row.audioBytes === null) return source;
-  if (row.audioFormat && CONVERTED.has(row.sourceFormat)) {
+  if (row.audioFormat && wasConverted(row)) {
     return `${source} → ${formatName(row.audioFormat)} ${formatBytes(row.audioBytes)}`;
   }
   return `${source}, gardé tel quel`;
@@ -52,7 +53,7 @@ function formatText(row: ImportRow): string {
 
 function stateText(row: ImportRow): { text: string; tone: string; percent: number | null } {
   if (row.status === "READY") {
-    return { text: CONVERTED.has(row.sourceFormat) ? "Converti" : "Prêt", tone: "", percent: null };
+    return { text: wasConverted(row) ? "Converti" : "Prêt", tone: "", percent: null };
   }
   if (row.status === "FAILED") {
     return { text: row.error ?? "L'import a échoué.", tone: "text-danger", percent: null };
@@ -225,7 +226,7 @@ function ImportPage() {
           );
           reject(
             wrongType.map((r) => r.file),
-            "Refusé : ce format n'est pas pris (WAV, FLAC, MP3 ou M4A)",
+            `Refusé : ce format n'est pas pris (${FORMAT_NAMES})`,
           );
         }}
       >
@@ -233,8 +234,9 @@ function ImportPage() {
           <UploadSimpleIcon size={32} aria-hidden="true" className="text-text-2" />
           <p className="m-0 text-xl leading-7 font-medium">Dépose tes morceaux ici</p>
           <p className="m-0 max-w-[520px] text-sm leading-5 text-muted">
-            WAV et FLAC passent en AAC 256 kbit/s, sans différence à l'écoute. MP3 et M4A restent
-            tels quels.
+            WAV, FLAC, AIFF, OGG, Opus et WMA passent en AAC 256 kbit/s, sans différence à l'écoute.
+            MP3 et AAC restent tels quels : les convertir ferait perdre en qualité sans gagner de
+            place.
           </p>
           <FileInputTrigger className={`mt-2 h-10 px-4 ${quietButton}`}>
             Choisir des fichiers

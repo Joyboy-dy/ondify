@@ -1,8 +1,26 @@
 import { z } from "zod";
 
-/** Formats Ondify takes: WAV and FLAC are converted to AAC, MP3 and M4A are kept. */
-export const AUDIO_FORMATS = ["wav", "flac", "mp3", "m4a"] as const;
+/**
+ * Formats Ondify takes. MP3, and AAC in an M4A or MP4 file, are kept as they are: converting
+ * them again would lose quality without saving room. Everything else (lossless WAV, FLAC, AIFF,
+ * ALAC, and OGG, Opus or WMA, which some devices do not play) becomes AAC 256 kbit/s.
+ */
+export const AUDIO_FORMATS = [
+  "wav",
+  "flac",
+  "aiff",
+  "aif",
+  "mp3",
+  "m4a",
+  "mp4",
+  "aac",
+  "ogg",
+  "opus",
+  "wma",
+] as const;
 export type AudioFormat = (typeof AUDIO_FORMATS)[number];
+/** The accepted formats in words, for messages. */
+export const FORMAT_NAMES = "WAV, FLAC, AIFF, MP3, M4A, AAC, OGG, Opus ou WMA";
 
 export const GIB = 1024 ** 3;
 /** Largest file one import accepts. */
@@ -70,6 +88,10 @@ export type ImportRow = {
   isAi: boolean;
   createdAt: string;
 };
+
+/** A kept file is stored byte for byte: listeners receive a converted one when sizes differ. */
+export const wasConverted = (track: { sourceBytes: number; audioBytes: number | null }) =>
+  track.audioBytes !== null && track.audioBytes !== track.sourceBytes;
 
 export type Usage = { usedBytes: number; quotaBytes: number };
 

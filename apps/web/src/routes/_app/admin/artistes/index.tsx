@@ -1,17 +1,21 @@
+import { useCallback } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import type { ArtistOption } from "@ondify/shared";
+import { listQuerySchema, type ArtistOption } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { FormAlert } from "@/components/form-alert";
+import { ListSearch, Pager } from "@/features/admin/list-tools";
 import { quietButton } from "@/components/quiet-button";
 import { callApi } from "@/lib/api";
 import { useSubmit } from "@/lib/use-submit";
 import { getArtists } from "@/server/library.functions";
 
 export const Route = createFileRoute("/_app/admin/artistes/")({
-  loader: () => getArtists(),
+  validateSearch: listQuerySchema,
+  loaderDeps: ({ search }) => search,
+  loader: ({ deps }) => getArtists({ data: deps }),
   head: () => ({ meta: [{ title: "Artistes · Admin · Ondify" }] }),
   component: ArtistsPage,
 });
@@ -19,8 +23,17 @@ export const Route = createFileRoute("/_app/admin/artistes/")({
 const count = (n: number) => (n === 0 ? "Aucun morceau" : n === 1 ? "1 morceau" : `${n} morceaux`);
 
 function ArtistsPage() {
-  const artists = Route.useLoaderData();
-  const navigate = useNavigate();
+  const { rows: artists, total, page, pageSize } = Route.useLoaderData();
+  const { q = "" } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const search = useCallback(
+    (query: string) => void navigate({ search: { q: query || undefined } }),
+    [navigate],
+  );
+  const goTo = (next: number) => {
+    void navigate({ search: (prev) => ({ ...prev, page: next === 1 ? undefined : next }) });
+    window.scrollTo({ top: 0 });
+  };
 
   // Adding a name that already exists opens that artist: the API matches names without case.
   const add = useSubmit(async (form) => {
@@ -43,7 +56,7 @@ function ArtistsPage() {
       </div>
 
       <form method="post" onSubmit={add.onSubmit} className="flex flex-wrap items-end gap-3">
-        <Field className="min-w-[200px] flex-[1_1_260px]">
+        <Field className="min-w-[200px] flex-[1_1_260px] md:max-w-[420px]">
           <FieldLabel>Nouvel artiste</FieldLabel>
           <Input name="name" required maxLength={120} autoComplete="off" />
         </Field>
@@ -58,9 +71,18 @@ function ArtistsPage() {
       </form>
       <FormAlert message={add.error} />
 
+      <ListSearch
+        value={q}
+        label="Chercher un artiste"
+        placeholder="Un nom d'artiste"
+        onSearch={search}
+      />
+
       {artists.length === 0 ? (
-        <p className="m-0 text-sm leading-5 text-muted">
-          Aucun artiste pour l'instant. Tu peux aussi en créer un depuis la fiche d'un morceau.
+        <p className="m-0 px-3 text-sm leading-5 text-muted">
+          {q
+            ? `Aucun artiste ne correspond à « ${q} ».`
+            : "Aucun artiste pour l'instant. Tu peux aussi en créer un depuis la fiche d'un morceau."}
         </p>
       ) : (
         <ul aria-label="Liste des artistes" className="m-0 flex list-none flex-col p-0">
@@ -81,6 +103,13 @@ function ArtistsPage() {
           ))}
         </ul>
       )}
+      <Pager
+        page={page}
+        total={total}
+        pageSize={pageSize}
+        label="Pages des artistes"
+        onPage={goTo}
+      />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { Elysia } from "elysia";
 import {
   MAX_UPLOAD_BYTES,
+  FORMAT_NAMES,
   audioFormatOf,
   formatBytes,
   roomLeft,
@@ -40,7 +41,7 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
       const format = audioFormatOf(name);
       if (!format) {
         return status(415, {
-          message: "Ce format n'est pas pris. Envoie un fichier WAV, FLAC, MP3 ou M4A.",
+          message: `Ce format n'est pas pris. Envoie un fichier audio : ${FORMAT_NAMES}.`,
         });
       }
       if (!Number.isSafeInteger(size) || size <= 0 || !request.body) {

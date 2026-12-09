@@ -21,6 +21,7 @@ import { Route as AppListenIndexRouteImport } from './routes/_app/_listen/index'
 import { Route as AppListenBibliothequeRouteImport } from './routes/_app/_listen/bibliotheque'
 import { Route as AppListenRechercheRouteImport } from './routes/_app/_listen/recherche'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminCategoriesRouteImport } from './routes/_app/admin/categories'
 import { Route as AppAdminEquipeRouteImport } from './routes/_app/admin/equipe'
 import { Route as AppAdminImporterRouteImport } from './routes/_app/admin/importer'
 import { Route as AppAdminInvitationsRouteImport } from './routes/_app/admin/invitations'
@@ -90,6 +91,11 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminCategoriesRoute = AppAdminCategoriesRouteImport.update({
+  id: '/categories',
+  path: '/categories',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminEquipeRoute = AppAdminEquipeRouteImport.update({
   id: '/equipe',
   path: '/equipe',
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
   '/bibliotheque': typeof AppListenBibliothequeRoute
   '/recherche': typeof AppListenRechercheRoute
+  '/admin/categories': typeof AppAdminCategoriesRoute
   '/admin/equipe': typeof AppAdminEquipeRoute
   '/admin/importer': typeof AppAdminImporterRoute
   '/admin/invitations': typeof AppAdminInvitationsRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
   '/bibliotheque': typeof AppListenBibliothequeRoute
   '/recherche': typeof AppListenRechercheRoute
+  '/admin/categories': typeof AppAdminCategoriesRoute
   '/admin/equipe': typeof AppAdminEquipeRoute
   '/admin/importer': typeof AppAdminImporterRoute
   '/admin/invitations': typeof AppAdminInvitationsRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
   '/_app/_listen/bibliotheque': typeof AppListenBibliothequeRoute
   '/_app/_listen/recherche': typeof AppListenRechercheRoute
+  '/_app/admin/categories': typeof AppAdminCategoriesRoute
   '/_app/admin/equipe': typeof AppAdminEquipeRoute
   '/_app/admin/importer': typeof AppAdminImporterRoute
   '/_app/admin/invitations': typeof AppAdminInvitationsRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/reinitialiser/$token'
     | '/bibliotheque'
     | '/recherche'
+    | '/admin/categories'
     | '/admin/equipe'
     | '/admin/importer'
     | '/admin/invitations'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/reinitialiser/$token'
     | '/bibliotheque'
     | '/recherche'
+    | '/admin/categories'
     | '/admin/equipe'
     | '/admin/importer'
     | '/admin/invitations'
@@ -266,6 +277,7 @@ export interface FileRouteTypes {
     | '/reinitialiser/$token'
     | '/_app/_listen/bibliotheque'
     | '/_app/_listen/recherche'
+    | '/_app/admin/categories'
     | '/_app/admin/equipe'
     | '/_app/admin/importer'
     | '/_app/admin/invitations'
@@ -375,6 +387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminIndexRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/categories': {
+      id: '/_app/admin/categories'
+      path: '/categories'
+      fullPath: '/admin/categories'
+      preLoaderRoute: typeof AppAdminCategoriesRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/equipe': {
       id: '/_app/admin/equipe'
       path: '/equipe'
@@ -469,6 +488,7 @@ const AppListenRouteWithChildren = AppListenRoute._addFileChildren(
 )
 
 interface AppAdminRouteChildren {
+  AppAdminCategoriesRoute: typeof AppAdminCategoriesRoute
   AppAdminEquipeRoute: typeof AppAdminEquipeRoute
   AppAdminImporterRoute: typeof AppAdminImporterRoute
   AppAdminInvitationsRoute: typeof AppAdminInvitationsRoute
@@ -481,6 +501,7 @@ interface AppAdminRouteChildren {
 }
 
 const AppAdminRouteChildren: AppAdminRouteChildren = {
+  AppAdminCategoriesRoute: AppAdminCategoriesRoute,
   AppAdminEquipeRoute: AppAdminEquipeRoute,
   AppAdminImporterRoute: AppAdminImporterRoute,
   AppAdminInvitationsRoute: AppAdminInvitationsRoute,

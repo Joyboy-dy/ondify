@@ -81,7 +81,7 @@ Rules:
 - An error states the problem and, when useful, the expected action.
 - Backend values stay distinct from UI labels: map them (`ADMIN` → "Administrator"). Same for
   statuses, roles, categories, filters and constants.
-- Light and dark themes are both required; screens work from 320 px wide without horizontal
+- Dark theme only (the owner's choice, as in most music players); screens work from 320 px wide without horizontal
   scroll and respect `prefers-reduced-motion`.
 - Official brand files only, never a re-drawn logo (`.agents/rules/brand.md`).
 - Check every new or changed text against `.agents/rules/ui-content.md`.

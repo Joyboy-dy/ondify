@@ -9,3 +9,4 @@ Format : `AAAA-MM-JJ · phase · décision · validé par`
 - 2026-12-09 · setup · Stack et organisation validées · propriétaire
 - 2026-12-09 · ready · Setup terminé · —
 - 2026-12-09 · ready · Dépôt GitHub créé : Joyboy-dy/ondify · —
+- 2026-12-09 · ready · Thème sombre seul, le mode clair est retiré · propriétaire

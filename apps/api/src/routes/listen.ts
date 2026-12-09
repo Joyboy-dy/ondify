@@ -83,6 +83,7 @@ async function artistRows(where: Prisma.ArtistWhereInput, take?: number): Promis
 export const listenRoutes = new Elysia()
   .use(memberGuard)
 
+  // shortcut: every artist on the shelf (it scrolls on its own), cap it past a few hundred.
   .get("/shelf", async (): Promise<Shelf> => {
     const [categories, artists] = await Promise.all([
       prisma.category.findMany({

@@ -1,12 +1,15 @@
 import { Elysia } from "elysia";
 import type { Image } from "@ondify/db";
 import {
+  ADMIN_PAGE_SIZE,
   artistNameSchema,
   artistSchema,
+  clampPage,
+  listQuerySchema,
   nameKey,
   type ArtistOption,
-  type ArtistRow,
   type ArtistSheet,
+  type ArtistsPage,
 } from "@ondify/shared";
 import { isMissing, isTaken, prisma } from "../db";
 import { deleteImage, imageFromChoice, imageFromUpload, imageView } from "../images";
@@ -33,17 +36,29 @@ async function setPhoto(artistId: string, image: Image): Promise<boolean> {
 export const artistRoutes = new Elysia({ prefix: "/admin/artists" })
   .use(adminGuard)
 
-  .get("/", async (): Promise<ArtistRow[]> => {
+  .get("/", async ({ query }): Promise<ArtistsPage> => {
+    const { q = "", page: asked = 1 } = listQuerySchema.parse(query);
+    const where = q ? { name: { contains: q, mode: "insensitive" as const } } : {};
+    const total = await prisma.artist.count({ where });
+    const page = clampPage(asked, total);
     const artists = await prisma.artist.findMany({
-      orderBy: { name: "asc" },
+      where,
+      orderBy: [{ name: "asc" }, { id: "asc" }],
+      skip: (page - 1) * ADMIN_PAGE_SIZE,
+      take: ADMIN_PAGE_SIZE,
       include: { photo: true, _count: { select: { tracks: true } } },
     });
-    return artists.map((artist) => ({
-      id: artist.id,
-      name: artist.name,
-      photo: imageView(artist.photo),
-      trackCount: artist._count.tracks,
-    }));
+    return {
+      rows: artists.map((artist) => ({
+        id: artist.id,
+        name: artist.name,
+        photo: imageView(artist.photo),
+        trackCount: artist._count.tracks,
+      })),
+      total,
+      page,
+      pageSize: ADMIN_PAGE_SIZE,
+    };
   })
 
   // From a track sheet: a name that already exists gives back that artist.

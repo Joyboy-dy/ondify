@@ -15,7 +15,11 @@ export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: Que
       {tracks.map((track, index) => {
         const playing = track.id === playingId;
         return (
-          <li key={track.id}>
+          // Rows out of view skip layout and paint: a category can hold hundreds of tracks.
+          <li
+            key={track.id}
+            className="[contain-intrinsic-size:auto_56px] [content-visibility:auto]"
+          >
             <button
               type="button"
               onClick={() => playTracks(tracks, index, source)}

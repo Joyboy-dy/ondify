@@ -15,15 +15,20 @@ function BackLink({ list }: { list: List }) {
   );
 }
 
-/** The top of a sheet: back to its list, Annuler, and Enregistrer, which submits `form`. */
+/** The top of a sheet: back to its list, Annuler, and the save button, which submits `form`.
+ *  It stays off while there is nothing to save; the form checks `canSave` too (Enter submits). */
 export function SheetHeader({
   list,
   form,
   pending,
+  canSave,
+  label = "Enregistrer",
 }: {
   list: List;
   form: string;
   pending: boolean;
+  canSave: boolean;
+  label?: string;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -37,10 +42,10 @@ export function SheetHeader({
       <button
         type="submit"
         form={form}
-        aria-disabled={pending || undefined}
-        className="h-10 rounded-[10px] border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:brightness-105 aria-disabled:opacity-60"
+        aria-disabled={pending || !canSave || undefined}
+        className="h-10 rounded-[10px] border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:brightness-105 aria-disabled:opacity-45 aria-disabled:hover:brightness-100"
       >
-        {pending ? "Enregistrement…" : "Enregistrer"}
+        {pending ? "Enregistrement…" : label}
       </button>
     </div>
   );

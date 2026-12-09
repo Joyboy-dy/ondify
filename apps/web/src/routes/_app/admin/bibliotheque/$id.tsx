@@ -60,9 +60,7 @@ const LICENSE_ITEMS = LICENSES.map((value) => ({ value, label: licenseLabels[val
 function fileLine(track: TrackSheet): string {
   const parts = [track.originalName];
   if (track.status !== "READY") parts.push("conversion en cours");
-  else if (track.sourceFormat === "wav" || track.sourceFormat === "flac") {
-    parts.push("converti en AAC 256 kbit/s");
-  } else parts.push("gardé tel quel");
+  else parts.push(track.converted ? "converti en AAC 256 kbit/s" : "gardé tel quel");
   if (track.durationMs !== null) parts.push(formatDuration(track.durationMs));
   return parts.join(" · ");
 }
@@ -138,12 +136,28 @@ function SheetForm({
     return null;
   });
 
+  const changed =
+    title !== track.title ||
+    artistId !== (track.artist?.id ?? null) ||
+    isAi !== track.isAi ||
+    license !== track.license ||
+    categoryIds.length !== track.categoryIds.length ||
+    categoryIds.some((id) => !track.categoryIds.includes(id));
+  // Saving a sheet still to fill in is what publishes it: that one can always be saved.
+  const canSave = changed || !track.published;
+
   const tagArtist = track.tags.artist?.trim();
   const suggestArtist = tagArtist && !artistId ? tagArtist : null;
 
   return (
     <>
-      <SheetHeader list={LIST} form="track-sheet" pending={save.pending} />
+      <SheetHeader
+        list={LIST}
+        form="track-sheet"
+        pending={save.pending}
+        canSave={canSave}
+        label={track.published ? "Enregistrer" : "Publier"}
+      />
 
       <div className="flex flex-col gap-1">
         <h1 className="m-0 text-[28px] leading-[34px] font-medium [overflow-wrap:anywhere]">
@@ -187,7 +201,10 @@ function SheetForm({
         <form
           id="track-sheet"
           method="post"
-          onSubmit={save.onSubmit}
+          onSubmit={(event) => {
+            if (canSave) void save.onSubmit(event);
+            else event.preventDefault();
+          }}
           className="grid min-w-0 flex-[1_1_420px] grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2"
         >
           <Field name="title">
