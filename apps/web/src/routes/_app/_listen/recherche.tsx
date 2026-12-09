@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
+import { CategoryGrid } from "@/features/listen/category-art";
 import { ArtistList, TrackList } from "@/features/listen/track-list";
 import { searchCatalog } from "@/server/listen.functions";
 
@@ -12,18 +13,31 @@ export const Route = createFileRoute("/_app/_listen/recherche")({
   component: SearchPage,
 });
 
+const layout = getRouteApi("/_app/_listen");
+
 function SearchPage() {
   const { q } = Route.useLoaderDeps();
   const { tracks, artists } = Route.useLoaderData();
+  const { categories } = layout.useLoaderData();
   return (
     <>
       <h1 className="m-0 text-[28px] leading-[34px] font-medium">
         {q ? `Résultats pour « ${q} »` : "Rechercher"}
       </h1>
       {!q ? (
-        <p className="m-0 -mt-6 text-muted">
-          Tape un titre ou le nom d'un artiste dans le champ du haut.
-        </p>
+        <>
+          <p className="m-0 -mt-6 text-muted">
+            Tape un titre ou le nom d'un artiste dans le champ du haut.
+          </p>
+          {categories.length > 0 && (
+            <section aria-labelledby="browse-title" className="flex flex-col gap-4">
+              <h2 id="browse-title" className="m-0 text-xl leading-7 font-medium">
+                Parcourir les catégories
+              </h2>
+              <CategoryGrid categories={categories} />
+            </section>
+          )}
+        </>
       ) : tracks.length === 0 && artists.length === 0 ? (
         <p className="m-0 -mt-6 text-muted">
           Rien ne correspond. Vérifie l'orthographe ou essaie un autre mot.

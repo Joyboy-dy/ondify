@@ -25,6 +25,7 @@ function ArtistPage() {
         <Artwork
           image={artist.photo}
           kind="photo"
+          seed={artist.id}
           className="size-40 flex-none shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
         />
         <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 pb-1">

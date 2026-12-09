@@ -1,24 +1,31 @@
+import { useMemo } from "react";
 import { MusicNotesSimpleIcon, UserIcon } from "@phosphor-icons/react/ssr";
 import type { ImageView } from "@ondify/shared";
+import { coverArt } from "@/lib/generated-art";
 
 /**
- * A cover or an artist photo, or a quiet stand-in while there is none. Decorative: the title
- * or the name next to it says what it is.
+ * A cover or an artist photo. Without one, waves drawn from `seed` (the track or artist id), so
+ * each stays recognisable; without a seed, a quiet icon. Decorative: the title or the name next
+ * to it says what it is.
  */
 export function Artwork({
   image,
   kind,
+  seed,
   className,
 }: {
   image: ImageView | null;
   kind: "cover" | "photo";
+  seed?: string;
   className: string;
 }) {
   const shape = kind === "photo" ? "rounded-full" : "rounded-xl";
-  if (image) {
+  const drawn = useMemo(() => (!image && seed ? coverArt(seed) : null), [image, seed]);
+  const src = image?.url ?? drawn;
+  if (src) {
     return (
       <img
-        src={image.url}
+        src={src}
         alt=""
         loading="lazy"
         decoding="async"

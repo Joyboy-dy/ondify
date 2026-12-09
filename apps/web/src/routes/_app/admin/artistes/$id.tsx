@@ -84,7 +84,7 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
 
       <div className="flex flex-wrap items-start gap-10">
         <div className="flex w-full max-w-[200px] flex-col gap-3">
-          <Artwork image={photo} kind="photo" className="aspect-square w-full" />
+          <Artwork image={photo} kind="photo" seed={artist.id} className="aspect-square w-full" />
           <ImagePicker
             label="Changer la photo"
             title="Photo de l'artiste"

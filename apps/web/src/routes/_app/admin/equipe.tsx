@@ -3,6 +3,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Button } from "@ui-sdk/react/button";
 import { canManageUser, roleLabels, type CreatedLink, type MemberRow } from "@ondify/shared";
 import { ConfirmAction } from "@/components/confirm-action";
+import { Face } from "@/components/face";
 import { FormAlert } from "@/components/form-alert";
 import { LinkReady } from "@/features/admin/link-ready";
 import { callApi, formatDay } from "@/lib/api";
@@ -66,14 +67,17 @@ function TeamPage() {
               key={member.id}
               className="grid min-h-16 grid-cols-1 items-center gap-x-6 gap-y-1 rounded-[10px] px-3 py-3 hover:bg-hover md:grid-cols-[minmax(0,1fr)_140px_300px]"
             >
-              <div className="flex min-w-0 flex-col">
-                <span className="truncate text-sm leading-5 font-medium">
-                  {member.name}
-                  {member.id === viewer.id && (
-                    <span className="font-normal text-muted"> · toi</span>
-                  )}
+              <div className="flex min-w-0 items-center gap-3">
+                <Face seed={member.id} className="size-10 flex-none" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-sm leading-5 font-medium">
+                    {member.name}
+                    {member.id === viewer.id && (
+                      <span className="font-normal text-muted"> · toi</span>
+                    )}
+                  </span>
+                  <span className="truncate text-xs leading-4 text-muted">{member.email}</span>
                 </span>
-                <span className="truncate text-xs leading-4 text-muted">{member.email}</span>
               </div>
               <span className={`text-sm leading-5 ${member.banned ? "text-muted" : "text-text-2"}`}>
                 {member.banned ? "Accès retiré" : roleLabels[member.role]}

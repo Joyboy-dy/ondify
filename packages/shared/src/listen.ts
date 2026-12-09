@@ -14,8 +14,11 @@ export type TrackCard = {
 export const trackSubtitle = (track: Pick<TrackCard, "artist" | "isAi">) =>
   track.artist?.name ?? (track.isAi ? "Généré par IA" : "Artiste inconnu");
 
+/** A category with its latest covers: its tile shows them, as music apps do. */
+export type ShelfCategory = CategoryRow & { covers: { id: string; cover: ImageView | null }[] };
+
 /** What the sidebar lists: categories and artists that have something to play. */
-export type Shelf = { categories: CategoryRow[]; artists: ArtistRow[] };
+export type Shelf = { categories: ShelfCategory[]; artists: ArtistRow[] };
 
 export type HomePage = {
   recent: TrackCard[];

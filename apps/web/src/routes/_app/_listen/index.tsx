@@ -3,6 +3,7 @@ import { PauseIcon, PlayIcon, QuotesIcon } from "@phosphor-icons/react/ssr";
 import { formatDuration, isAdmin, trackSubtitle } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { quietButton } from "@/components/quiet-button";
+import { CategoryGrid } from "@/features/listen/category-art";
 import { ArtistList, TrackGrid, TrackList, trackCount } from "@/features/listen/track-list";
 import { currentTrack, setExpanded, togglePlay, usePlayer } from "@/features/player/player-store";
 import { getHome } from "@/server/listen.functions";
@@ -30,6 +31,7 @@ function Resume() {
       <Artwork
         image={track.cover}
         kind="cover"
+        seed={track.id}
         className="size-[min(232px,100%)] !rounded-xl shadow-[0_24px_60px_rgb(0_0_0/0.45)] max-sm:size-40"
       />
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 pb-1">
@@ -68,7 +70,7 @@ function Resume() {
 function HomePage() {
   const { recent, ai } = Route.useLoaderData();
   const { viewer } = layout.useRouteContext();
-  const { artists } = layout.useLoaderData();
+  const { artists, categories } = layout.useLoaderData();
 
   if (recent.length === 0) {
     return (
@@ -93,6 +95,14 @@ function HomePage() {
         </h2>
         <TrackGrid tracks={recent} source={{ label: "Ajoutés récemment", href: "/" }} />
       </section>
+      {categories.length > 0 && (
+        <section aria-labelledby="categories-title" className="flex flex-col gap-4">
+          <h2 id="categories-title" className={sectionTitle}>
+            Catégories
+          </h2>
+          <CategoryGrid categories={categories} />
+        </section>
+      )}
       <div className="flex flex-wrap gap-10">
         {ai && (
           <section

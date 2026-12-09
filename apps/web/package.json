@@ -14,6 +14,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@dicebear/core": "11.2.0",
+    "@dicebear/styles": "11.2.0",
     "@ondify/shared": "workspace:*",
     "@phosphor-icons/react": "2.1.10",
     "@tailwindcss/vite": "^4.1.18",

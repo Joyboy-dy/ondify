@@ -28,7 +28,12 @@ export function QueuePanel({ className = "" }: { className?: string }) {
         <span className="truncate text-xs leading-4 text-text-2">depuis {queue.source.label}</span>
       </div>
       <div className="flex items-center gap-3 rounded-[10px] bg-selected p-2">
-        <Artwork image={current.cover} kind="cover" className="size-11 flex-none !rounded-md" />
+        <Artwork
+          image={current.cover}
+          kind="cover"
+          seed={current.id}
+          className="size-11 flex-none !rounded-md"
+        />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm leading-5 font-medium">{current.title}</span>
           <span className="text-xs leading-4 text-text-2">En cours</span>
@@ -75,6 +80,7 @@ export function QueuePanel({ className = "" }: { className?: string }) {
                       <Artwork
                         image={track.cover}
                         kind="cover"
+                        seed={track.id}
                         className="size-10 flex-none !rounded-md"
                       />
                       <span className="truncate text-sm leading-5">{track.title}</span>

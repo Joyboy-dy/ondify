@@ -1,5 +1,4 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { UserIcon } from "@phosphor-icons/react/ssr";
 import { isAdmin, roleLabels } from "@ondify/shared";
 import {
   Menu,
@@ -9,6 +8,7 @@ import {
   MenuItem,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
+import { Face } from "@/components/face";
 import { stopPlayer } from "@/features/player/player-store";
 import { signOut } from "@/lib/api";
 import type { Viewer } from "@/server/viewer.functions";
@@ -27,9 +27,9 @@ export function AccountMenu({ viewer }: { viewer: Viewer }) {
     <Menu>
       <MenuTrigger
         aria-label="Mon compte"
-        className="grid size-10 flex-none place-items-center rounded-full bg-selected text-text-2 hover:text-text"
+        className="size-10 flex-none rounded-full border-0 bg-transparent p-0 hover:opacity-90"
       >
-        <UserIcon size={22} aria-hidden="true" />
+        <Face seed={viewer.id} className="block size-10" />
       </MenuTrigger>
       <MenuContent className="glass z-40 flex min-w-56 flex-col rounded-xl p-1.5 shadow-[0_16px_48px_rgb(0_0_0/0.35)]">
         <MenuGroup>

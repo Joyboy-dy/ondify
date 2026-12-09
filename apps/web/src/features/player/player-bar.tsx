@@ -11,19 +11,20 @@ import {
 } from "@ui-sdk/react/drawer";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { Artwork } from "@/components/artwork";
-import { PanelToggles, PlayButton, SeekBar, Transport, Volume } from "./controls";
+import { CloseButton, PanelToggles, PlayButton, SeekBar, Transport, Volume } from "./controls";
 import {
   currentTrack,
   seekBy,
   setExpanded,
   toggleLyrics,
+  toggleMute,
   togglePlay,
   toggleQueue,
   usePlayer,
 } from "./player-store";
 import { QueuePanel } from "./queue-panel";
 
-/** Space, ← →, L and Q. Inside the full-screen player they belong to its layer. */
+/** Space, ← →, L, Q and M. Inside the full-screen player they belong to its layer. */
 function PlayerShortcuts({ layer }: { layer?: React.RefObject<HTMLElement | null> }) {
   const ready = usePlayer((s) => s.queue !== null);
   const keys = (key: string) => (ready ? key : null);
@@ -45,6 +46,7 @@ function PlayerShortcuts({ layer }: { layer?: React.RefObject<HTMLElement | null
   });
   useShortcut(keys("l"), toggleLyrics, { description: "Paroles", layer });
   useShortcut(keys("q"), toggleQueue, { description: "À suivre", layer });
+  useShortcut(keys("m"), toggleMute, { description: "Couper ou remettre le son", layer });
   return null;
 }
 
@@ -96,10 +98,16 @@ export function PlayerBar() {
             aria-label={`Ouvrir le lecteur, ${track.title}`}
             className="flex min-w-0 flex-1 items-center gap-3 text-left"
           >
-            <Artwork image={track.cover} kind="cover" className="size-11 flex-none !rounded-lg" />
+            <Artwork
+              image={track.cover}
+              kind="cover"
+              seed={track.id}
+              className="size-11 flex-none !rounded-lg"
+            />
             <TrackLines track={track} />
           </button>
           <PlayButton size="small" />
+          <CloseButton />
           <MiniProgress />
         </div>
         <div className="hidden flex-wrap items-center gap-x-6 gap-y-2 md:flex">
@@ -110,7 +118,12 @@ export function PlayerBar() {
               aria-label="Ouvrir le lecteur"
               className="flex-none rounded-lg"
             >
-              <Artwork image={track.cover} kind="cover" className="size-13 !rounded-lg" />
+              <Artwork
+                image={track.cover}
+                kind="cover"
+                seed={track.id}
+                className="size-13 !rounded-lg"
+              />
             </button>
             <TrackLines track={track} />
           </div>
@@ -123,6 +136,7 @@ export function PlayerBar() {
           <div className="flex flex-[1_1_200px] items-center justify-end gap-1">
             <PanelToggles />
             <Volume />
+            <CloseButton />
           </div>
         </div>
       </div>
@@ -200,6 +214,7 @@ function FullPlayer() {
             <Artwork
               image={track.cover}
               kind="cover"
+              seed={track.id}
               className="aspect-square w-full max-w-[400px] self-center !rounded-2xl shadow-[0_24px_44px_rgb(0_0_0/0.4)] md:self-auto"
             />
             <div className="flex flex-col gap-1">

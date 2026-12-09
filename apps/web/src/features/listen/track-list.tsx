@@ -31,7 +31,12 @@ export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: Que
               ) : (
                 <span className="text-sm leading-5 text-muted">{index + 1}</span>
               )}
-              <Artwork image={track.cover} kind="cover" className="size-10 !rounded-md" />
+              <Artwork
+                image={track.cover}
+                kind="cover"
+                seed={track.id}
+                className="size-10 !rounded-md"
+              />
               <span className="flex min-w-0 flex-col">
                 <span
                   className={`truncate text-sm leading-5 font-medium ${playing ? "text-accent-text" : ""}`}
@@ -69,6 +74,7 @@ export function TrackGrid({ tracks, source }: { tracks: TrackCard[]; source: Que
             <Artwork
               image={track.cover}
               kind="cover"
+              seed={track.id}
               className="aspect-square w-full !rounded-lg transition-opacity group-hover:opacity-85"
             />
             <span className="flex min-w-0 flex-col">
@@ -94,7 +100,12 @@ export function ArtistList({ artists }: { artists: ArtistRow[] }) {
             params={{ id: artist.id }}
             className="flex h-14 items-center gap-3.5 rounded-[10px] px-3 text-text no-underline hover:bg-hover"
           >
-            <Artwork image={artist.photo} kind="photo" className="size-11 flex-none" />
+            <Artwork
+              image={artist.photo}
+              kind="photo"
+              seed={artist.id}
+              className="size-11 flex-none"
+            />
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-sm leading-5 font-medium">{artist.name}</span>
               <span className="text-xs leading-4 text-muted">{trackCount(artist.trackCount)}</span>

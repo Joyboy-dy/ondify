@@ -129,7 +129,12 @@ function LibraryPage() {
                     params={{ id: track.id }}
                     className="grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-4 rounded-[10px] px-3 py-2 text-text no-underline hover:bg-hover md:grid-cols-[48px_minmax(0,2fr)_minmax(0,1.4fr)_56px_150px]"
                   >
-                    <Artwork image={track.cover} kind="cover" className="size-12 rounded-lg" />
+                    <Artwork
+                      image={track.cover}
+                      kind="cover"
+                      seed={track.id}
+                      className="size-12 rounded-lg"
+                    />
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-sm leading-5 font-medium">{track.title}</span>
                       <span className="truncate text-xs leading-4 text-muted">

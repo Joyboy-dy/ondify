@@ -10,6 +10,9 @@ import {
   SkipBackIcon,
   SkipForwardIcon,
   SpeakerHighIcon,
+  SpeakerLowIcon,
+  SpeakerSlashIcon,
+  XIcon,
 } from "@phosphor-icons/react/ssr";
 import { formatDuration } from "@ondify/shared";
 import {
@@ -21,12 +24,14 @@ import {
 } from "@ui-sdk/react/slider";
 import { Toggle } from "@ui-sdk/react/toggle";
 import {
+  closePlayer,
   cycleRepeat,
   next,
   previous,
   seek,
   setVolume,
   toggleLyrics,
+  toggleMute,
   togglePlay,
   toggleQueue,
   toggleShuffle,
@@ -184,9 +189,18 @@ export function SeekBar({ stacked = false }: { stacked?: boolean }) {
 
 export function Volume() {
   const volume = usePlayer((s) => s.volume);
+  const Icon = volume === 0 ? SpeakerSlashIcon : volume < 0.5 ? SpeakerLowIcon : SpeakerHighIcon;
   return (
     <div className="flex items-center gap-1">
-      <SpeakerHighIcon size={20} aria-hidden="true" className="mx-2.5 text-text-2" />
+      <button
+        type="button"
+        onClick={toggleMute}
+        aria-label={volume === 0 ? "Remettre le son" : "Couper le son"}
+        aria-keyshortcuts="M"
+        className="grid size-10 place-items-center rounded-full border-0 bg-transparent text-text-2 hover:bg-hover hover:text-text"
+      >
+        <Icon size={20} aria-hidden="true" />
+      </button>
       <Slider
         value={volume}
         min={0}
@@ -204,6 +218,20 @@ export function Volume() {
         </SliderControl>
       </Slider>
     </div>
+  );
+}
+
+/** Stops the listening and hides the bar. */
+export function CloseButton() {
+  return (
+    <button
+      type="button"
+      onClick={closePlayer}
+      aria-label="Fermer le lecteur"
+      className="grid size-10 flex-none place-items-center rounded-full border-0 bg-transparent text-muted hover:bg-hover hover:text-text"
+    >
+      <XIcon size={18} aria-hidden="true" />
+    </button>
   );
 }
 

@@ -2,11 +2,13 @@ import { Elysia } from "elysia";
 import type { Prisma } from "@ondify/db";
 import {
   AI_CATEGORY_KEY,
+  isAdmin,
   type ArtistPage,
   type ArtistRow,
   type CategoryPage,
   type CategoryRow,
   type HomePage,
+  type Role,
   type SearchResults,
   type Shelf,
   type TrackCard,
@@ -22,6 +24,10 @@ const PUBLISHED = {
   status: "READY",
   publishedAt: { not: null },
 } satisfies Prisma.TrackWhereInput;
+
+/** Admins also hear a converted track whose sheet is not saved yet, to check it from the sheet. */
+export const audibleBy = (role: Role): Prisma.TrackWhereInput =>
+  isAdmin(role) ? { status: "READY" } : PUBLISHED;
 
 const CARD = {
   artist: { select: { id: true, name: true } },
@@ -89,11 +95,27 @@ export const listenRoutes = new Elysia()
       prisma.category.findMany({
         where: { tracks: { some: PUBLISHED } },
         orderBy: { name: "asc" },
-        include: PUBLISHED_COUNT,
+        include: {
+          ...PUBLISHED_COUNT,
+          // shortcut: Prisma may read every published link and keep two per category in memory;
+          // fine for a personal library, a lateral join past tens of thousands of tracks.
+          tracks: {
+            where: PUBLISHED,
+            orderBy: { publishedAt: "desc" },
+            take: 2,
+            select: { id: true, cover: true },
+          },
+        },
       }),
       artistRows({}),
     ]);
-    return { categories: categories.map(toCategoryRow), artists };
+    return {
+      categories: categories.map((category) => ({
+        ...toCategoryRow(category),
+        covers: category.tracks.map((track) => ({ id: track.id, cover: imageView(track.cover) })),
+      })),
+      artists,
+    };
   })
 
   .get("/home", async (): Promise<HomePage> => {
@@ -146,9 +168,9 @@ export const listenRoutes = new Elysia()
   })
 
   // Browsers ask for the audio in ranges, to start fast and to seek.
-  .get("/tracks/:id/audio", async ({ params, request, status }) => {
+  .get("/tracks/:id/audio", async ({ actor, params, request, status }) => {
     const track = await prisma.track.findFirst({
-      where: { id: params.id, ...PUBLISHED },
+      where: { id: params.id, ...audibleBy(actor.role) },
       select: { audioKey: true, audioFormat: true, audioBytes: true },
     });
     if (!track?.audioKey || track.audioBytes === null) {

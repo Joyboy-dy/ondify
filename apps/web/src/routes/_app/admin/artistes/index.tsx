@@ -93,7 +93,12 @@ function ArtistsPage() {
                 params={{ id: artist.id }}
                 className="flex items-center gap-4 rounded-[10px] px-3 py-2 text-text no-underline hover:bg-hover"
               >
-                <Artwork image={artist.photo} kind="photo" className="size-12 flex-none" />
+                <Artwork
+                  image={artist.photo}
+                  kind="photo"
+                  seed={artist.id}
+                  className="size-12 flex-none"
+                />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm leading-5 font-medium">{artist.name}</span>
                   <span className="text-xs leading-4 text-muted">{count(artist.trackCount)}</span>

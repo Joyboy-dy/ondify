@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { Shelf } from "@ondify/shared";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { Artwork } from "@/components/artwork";
+import { CategoryArt, categoryName } from "./category-art";
 import { trackCount } from "./track-list";
 
 const FILTERS = [
@@ -63,10 +64,14 @@ export function ShelfList({ shelf, heading }: { shelf: Shelf; heading: "h1" | "h
             shelf.categories.map((category) => (
               <li key={category.id}>
                 <Link to="/categories/$id" params={{ id: category.id }} className={row}>
-                  <Artwork image={null} kind="cover" className="size-11 flex-none !rounded-md" />
+                  <CategoryArt
+                    id={category.id}
+                    covers={category.covers}
+                    className="size-11 flex-none rounded-md"
+                  />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm leading-5 font-medium">
-                      {category.isAi ? "Catégorie IA" : category.name}
+                      {categoryName(category)}
                     </span>
                     <span className="text-xs leading-4 text-muted">
                       Catégorie · {trackCount(category.trackCount)}
@@ -79,7 +84,12 @@ export function ShelfList({ shelf, heading }: { shelf: Shelf; heading: "h1" | "h
             shelf.artists.map((artist) => (
               <li key={artist.id}>
                 <Link to="/artistes/$id" params={{ id: artist.id }} className={row}>
-                  <Artwork image={artist.photo} kind="photo" className="size-11 flex-none" />
+                  <Artwork
+                    image={artist.photo}
+                    kind="photo"
+                    seed={artist.id}
+                    className="size-11 flex-none"
+                  />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm leading-5 font-medium">{artist.name}</span>
                     <span className="text-xs leading-4 text-muted">

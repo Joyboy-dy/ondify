@@ -172,3 +172,8 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   - les barres latérales restent fixes, seul le contenu défile ; le contenu est centré dans l'espace restant, avec une largeur maximale ;
   - Admin : page Catégories à part, recherche, filtre par état et pages de 50 dans la bibliothèque et les artistes (l'adresse garde la recherche et la page) ;
   - les boutons Enregistrer ne s'activent qu'après une modification ; une fiche pas encore publiée affiche Publier.
+- **2026-12-09 · Écoute depuis la fiche, images par défaut, lecteur.**
+  - la fiche d'un morceau prêt a un bouton Écouter sur sa pochette ; les admins peuvent écouter un morceau pas encore publié, les auditeurs toujours pas ;
+  - images par défaut dessinées par DiceBear (CC0) : des ondes aux tons de la marque pour les pochettes et les artistes sans photo, un visage à l'encre pour chaque compte ;
+  - catégories à la manière de Spotify, sans image à importer : une tuile de la teinte de la catégorie, son nom, et ses deux dernières pochettes inclinées dans le coin ; sur l'accueil, la recherche vide, la colonne de gauche et la page de la catégorie ;
+  - lecteur : un bouton ferme la barre (la reprise est oubliée) ; un clic sur le haut-parleur, ou M, coupe le son et le remet au volume d'avant.

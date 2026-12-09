@@ -48,6 +48,7 @@ Stack:
 - validation: zod
 - ui: ui-sdk
 - icons: phosphor
+- avatars: dicebear
 - storage: rustfs
 - storageFallback: cloudflare-r2
 - worker: ffmpeg

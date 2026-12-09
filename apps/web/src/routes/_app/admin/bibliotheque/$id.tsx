@@ -43,6 +43,7 @@ import { Artwork } from "@/components/artwork";
 import { FormAlert } from "@/components/form-alert";
 import { ImagePicker } from "@/features/admin/image-picker";
 import { SheetGone, SheetHeader } from "@/features/admin/sheet-header";
+import { PlayToggle } from "@/features/player/play-toggle";
 import { callApi } from "@/lib/api";
 import { useSubmit } from "@/lib/use-submit";
 import { getTrackSheet } from "@/server/library.functions";
@@ -172,7 +173,23 @@ function SheetForm({
 
       <div className="flex flex-wrap items-start gap-10">
         <div className="flex w-full max-w-[240px] flex-col gap-3">
-          <Artwork image={cover} kind="cover" className="aspect-square w-full" />
+          <div className="relative">
+            <Artwork image={cover} kind="cover" seed={track.id} className="aspect-square w-full" />
+            {track.status === "READY" && track.durationMs !== null ? (
+              <PlayToggle
+                className="absolute right-3 bottom-3"
+                track={{
+                  id: track.id,
+                  title: track.title,
+                  artist: track.artist,
+                  cover,
+                  durationMs: track.durationMs,
+                  isAi: track.isAi,
+                }}
+                source={{ label: "la fiche du morceau", href: `/admin/bibliotheque/${track.id}` }}
+              />
+            ) : null}
+          </div>
           <ImagePicker
             label="Changer la pochette"
             title="Pochette"

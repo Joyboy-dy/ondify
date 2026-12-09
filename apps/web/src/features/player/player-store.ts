@@ -277,6 +277,26 @@ export function setVolume(volume: number) {
   set({ volume });
 }
 
+// The level to come back to after a mute.
+let volumeBeforeMute = 1;
+
+/** A click on the speaker: silence, then the level it had before. */
+export function toggleMute() {
+  if (state.volume > 0) {
+    volumeBeforeMute = state.volume;
+    setVolume(0);
+  } else setVolume(volumeBeforeMute);
+}
+
+/** Closes the bar: playback stops and the listening is not offered again after a reload. */
+export function closePlayer() {
+  audio?.pause();
+  audio?.removeAttribute("src");
+  audio?.load(); // without it the element keeps downloading the old file
+  if (storageKey) localStorage.removeItem(storageKey);
+  set({ ...initial, volume: state.volume });
+}
+
 function changeQueue(change: (queue: Queue) => Queue) {
   if (!state.queue) return;
   set({ queue: change(state.queue) });
