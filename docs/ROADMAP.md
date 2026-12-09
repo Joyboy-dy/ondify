@@ -1,0 +1,127 @@
+# Ondify — Plan de développement
+
+Ce document est la référence de progression du projet. Chaque phase se termine par une
+vérification (lint, types, build, parcours principaux) avant de passer à la suivante.
+Une phase n'empiète pas sur la suivante.
+
+Légende : ✅ terminé · 🚧 en cours · ⏳ à venir
+
+---
+
+## Phase 0 — Fondation technique ⏳
+
+- Monorepo Bun : `apps/web` (TanStack Start), `apps/api` (Elysia), `apps/worker` (créé avec `bun init`, pas de recette Groundwork), `packages/shared` (Zod) et `packages/db` (Prisma 7).
+- Services locaux dans Docker : PostgreSQL 17 (port 5452) et RustFS (API 9019, console 9119).
+- `/api` relayé par le web vers l'API ; ports fixes : web 3190, API 3191.
+- `deploy/Dockerfile` à plusieurs cibles, Compose de développement et de production, CI et publication sur GHCR.
+- AGENTS.md, règles, skills, variables d'environnement d'exemple, `bun run check` au vert.
+- Page de bienvenue aux couleurs d'Ondify (Nuit, Lin, Sable ; Manrope) sur http://localhost:3190.
+
+## Phase 1 — Authentification complète ⏳
+
+Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk/react` et `@ui-sdk/core`, versions épinglées) et Phosphor (`@phosphor-icons/react`, import `/ssr` côté serveur).
+
+- **Connexion :**
+  - par e-mail et mot de passe seulement : `emailAndPassword.disableSignUp: true`, aucun fournisseur social ;
+  - limite de tentatives (rate limit de Better Auth) et message d'erreur unique, qui ne dit pas si le compte existe ;
+  - déconnexion depuis le menu du compte.
+- **Premier compte, le super admin :**
+  - son e-mail est dans `SUPER_ADMIN_EMAIL` ;
+  - au premier démarrage sans super admin, l'API écrit dans ses journaux un lien de création à usage unique, valable 24 h ;
+  - ce lien ouvre « Crée ton mot de passe » : le compte naît avec le rôle super admin ;
+  - sans ce lien, personne ne peut réclamer cette adresse avant le propriétaire ;
+  - le super admin ne peut être ni rétrogradé ni banni depuis l'interface.
+- **Invitations :**
+  - table `invitation` : jeton aléatoire de 128 bits stocké haché, rôle (auditeur, ou admin si c'est le super admin qui invite), expiration à 7 jours, `usedAt`, `usedBy`, `revokedAt`, `createdBy` ;
+  - l'écran Admin · Invitations crée le lien, le copie, affiche les états en toutes lettres et permet de révoquer ;
+  - `/i/:jeton` ouvre l'écran Rejoindre (nom, e-mail, mot de passe) ;
+  - le compte est créé côté serveur dans une transaction qui marque le lien utilisé ; à tester en premier : `createUser` du plugin `admin` avec l'inscription fermée ;
+  - un lien expiré, déjà utilisé ou révoqué affiche un message clair : demander un nouveau lien à la personne qui l'a envoyé.
+- **Mot de passe oublié, sans e-mail :**
+  - la page de connexion dit de demander un lien à la personne qui gère l'appli ;
+  - dans Admin · Équipe, l'admin crée un lien de réinitialisation à usage unique, valable 24 h, et l'envoie lui-même ;
+  - la page de réinitialisation demande le nouveau mot de passe, puis ferme toutes les sessions du compte ;
+  - un lien expiré ou déjà utilisé affiche un message clair.
+- **Vérification d'adresse :** aucune, puisqu'aucun e-mail n'est envoyé. L'adresse sert d'identifiant, et le lien d'invitation prouve qu'on a été invité.
+- **Rôles** (matrice de `actors.md`, contrôle d'accès du plugin `admin`) :
+  - super admin : tout, plus l'équipe, le quota et le stockage de secours ;
+  - admin : importer, modifier et supprimer des morceaux et des fiches, gérer les paroles, inviter et retirer des auditeurs ;
+  - auditeur : écouter, découvrir, télécharger.
+  - Retirer l'accès d'une personne : `banUser` et fermeture de ses sessions.
+- **Organisations :** aucune, une seule bibliothèque.
+- **Protection des espaces :**
+  - tout demande une session, sauf la connexion, `/i/:jeton` et la réinitialisation ;
+  - sans session, redirection vers la connexion avec retour à la page demandée ;
+  - connecté, les pages de connexion et d'invitation renvoient à l'accueil ;
+  - `/admin` est réservé aux admins (403 sinon), le stockage et l'équipe au super admin ;
+  - chaque route de l'API vérifie le rôle, et pas seulement l'interface.
+- **Interface :**
+  - erreurs traduites en français et états de chargement sur chaque bouton ;
+  - écrans Connexion et Rejoindre fidèles au canevas validé, avec affichage du mot de passe (UI SDK Password Input) ;
+  - icônes Phosphor, pas d'avatars.
+- **Mode de développement :** comptes de test (super admin, admin, auditeur) créés par un script de seed, mots de passe de test dans le fichier de seed, et lien de premier compte affiché dans la console.
+- **Tests E2E :**
+  - premier compte du super admin ;
+  - invitation puis rejoindre ;
+  - lien expiré ou déjà utilisé ;
+  - connexion et déconnexion ;
+  - un auditeur refusé sur `/admin`.
+
+## Phase 2 — Stockage, import et conversion ⏳
+
+- Client S3 (`Bun.S3Client`) sur les variables `S3_*`, bucket `ondify` créé au démarrage en local.
+- RustFS 1.0.7 ajouté au Compose de production (volume sur le disque du serveur, console non publiée), quota sur le bucket en filet de sécurité.
+- Import par le navigateur, plusieurs fichiers à la fois, en flux vers l'API. Le quota de l'appli est vérifié avant d'écrire ; un import refusé affiche l'espace utilisé, l'espace restant et le lien vers le réglage.
+- Table `jobs` dans PostgreSQL. Le worker la lit avec `FOR UPDATE SKIP LOCKED` et réessaie avec un délai croissant.
+- Worker : image avec ffmpeg. Il fait :
+  - l'empreinte du fichier (doublons) ;
+  - la conversion WAV et FLAC → AAC 256 kbit/s (M4A) ;
+  - rien sur les MP3 et M4A, gardés tels quels ;
+  - la durée, les tags et la pochette intégrée ;
+  - la suppression de l'original temporaire.
+- Écran Admin · Importer : états en toutes lettres, progression de la conversion, doublon ignoré, refus.
+- Écran Admin · Stockage (super admin) : espace utilisé, quota réglable, emplacement des fichiers, réglage de R2 et marche à suivre `rclone sync`.
+
+## Phase 3 — Fiches, catégories et images ⏳
+
+- Fiche morceau : titre, artiste (choisir ou créer), catégories, licence. La case « généré par IA » range le morceau dans la catégorie IA. Un morceau reste invisible aux auditeurs tant que sa fiche n'est pas enregistrée.
+- Fiche artiste : nom, photo, bio, liens, morceaux. Gestion des catégories.
+- Images, dans l'ordre :
+  - pochette intégrée au fichier ;
+  - recherche dans MusicBrainz et Cover Art Archive (une requête par seconde, User-Agent `Ondify/<version> (<contact>)`) ;
+  - photo d'artiste par Wikidata (P18), avec sa licence et son auteur lus dans Wikimedia Commons ;
+  - import à la main.
+  L'admin choisit parmi les propositions ; une copie va dans RustFS avec la source et le crédit.
+- Composants UI SDK de l'admin : Field, Combobox, Switch, File Input, Segmented Control, Alert Dialog, Toast.
+
+## Phase 4 — Écoute ⏳
+
+- Accueil : reprise de la dernière écoute, ajouts récents, catégorie IA, artistes. Recherche par titre ou par artiste. Pages catégorie, artiste et album.
+- Lecteur persistant entre les pages :
+  - file d'attente (glisser pour réordonner), suivant et précédent, aléatoire et répétition ;
+  - barre de lecture en onde (UI SDK Slider), volume ;
+  - raccourcis clavier : Espace, ←, →, L, Q ;
+  - Media Session API (commandes du système et de l'écran verrouillé).
+- Lecteur plein écran (web) et lecteur mobile (UI SDK Drawer), fidèles au canevas.
+- Lecture par plages (`Range`) à travers le relais `/api`, à vérifier dès le début de la phase.
+
+## Phase 5 — Paroles ⏳
+
+- Paroles stockées en LRC. Admin : coller les paroles, voir le calage sur la forme d'onde et corriger une ligne à la main.
+- Service `align` (Python, WhisperX, BSD-2-Clause) dans son conteneur, sur le processeur du serveur. Il cale les paroles connues ; le worker lui confie la tâche et signale les lignes incertaines.
+- Paroles en direct dans le lecteur : ligne en cours en clair, défilement, toucher une ligne pour y aller.
+
+## Phase 6 — Hors ligne et agents ⏳
+
+- Appli installable : manifeste et service worker écrits à la main (pas de vite-plugin-pwa : TanStack/router#4988).
+- Télécharger un morceau ou un album : fichiers et pochettes dans Cache Storage, liste dans IndexedDB, place utilisée affichée, reprise au retour du réseau. Écran Hors ligne fidèle au canevas.
+- Outils WebMCP de l'espace admin (`document.modelContext.registerTool`, seulement si le navigateur le propose), avec le skill `ui-sdk` :
+  - créer, renommer et ranger des catégories ;
+  - remplir une fiche morceau ou artiste ;
+  - chercher et poser une pochette ou une photo ;
+  - lister les morceaux sans fiche ;
+  - créer un lien d'invitation.
+  Mêmes routes et mêmes droits que l'admin connecté ; une suppression demande une confirmation dans la page.
+- Tests E2E : écouter hors ligne (réseau coupé dans le navigateur de test).
+
+## Journal

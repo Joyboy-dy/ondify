@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ondify · Lecteur (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:Manrope,sans-serif;cursor:pointer}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.glass{background:rgba(26,24,22,.45);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);border:1px solid rgba(237,235,230,.1)}
+.ib{width:44px;height:44px;border:0;border-radius:12px;background:none;color:#D6D3CD;display:flex;align-items:center;justify-content:center}
+.cv{position:relative;overflow:hidden;container-type:inline-size;flex:none}
+.c1{background:radial-gradient(circle at 50% 74%,#E8DCC8 0 20%,transparent 20.5%),linear-gradient(#24434E 0 66%,#16303A 66%)}
+.c2{background:repeating-radial-gradient(circle at 0 100%,#B5573A 0 7%,#C76A4A 7% 7.8%)}
+.c3{background:radial-gradient(circle at 68% 32%,#EDE6D6 0 14%,transparent 14.5%),#16181D}
+.c4{background:#E6E0D4}.c4::after{content:"sel";position:absolute;left:7%;bottom:-6%;font:500 52cqw/1 Manrope,sans-serif;letter-spacing:-.04em;color:#161616}
+.c5{background:linear-gradient(135deg,#C9A13B 0 44%,#151515 44% 58%,#C9A13B 58%)}
+.c6{background:radial-gradient(ellipse at 50% 115%,rgba(237,235,230,.42),transparent 58%),linear-gradient(#5B4E6E,#2B2537)}
+.c7{background:radial-gradient(circle at 36% 40%,#D9793A 0 23%,transparent 23.5%),#3E5A3B}
+.c8{background:radial-gradient(circle at 58% 44%,rgba(242,238,230,.8),transparent 46%),#5D5956}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif">
+<div aria-hidden="true" class="cv c2" style="position: absolute; inset: -30%; filter: blur(80px); opacity: 0.7"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(14,13,12,0.45)"></div>
+<div style="position: relative; padding: 12px 24px 24px; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; justify-content: space-between; margin: 0 -12px">
+<button type="button" class="ib" aria-label="Réduire le lecteur"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.caret}}"></path></svg></button>
+<div style="display: flex; flex-direction: column; align-items: center"><span style="font-size: 12px; line-height: 16px; color: #C9C6C0">Lecture depuis</span><span style="font-size: 14px; line-height: 20px; font-weight: 500">Catégorie IA</span></div>
+<button type="button" class="ib" aria-label="Plus d'actions"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.dots}}"></path></svg></button>
+</header>
+<div class="cv c2" style="margin-top: 20px; width: 342px; height: 342px; border-radius: 16px; box-shadow: 0 28px 70px rgba(0,0,0,0.5)"></div>
+<div style="margin-top: 24px; display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; display: flex; flex-direction: column"><h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 500">Les heures lentes</h1><span style="font-size: 14px; line-height: 20px; color: #C9C6C0">Généré par IA</span></div>
+<span role="img" aria-label="Sur cet appareil" class="ib" style="margin-right: -10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.checkf}}"></path></svg></span>
+</div>
+<div role="slider" tabindex="0" aria-label="Position dans le morceau" aria-valuemin="0" aria-valuemax="188" aria-valuenow="72" aria-valuetext="1:12 sur 3:08" style="position: relative; margin-top: 20px; height: 20px">
+<svg aria-hidden="true" viewBox="0 0 1000 24" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><path d="{{wv.rest}}" fill="none" stroke="rgba(237,235,230,0.28)" stroke-width="2" vector-effect="non-scaling-stroke"></path><path d="{{wv.played}}" fill="none" stroke="#D4B48C" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg>
+<div style="position: absolute; left: 38%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #EDEBE6"></div>
+</div>
+<div style="margin-top: 6px; display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: #C9C6C0; font-variant-numeric: tabular-nums"><span>1:12</span><span>−1:56</span></div>
+<div style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between">
+<button type="button" class="ib" aria-label="Lecture aléatoire" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.shuffle}}"></path></svg></button>
+<button type="button" class="ib" aria-label="Précédent" style="width: 56px; height: 56px; color: #EDEBE6"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.prev}}"></path></svg></button>
+<button type="button" aria-label="Pause" style="width: 68px; height: 68px; border: 0; border-radius: 50%; background: #EDEBE6; color: #121212; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.pause}}"></path></svg></button>
+<button type="button" class="ib" aria-label="Suivant" style="width: 56px; height: 56px; color: #EDEBE6"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.next}}"></path></svg></button>
+<button type="button" class="ib" aria-label="Répéter" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.repeat}}"></path></svg></button>
+</div>
+<div style="margin: 8px -10px 0; display: flex; justify-content: space-between">
+<span role="img" aria-label="Volume du téléphone" class="ib"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.speaker}}"></path></svg></span>
+<button type="button" class="ib" aria-label="À suivre"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.queue}}"></path></svg></button>
+</div>
+<section class="glass" aria-label="Paroles" style="margin-top: 16px; border-radius: 16px; padding: 16px 16px 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.quotes}}"></path></svg>Paroles</h2><button type="button" style="padding: 6px 0; border: 0; background: none; color: #C9C6C0; font-size: 14px">Plein écran</button></div>
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="4">
+<p style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; color: {{l.color}}">{{l.text}}</p>
+</sc-for>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const wave = (x) => { let d = 'M0 12'; for (let i = 20; i <= x; i += 20) d += ' Q' + (i - 10) + ' ' + ((i / 20) % 2 ? 0 : 24) + ' ' + i + ' 12'; return { played: d, rest: 'M' + x + ' 12 L1000 12' }; };
+return {
+ic: { caret: 'M212.24,100.24l-80,80a6,6,0,0,1-8.48,0l-80-80a6,6,0,0,1,8.48-8.48L128,167.51l75.76-75.75a6,6,0,0,1,8.48,8.48Z', dots: 'M138,128a10,10,0,1,1-10-10A10,10,0,0,1,138,128ZM60,118a10,10,0,1,0,10,10A10,10,0,0,0,60,118Zm136,0a10,10,0,1,0,10,10A10,10,0,0,0,196,118Z', checkf: 'M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z', shuffle: 'M236.24,179.76a6,6,0,0,1,0,8.48l-24,24a6,6,0,0,1-8.48-8.48L217.52,190H200.94a70.16,70.16,0,0,1-57-29.31l-41.710-58.4A58.11,58.11,0,0,0,55.06,78H32a6,6,0,0,1,0-12H55.06a70.16,70.16,0,0,1,57,29.31l41.71,58.4A58.11,58.11,0,0,0,200.94,178h16.58l-13.76-13.76a6,6,0,0,1,8.48-8.48Zm-92.06-74.41a5.91,5.91,0,0,0,3.48,1.12,6,6,0,0,0,4.89-2.51l1.19-1.67A58.11,58.11,0,0,1,200.94,78h16.58L203.76,91.76a6,6,0,1,0,8.48,8.48l24-24a6,6,0,0,0,0-8.48l-24-24a6,6,0,0,0-8.48,8.48L217.52,66H200.94a70.16,70.16,0,0,0-57,29.31L142.78,97A6,6,0,0,0,144.18,105.35Zm-32.36,45.3a6,6,0,0,0-8.37,1.39l-1.19,1.67A58.11,58.11,0,0,1,55.06,178H32a6,6,0,0,0,0,12H55.06a70.16,70.16,0,0,0,57-29.31l1.19-1.67A6,6,0,0,0,111.82,150.65Z', prev: 'M208,47.88V208.12a16,16,0,0,1-24.43,13.43L64,146.77V216a8,8,0,0,1-16,0V40a8,8,0,0,1,16,0v69.23L183.57,34.45A15.95,15.95,0,0,1,208,47.88Z', pause: 'M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z', next: 'M208,40V216a8,8,0,0,1-16,0V146.77L72.43,221.55A15.95,15.95,0,0,1,48,208.12V47.88A15.95,15.95,0,0,1,72.43,34.45L192,109.23V40a8,8,0,0,1,16,0Z', repeat: 'M26,128A70.08,70.08,0,0,1,96,58H209.51L195.76,44.24a6,6,0,0,1,8.48-8.48l24,24a6,6,0,0,1,0,8.48l-24,24a6,6,0,0,1-8.48-8.48L209.51,70H96a58.07,58.07,0,0,0-58,58,6,6,0,0,1-12,0Zm198-6a6,6,0,0,0-6,6,58.07,58.07,0,0,1-58,58H46.49l13.75-13.76a6,6,0,0,0-8.48-8.48l-24,24a6,6,0,0,0,0,8.48l24,24a6,6,0,0,0,8.48-8.48L46.49,198H160a70.08,70.08,0,0,0,70-70A6,6,0,0,0,224,122Z', speaker: 'M154.64,26.61a6,6,0,0,0-6.32.65L77.94,82H32A14,14,0,0,0,18,96v64a14,14,0,0,0,14,14H77.94l70.38,54.74A6,6,0,0,0,158,224V32A6,6,0,0,0,154.64,26.61ZM30,160V96a2,2,0,0,1,2-2H74v68H32A2,2,0,0,1,30,160Zm116,51.73L86,165.07V90.93l60-46.66Zm50.53-108.85a38,38,0,0,1,0,50.24,6,6,0,1,1-9-7.94,26,26,0,0,0,0-34.37,6,6,0,0,1,9-7.93ZM246,128a77.86,77.86,0,0,1-19.86,52,6,6,0,1,1-8.94-8,66,66,0,0,0,0-88,6,6,0,1,1,8.94-8A77.86,77.86,0,0,1,246,128Z', queue: 'M34,64a6,6,0,0,1,6-6H216a6,6,0,0,1,0,12H40A6,6,0,0,1,34,64Zm102,58H40a6,6,0,0,0,0,12h96a6,6,0,0,0,0-12Zm0,64H40a6,6,0,0,0,0,12h96a6,6,0,0,0,0-12Zm110-26a6,6,0,0,1-2.82,5.09l-64,40A6,6,0,0,1,170,200V120a6,6,0,0,1,9.18-5.09l64,40A6,6,0,0,1,246,160Zm-17.32,0L182,130.83v58.34Z', quotes: 'M100,58H40A14,14,0,0,0,26,72v64a14,14,0,0,0,14,14h62v10a34,34,0,0,1-34,34,6,6,0,0,0,0,12,46.06,46.06,0,0,0,46-46V72A14,14,0,0,0,100,58Zm2,80H40a2,2,0,0,1-2-2V72a2,2,0,0,1,2-2h60a2,2,0,0,1,2,2ZM216,58H156a14,14,0,0,0-14,14v64a14,14,0,0,0,14,14h62v10a34,34,0,0,1-34,34,6,6,0,0,0,0,12,46.06,46.06,0,0,0,46-46V72A14,14,0,0,0,216,58Zm2,80H156a2,2,0,0,1-2-2V72a2,2,0,0,1,2-2h60a2,2,0,0,1,2,2Z' },
+wv: wave(380),
+lines: [
+{ text: 'Je laisse la lampe allumée pour toi', color: 'rgba(237,235,230,0.4)' },
+{ text: 'Les heures lentes passent sans faire de bruit', color: '#EDEBE6' },
+{ text: 'Comme la mer qui recule sous la lune', color: 'rgba(237,235,230,0.55)' },
+{ text: 'On parlera demain, ou pas du tout', color: 'rgba(237,235,230,0.55)' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

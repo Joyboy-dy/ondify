@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ondify · Admin · Importer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+@@HEAD@@
+<style>
+body{margin:0;background:#121212}
+a{color:inherit;text-decoration:none}
+button{font-family:Manrope,sans-serif;cursor:pointer}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.row:hover{background:rgba(237,235,230,.05)}
+.tr{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.8fr) minmax(0,2.2fr) 128px 148px;align-items:center;gap:20px;padding:0 12px}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif; display: flex; flex-wrap: wrap">
+@@ADMINASIDE@@
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 40px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 500">Importer</h1><p style="margin: 0; font-size: 14px; line-height: 20px; color: #8A8884">Plusieurs fichiers à la fois. Les doublons sont repérés avant l'import.</p></div>
+<div style="flex: 0 1 300px; display: flex; flex-direction: column; gap: 8px; font-variant-numeric: tabular-nums">
+<div style="display: flex; justify-content: space-between; font-size: 14px; line-height: 20px"><span>7,2 Go sur 10 Go</span><span style="color: #8A8884">2,8 Go libres</span></div>
+<div role="meter" aria-label="Espace utilisé" aria-valuemin="0" aria-valuemax="10" aria-valuenow="7.2" aria-valuetext="7,2 Go sur 10 Go" style="height: 4px; border-radius: 2px; background: rgba(237,235,230,0.12)"><div style="width: 72%; height: 4px; border-radius: 2px; background: #EDEBE6"></div></div>
+</div>
+</div>
+<div style="border: 1px dashed rgba(237,235,230,0.22); border-radius: 16px; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; background: rgba(237,235,230,0.02)">
+<svg aria-hidden="true" width="32" height="32" viewBox="0 0 256 256" fill="#C9C6C0"><path d="{{ic.upload}}"></path></svg>
+<p style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 500">Dépose tes morceaux ici</p>
+<p style="margin: 0; max-width: 520px; font-size: 14px; line-height: 20px; color: #8A8884">WAV et FLAC passent en AAC 256 kbit/s, sans différence à l'écoute. MP3 et M4A restent tels quels.</p>
+<button type="button" style="margin-top: 8px; height: 40px; padding: 0 16px; border: 1px solid rgba(237,235,230,0.18); border-radius: 10px; background: none; color: #EDEBE6; font-size: 14px; font-weight: 500">Choisir des fichiers</button>
+</div>
+<section aria-label="Fichiers déposés" style="display: flex; flex-direction: column">
+<div class="tr" style="height: 32px; font-size: 12px; line-height: 16px; color: #8A8884"><span>Fichier</span><span>Format</span><span>État</span><span>Catégorie</span><span></span></div>
+<sc-for list="{{files}}" as="f" hint-placeholder-count="5">
+<div class="tr row" style="min-height: 64px; border-top: 1px solid rgba(237,235,230,0.07); border-radius: 0; font-variant-numeric: tabular-nums">
+<span style="font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere">{{f.name}}</span>
+<span style="font-size: 14px; line-height: 20px; color: #8A8884">{{f.format}}</span>
+<span style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 20px; color: {{f.color}}">{{f.state}}<sc-if value="{{f.busy}}" hint-placeholder-val="{{false}}"><span style="height: 2px; border-radius: 1px; background: rgba(237,235,230,0.12)"><span style="display: block; width: 45%; height: 2px; border-radius: 1px; background: #EDEBE6"></span></span></sc-if></span>
+<span style="font-size: 14px; line-height: 20px">
+<sc-if value="{{f.canIa}}" hint-placeholder-val="{{true}}"><label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer"><input type="checkbox" checked="{{f.ia}}" style="width: 16px; height: 16px; margin: 0; accent-color: #EDEBE6">IA</label></sc-if>
+</span>
+<span style="display: flex; justify-content: flex-end">
+<sc-if value="{{f.describe}}" hint-placeholder-val="{{true}}"><a href="Admin-morceau.dc.html" style="height: 36px; padding: 0 14px; border-radius: 10px; background: #EDEBE6; color: #121212; font-size: 14px; line-height: 36px; font-weight: 500">Décrire</a></sc-if>
+<sc-if value="{{f.dup}}" hint-placeholder-val="{{false}}"><button type="button" style="height: 36px; padding: 0 14px; border: 1px solid rgba(237,235,230,0.18); border-radius: 10px; background: none; color: #EDEBE6; font-size: 14px; font-weight: 500">Ignorer</button></sc-if>
+<sc-if value="{{f.full}}" hint-placeholder-val="{{false}}"><a href="Admin-stockage.dc.html" style="font-size: 14px; line-height: 20px; color: #D4B48C; text-decoration: underline; text-underline-offset: 4px">Agrandir le quota</a></sc-if>
+</span>
+</div>
+</sc-for>
+</section>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: #8A8884">Un morceau reste invisible pour les auditeurs tant que sa fiche n'est pas enregistrée.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const ic = @@IC:notes,upload,mic,link,users,drives,back@@;
+const ACTIVE = 'Importer';
+@@NAVJS@@
+const f = (name, format, state, extra) => ({ name, format, state, color: '#EDEBE6', busy: false, canIa: false, ia: false, describe: false, dup: false, full: false, ...extra });
+return { ic, nav, files: [
+f('heures-lentes-master.wav', 'WAV 48,2 Mo → AAC 7,4 Mo', 'Converti', { canIa: true, ia: true, describe: true }),
+f('nuit-claire.wav', 'WAV 51,7 Mo', 'Conversion en AAC · 45 %', { color: '#8A8884', busy: true, canIa: true, ia: true }),
+f('sel-lina-sorel.mp3', 'MP3 8,1 Mo, gardé tel quel', 'Prêt', { canIa: true, describe: true }),
+f('maree-basse.mp3', 'MP3 9,4 Mo', 'Déjà dans la bibliothèque : Marée basse, Atelier Nord', { color: '#8A8884', dup: true }),
+f('session-live.wav', 'WAV 3,1 Go', 'Refusé : il reste 2,8 Go sur les 10 Go', { color: '#D4B48C', full: true })
+] };
+}
+}
+</script>
+</body>
+</html>

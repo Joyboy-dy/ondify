@@ -1,0 +1,58 @@
+import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
+
+/** Internal URL of the API (never exposed to the browser). */
+export function getApiUrl(): string {
+  return process.env.API_INTERNAL_URL ?? "http://localhost:3191";
+}
+
+/**
+ * Address of the visitor. Behind a TLS reverse proxy, only the last `X-Forwarded-For` entry
+ * (added by the proxy) is trustworthy: anything before it was sent by the client.
+ */
+function clientIp(): string | undefined {
+  const forwarded = getRequestHeader("x-forwarded-for");
+  const last = forwarded?.split(",").at(-1)?.trim();
+  return last || getRequestIP() || undefined;
+}
+
+const HOP_BY_HOP_HEADERS = ["host", "connection", "keep-alive", "transfer-encoding", "upgrade"];
+
+/**
+ * Forwards a browser request to the API so that the app and `/api/*` share one origin
+ * (first-party cookies, no CORS).
+ */
+export async function proxyToApi(request: Request): Promise<Response> {
+  const url = new URL(request.url);
+  const target = new URL(url.pathname + url.search, getApiUrl());
+
+  const headers = new Headers(request.headers);
+  for (const header of HOP_BY_HOP_HEADERS) headers.delete(header);
+  // Behind a TLS reverse proxy the request reaches this server in plain HTTP: keep the scheme
+  // and host the proxy saw (secure cookies, redirects and origin checks depend on them).
+  headers.set("x-forwarded-host", request.headers.get("x-forwarded-host") ?? url.host);
+  headers.set(
+    "x-forwarded-proto",
+    request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", ""),
+  );
+  const ip = clientIp();
+  if (ip) headers.set("x-forwarded-for", ip);
+
+  const hasBody = request.method !== "GET" && request.method !== "HEAD";
+  const upstream = await fetch(target, {
+    method: request.method,
+    headers,
+    body: hasBody ? await request.arrayBuffer() : undefined,
+    redirect: "manual",
+  });
+
+  // fetch() already decoded the body: drop headers describing the original encoding.
+  const responseHeaders = new Headers(upstream.headers);
+  responseHeaders.delete("content-encoding");
+  responseHeaders.delete("content-length");
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: responseHeaders,
+  });
+}

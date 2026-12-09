@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ondify · Admin · Stockage</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+@@HEAD@@
+<style>
+body{margin:0;background:#121212}
+a{color:inherit;text-decoration:none}
+button{font-family:Manrope,sans-serif;cursor:pointer}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.row:hover{background:rgba(237,235,230,.05)}
+.st{width:44px;height:44px;border:0;background:none;color:#EDEBE6;display:flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif; display: flex; flex-wrap: wrap">
+@@ADMINASIDE@@
+<main style="flex: 999 1 560px; min-width: 0; max-width: 1040px; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 500">Stockage</h1><p style="margin: 0; font-size: 14px; line-height: 20px; color: #8A8884">Réservé au super admin.</p></div>
+<section aria-label="Espace utilisé" style="display: flex; flex-direction: column; gap: 16px; font-variant-numeric: tabular-nums">
+<p style="margin: 0; display: flex; align-items: baseline; gap: 12px"><span style="font-size: 40px; line-height: 48px; font-weight: 500">7,2 Go</span><span style="font-size: 16px; line-height: 24px; color: #8A8884">utilisés sur 10 Go</span></p>
+<div role="meter" aria-label="Espace utilisé" aria-valuemin="0" aria-valuemax="10" aria-valuenow="7.2" aria-valuetext="7,2 Go sur 10 Go" style="height: 6px; border-radius: 3px; background: rgba(237,235,230,0.12)"><div style="width: 72%; height: 6px; border-radius: 3px; background: #EDEBE6"></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 40px; font-size: 14px; line-height: 20px; color: #8A8884"><span><span style="color: #EDEBE6">2,8 Go</span> libres</span><span>Environ 1 500 morceaux tiennent dans 10 Go</span><span>200 Go sur le serveur</span></div>
+</section>
+<section aria-label="Quota" style="padding: 24px; border-radius: 16px; background: #181818; border: 1px solid rgba(237,235,230,0.08); display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px">
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 500">Quota de l'appli</h2><p style="margin: 0; font-size: 14px; line-height: 20px; color: #8A8884">Au-delà, l'import est refusé avec un message clair. Le reste du serveur reste libre.</p></div>
+<div role="group" aria-label="Quota en Go" style="display: flex; align-items: center; height: 44px; border: 1px solid rgba(237,235,230,0.14); border-radius: 10px; overflow: hidden">
+<button type="button" class="st" aria-label="Retirer 1 Go"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M216,134H40a6,6,0,0,1,0-12H216a6,6,0,0,1,0,12Z"></path></svg></button>
+<input type="text" inputmode="numeric" aria-label="Quota" value="20 Go" style="width: 72px; height: 44px; border: 0; border-left: 1px solid rgba(237,235,230,0.1); border-right: 1px solid rgba(237,235,230,0.1); background: none; color: #EDEBE6; text-align: center; font: 500 16px Manrope, sans-serif">
+<button type="button" class="st" aria-label="Ajouter 1 Go"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.plus}}"></path></svg></button>
+</div>
+<button type="button" style="height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #D4B48C; color: #121212; font-size: 14px; font-weight: 500">Passer à 20 Go</button>
+</section>
+<section aria-label="Emplacement des fichiers" style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 500">Où sont rangés les fichiers</h2>
+<div class="row" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) 220px; align-items: center; gap: 20px; padding: 16px 12px; border-radius: 10px">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 256 256" fill="#C9C6C0"><path d="{{ic.drives}}"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; line-height: 24px; font-weight: 500">Sur le serveur, avec RustFS</span><span style="font-size: 14px; line-height: 20px; color: #8A8884">Les morceaux restent sur le disque du serveur Hostinger.</span></div>
+<span style="text-align: right; font-size: 14px; line-height: 20px">Utilisé en ce moment</span>
+</div>
+<div class="row" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) 220px; align-items: center; gap: 20px; padding: 16px 12px; border-radius: 10px; border-top: 1px solid rgba(237,235,230,0.07)">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 256 256" fill="#C9C6C0"><path d="{{ic.cloudok}}"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; line-height: 24px; font-weight: 500">Cloudflare R2, en secours</span><span style="font-size: 14px; line-height: 20px; color: #8A8884">Pour changer de serveur ou garder une copie ailleurs. La recopie se fait avec rclone, étape par étape.</span></div>
+<div style="display: flex; align-items: center; justify-content: flex-end; gap: 16px"><span style="font-size: 14px; line-height: 20px; color: #8A8884">Pas encore réglé</span><button type="button" style="height: 36px; padding: 0 14px; border: 1px solid rgba(237,235,230,0.18); border-radius: 10px; background: none; color: #EDEBE6; font-size: 14px; font-weight: 500">Régler</button></div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const ic = @@IC:notes,upload,mic,link,users,drives,back,plus,cloudok@@;
+const ACTIVE = 'Stockage';
+@@NAVJS@@
+return { ic, nav };
+}
+}
+</script>
+</body>
+</html>

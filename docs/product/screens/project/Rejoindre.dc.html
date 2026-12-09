@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ondify · Rejoindre</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:Manrope,sans-serif;cursor:pointer}
+input::placeholder{color:#8A8884}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.f{height:52px;box-sizing:border-box;padding:0 16px;background:rgba(30,30,30,.72);border:1px solid rgba(237,235,230,.1);border-radius:12px;color:#EDEBE6;font:400 16px Manrope,sans-serif;width:100%}
+.f:focus{border-color:rgba(237,235,230,.32);outline:none}
+.cv{position:relative;overflow:hidden;container-type:inline-size;flex:none}
+.c1{background:radial-gradient(circle at 50% 74%,#E8DCC8 0 20%,transparent 20.5%),linear-gradient(#24434E 0 66%,#16303A 66%)}
+.c2{background:repeating-radial-gradient(circle at 0 100%,#B5573A 0 7%,#C76A4A 7% 7.8%)}
+.c3{background:radial-gradient(circle at 68% 32%,#EDE6D6 0 14%,transparent 14.5%),#16181D}
+.c4{background:#E6E0D4}.c4::after{content:"sel";position:absolute;left:7%;bottom:-6%;font:500 52cqw/1 Manrope,sans-serif;letter-spacing:-.04em;color:#161616}
+.c5{background:linear-gradient(135deg,#C9A13B 0 44%,#151515 44% 58%,#C9A13B 58%)}
+.c6{background:radial-gradient(ellipse at 50% 115%,rgba(237,235,230,.42),transparent 58%),linear-gradient(#5B4E6E,#2B2537)}
+.c7{background:radial-gradient(circle at 36% 40%,#D9793A 0 23%,transparent 23.5%),#3E5A3B}
+.c8{background:radial-gradient(circle at 58% 44%,rgba(242,238,230,.8),transparent 46%),#5D5956}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif">
+<div aria-hidden="true" class="cv c2" style="position: absolute; right: -120px; top: -80px; width: 320px; height: 320px; border-radius: 50%; filter: blur(80px); opacity: 0.3"></div>
+<div style="position: relative; height: 100%; box-sizing: border-box; padding: 40px 24px 32px; display: flex; flex-direction: column">
+<img src="/_blob/4bab20bc03cd4ac0007c055ce52473e7" alt="Ondify" style="width: 34px; height: 50px; object-fit: contain; object-position: left">
+<div style="margin-top: 32px; display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0 0 4px; font-size: 14px; line-height: 20px; font-weight: 500; color: #D4B48C">Invitation · accès auditeur</p>
+<h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 500">Bienvenue sur Ondify</h1>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #8A8884">On t'ouvre une bibliothèque de musique. Crée ton compte pour l'écouter, sans pub et même hors ligne.</p>
+</div>
+<form style="margin-top: 32px; display: flex; flex-direction: column; gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #C9C6C0">Ton nom
+<input class="f" type="text" autocomplete="name" placeholder="Comment on t'appelle">
+</label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #C9C6C0">E-mail
+<input class="f" type="email" autocomplete="email" placeholder="toi@exemple.fr">
+</label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #C9C6C0">Mot de passe
+<span style="position: relative; display: block"><input class="f" type="password" autocomplete="new-password" placeholder="Choisis-en un solide" style="padding-right: 52px"><button type="button" aria-label="Afficher le mot de passe" aria-pressed="false" style="position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: #8A8884; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.eye}}"></path></svg></button></span>
+</label>
+<button type="submit" style="margin-top: 8px; height: 52px; border: 0; border-radius: 26px; background: #D4B48C; color: #121212; font-size: 16px; font-weight: 500">Créer mon compte</button>
+</form>
+<p style="margin: auto 0 0; display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 20px; color: #8A8884"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" style="flex: none"><path d="{{ic.link}}"></path></svg><span>Ce lien sert une seule fois et expire le 16 décembre. S'il a expiré, demande-en un nouveau à la personne qui te l'a envoyé.</span></p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { ic: { eye: 'M245.48,125.57c-.34-.78-8.66-19.23-27.24-37.81C201,70.54,171.38,50,128,50S55,70.54,37.76,87.76c-18.58,18.58-26.9,37-27.24,37.81a6,6,0,0,0,0,4.88c.34.77,8.66,19.22,27.24,37.8C55,185.47,84.62,206,128,206s73-20.53,90.24-37.75c18.58-18.58,26.9-37,27.24-37.8A6,6,0,0,0,245.48,125.57ZM128,194c-31.38,0-58.78-11.42-81.45-33.93A134.77,134.77,0,0,1,22.69,128,134.56,134.56,0,0,1,46.55,95.94C69.22,73.42,96.62,62,128,62s58.78,11.42,81.45,33.94A134.56,134.56,0,0,1,233.31,128C226.94,140.21,195,194,128,194Zm0-112a46,46,0,1,0,46,46A46.06,46.06,0,0,0,128,82Zm0,80a34,34,0,1,1,34-34A34,34,0,0,1,128,162Z', link: 'M164.25,91.75a6,6,0,0,1,0,8.49l-64,64a6,6,0,0,1-8.49-8.48l64-64A6,6,0,0,1,164.25,91.75ZM214.2,41.8a54.07,54.07,0,0,0-76.38,0L107.75,71.85a6,6,0,0,0,8.49,8.49l30.07-30.06a42,42,0,0,1,59.41,59.41l-30.08,30.07a6,6,0,1,0,8.49,8.49l30.07-30.07A54,54,0,0,0,214.2,41.8ZM139.76,175.64l-30.07,30.08a42,42,0,0,1-59.41-59.41l30.06-30.07a6,6,0,0,0-8.49-8.49l-30,30.07a54,54,0,0,0,76.38,76.39l30.07-30.08a6,6,0,0,0-8.49-8.49Z' } }; }
+}
+</script>
+</body>
+</html>

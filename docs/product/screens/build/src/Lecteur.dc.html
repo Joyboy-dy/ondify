@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ondify · Lecteur (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+@@HEAD@@
+<style>
+body{margin:0}
+button{font-family:Manrope,sans-serif;cursor:pointer}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.glass{background:rgba(26,24,22,.45);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);border:1px solid rgba(237,235,230,.1)}
+.ib{width:44px;height:44px;border:0;border-radius:12px;background:none;color:#D6D3CD;display:flex;align-items:center;justify-content:center}
+@@COVERS@@
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif">
+<div aria-hidden="true" class="cv c2" style="position: absolute; inset: -30%; filter: blur(80px); opacity: 0.7"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(14,13,12,0.45)"></div>
+<div style="position: relative; padding: 12px 24px 24px; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; justify-content: space-between; margin: 0 -12px">
+<button type="button" class="ib" aria-label="Réduire le lecteur"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.caret}}"></path></svg></button>
+<div style="display: flex; flex-direction: column; align-items: center"><span style="font-size: 12px; line-height: 16px; color: #C9C6C0">Lecture depuis</span><span style="font-size: 14px; line-height: 20px; font-weight: 500">Catégorie IA</span></div>
+<button type="button" class="ib" aria-label="Plus d'actions"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.dots}}"></path></svg></button>
+</header>
+<div class="cv c2" style="margin-top: 20px; width: 342px; height: 342px; border-radius: 16px; box-shadow: 0 28px 70px rgba(0,0,0,0.5)"></div>
+<div style="margin-top: 24px; display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; display: flex; flex-direction: column"><h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 500">Les heures lentes</h1><span style="font-size: 14px; line-height: 20px; color: #C9C6C0">Généré par IA</span></div>
+<span role="img" aria-label="Sur cet appareil" class="ib" style="margin-right: -10px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.checkf}}"></path></svg></span>
+</div>
+<div role="slider" tabindex="0" aria-label="Position dans le morceau" aria-valuemin="0" aria-valuemax="188" aria-valuenow="72" aria-valuetext="1:12 sur 3:08" style="position: relative; margin-top: 20px; height: 20px">
+<svg aria-hidden="true" viewBox="0 0 1000 24" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><path d="{{wv.rest}}" fill="none" stroke="rgba(237,235,230,0.28)" stroke-width="2" vector-effect="non-scaling-stroke"></path><path d="{{wv.played}}" fill="none" stroke="#D4B48C" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"></path></svg>
+<div style="position: absolute; left: 38%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #EDEBE6"></div>
+</div>
+<div style="margin-top: 6px; display: flex; justify-content: space-between; font-size: 12px; line-height: 16px; color: #C9C6C0; font-variant-numeric: tabular-nums"><span>1:12</span><span>−1:56</span></div>
+<div style="margin-top: 12px; display: flex; align-items: center; justify-content: space-between">
+<button type="button" class="ib" aria-label="Lecture aléatoire" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.shuffle}}"></path></svg></button>
+<button type="button" class="ib" aria-label="Précédent" style="width: 56px; height: 56px; color: #EDEBE6"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.prev}}"></path></svg></button>
+<button type="button" aria-label="Pause" style="width: 68px; height: 68px; border: 0; border-radius: 50%; background: #EDEBE6; color: #121212; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.pause}}"></path></svg></button>
+<button type="button" class="ib" aria-label="Suivant" style="width: 56px; height: 56px; color: #EDEBE6"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.next}}"></path></svg></button>
+<button type="button" class="ib" aria-label="Répéter" aria-pressed="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.repeat}}"></path></svg></button>
+</div>
+<div style="margin: 8px -10px 0; display: flex; justify-content: space-between">
+<span role="img" aria-label="Volume du téléphone" class="ib"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.speaker}}"></path></svg></span>
+<button type="button" class="ib" aria-label="À suivre"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.queue}}"></path></svg></button>
+</div>
+<section class="glass" aria-label="Paroles" style="margin-top: 16px; border-radius: 16px; padding: 16px 16px 20px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h2 style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.quotes}}"></path></svg>Paroles</h2><button type="button" style="padding: 6px 0; border: 0; background: none; color: #C9C6C0; font-size: 14px">Plein écran</button></div>
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="4">
+<p style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; color: {{l.color}}">{{l.text}}</p>
+</sc-for>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const wave = (x) => { let d = 'M0 12'; for (let i = 20; i <= x; i += 20) d += ' Q' + (i - 10) + ' ' + ((i / 20) % 2 ? 0 : 24) + ' ' + i + ' 12'; return { played: d, rest: 'M' + x + ' 12 L1000 12' }; };
+return {
+ic: @@IC:caret,dots,checkf,shuffle,prev,pause,next,repeat,speaker,queue,quotes@@,
+wv: wave(380),
+lines: [
+{ text: 'Je laisse la lampe allumée pour toi', color: 'rgba(237,235,230,0.4)' },
+{ text: 'Les heures lentes passent sans faire de bruit', color: '#EDEBE6' },
+{ text: 'Comme la mer qui recule sous la lune', color: 'rgba(237,235,230,0.55)' },
+{ text: 'On parlera demain, ou pas du tout', color: 'rgba(237,235,230,0.55)' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

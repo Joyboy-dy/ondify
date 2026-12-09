@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ondify · Admin · Stockage</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#121212}
+a{color:inherit;text-decoration:none}
+button{font-family:Manrope,sans-serif;cursor:pointer}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.row:hover{background:rgba(237,235,230,.05)}
+.st{width:44px;height:44px;border:0;background:none;color:#EDEBE6;display:flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif; display: flex; flex-wrap: wrap">
+<aside aria-label="Administration" style="flex: 1 1 240px; max-width: 264px; margin: 12px 0 12px 12px; border-radius: 16px; padding: 20px 12px 16px; box-sizing: border-box; background: #181818; border: 1px solid rgba(237,235,230,0.06); display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: baseline; gap: 10px; margin-left: 12px"><img src="/_blob/16d042769234a5d36bfe945ed0daede7" alt="Ondify" style="width: 92px; height: 34px; object-fit: contain; object-position: left"><span style="font-size: 12px; line-height: 16px; color: #8A8884">admin</span></div>
+<nav style="display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+<a href="{{n.href}}" aria-current="{{n.cur}}" class="row" style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 10px; font-size: 14px; line-height: 20px; font-weight: 500; background: {{n.bg}}; color: {{n.color}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="{{n.d}}"></path></svg>{{n.label}}</a>
+</sc-for>
+</nav>
+<a href="Accueil-web.dc.html" class="row" style="margin-top: auto; display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 10px; font-size: 14px; line-height: 20px; color: #8A8884"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.back}}"></path></svg>Retour à l'écoute</a>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; max-width: 1040px; padding: 32px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 4px"><h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 500">Stockage</h1><p style="margin: 0; font-size: 14px; line-height: 20px; color: #8A8884">Réservé au super admin.</p></div>
+<section aria-label="Espace utilisé" style="display: flex; flex-direction: column; gap: 16px; font-variant-numeric: tabular-nums">
+<p style="margin: 0; display: flex; align-items: baseline; gap: 12px"><span style="font-size: 40px; line-height: 48px; font-weight: 500">7,2 Go</span><span style="font-size: 16px; line-height: 24px; color: #8A8884">utilisés sur 10 Go</span></p>
+<div role="meter" aria-label="Espace utilisé" aria-valuemin="0" aria-valuemax="10" aria-valuenow="7.2" aria-valuetext="7,2 Go sur 10 Go" style="height: 6px; border-radius: 3px; background: rgba(237,235,230,0.12)"><div style="width: 72%; height: 6px; border-radius: 3px; background: #EDEBE6"></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 40px; font-size: 14px; line-height: 20px; color: #8A8884"><span><span style="color: #EDEBE6">2,8 Go</span> libres</span><span>Environ 1 500 morceaux tiennent dans 10 Go</span><span>200 Go sur le serveur</span></div>
+</section>
+<section aria-label="Quota" style="padding: 24px; border-radius: 16px; background: #181818; border: 1px solid rgba(237,235,230,0.08); display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px">
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 500">Quota de l'appli</h2><p style="margin: 0; font-size: 14px; line-height: 20px; color: #8A8884">Au-delà, l'import est refusé avec un message clair. Le reste du serveur reste libre.</p></div>
+<div role="group" aria-label="Quota en Go" style="display: flex; align-items: center; height: 44px; border: 1px solid rgba(237,235,230,0.14); border-radius: 10px; overflow: hidden">
+<button type="button" class="st" aria-label="Retirer 1 Go"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M216,134H40a6,6,0,0,1,0-12H216a6,6,0,0,1,0,12Z"></path></svg></button>
+<input type="text" inputmode="numeric" aria-label="Quota" value="20 Go" style="width: 72px; height: 44px; border: 0; border-left: 1px solid rgba(237,235,230,0.1); border-right: 1px solid rgba(237,235,230,0.1); background: none; color: #EDEBE6; text-align: center; font: 500 16px Manrope, sans-serif">
+<button type="button" class="st" aria-label="Ajouter 1 Go"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.plus}}"></path></svg></button>
+</div>
+<button type="button" style="height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #D4B48C; color: #121212; font-size: 14px; font-weight: 500">Passer à 20 Go</button>
+</section>
+<section aria-label="Emplacement des fichiers" style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 500">Où sont rangés les fichiers</h2>
+<div class="row" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) 220px; align-items: center; gap: 20px; padding: 16px 12px; border-radius: 10px">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 256 256" fill="#C9C6C0"><path d="{{ic.drives}}"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; line-height: 24px; font-weight: 500">Sur le serveur, avec RustFS</span><span style="font-size: 14px; line-height: 20px; color: #8A8884">Les morceaux restent sur le disque du serveur Hostinger.</span></div>
+<span style="text-align: right; font-size: 14px; line-height: 20px">Utilisé en ce moment</span>
+</div>
+<div class="row" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) 220px; align-items: center; gap: 20px; padding: 16px 12px; border-radius: 10px; border-top: 1px solid rgba(237,235,230,0.07)">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 256 256" fill="#C9C6C0"><path d="{{ic.cloudok}}"></path></svg>
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; line-height: 24px; font-weight: 500">Cloudflare R2, en secours</span><span style="font-size: 14px; line-height: 20px; color: #8A8884">Pour changer de serveur ou garder une copie ailleurs. La recopie se fait avec rclone, étape par étape.</span></div>
+<div style="display: flex; align-items: center; justify-content: flex-end; gap: 16px"><span style="font-size: 14px; line-height: 20px; color: #8A8884">Pas encore réglé</span><button type="button" style="height: 36px; padding: 0 14px; border: 1px solid rgba(237,235,230,0.18); border-radius: 10px; background: none; color: #EDEBE6; font-size: 14px; font-weight: 500">Régler</button></div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const ic = { notes: 'M211.69,19.27a6,6,0,0,0-5.15-1.09l-128,32A6,6,0,0,0,74,56V170.11A34,34,0,1,0,86,196V108.68l116-29v58.43A34,34,0,1,0,214,164V24A6,6,0,0,0,211.69,19.27ZM52,218a22,22,0,1,1,22-22A22,22,0,0,1,52,218ZM86,96.32V60.68l116-29V67.32ZM180,186a22,22,0,1,1,22-22A22,22,0,0,1,180,186Z', upload: 'M222,144v64a6,6,0,0,1-6,6H40a6,6,0,0,1-6-6V144a6,6,0,0,1,12,0v58H210V144a6,6,0,0,1,12,0ZM92.24,76.24,122,46.49V144a6,6,0,0,0,12,0V46.49l29.76,29.75a6,6,0,0,0,8.48-8.48l-40-40a6,6,0,0,0-8.48,0l-40,40a6,6,0,0,0,8.48,8.48Z', mic: 'M168,18A69.94,69.94,0,0,0,98.74,98l-70,95.46a13.92,13.92,0,0,0,1.39,18.17l14.3,14.3a13.93,13.930,0,0,0,18.17,1.39l95.46-70A70,70,0,1,0,168,18Zm58,70a57.650,57.65,0,0,1-13,36.52L131.49,43A57.95,57.95,0,0,1,226,88ZM55.5,217.59a2,2,0,0,1-2.6-.2L38.61,203.1a2,2,0,0,1-.2-2.6l64.22-87.56a70.32,70.32,0,0,0,40.44,40.43ZM110,88a57.73,57.73,0,0,1,13-36.52L204.53,133A58,58,0,0,1,110,88Zm-1.75,59.75a6,6,0,0,1,0,8.49l-8,8a6,6,0,1,1-8.49-8.49l8-8A6,6,0,0,1,108.26,147.74Z', link: 'M164.25,91.75a6,6,0,0,1,0,8.49l-64,64a6,6,0,0,1-8.49-8.48l64-64A6,6,0,0,1,164.25,91.75ZM214.2,41.8a54.07,54.07,0,0,0-76.38,0L107.75,71.85a6,6,0,0,0,8.49,8.49l30.07-30.06a42,42,0,0,1,59.41,59.41l-30.08,30.07a6,6,0,1,0,8.49,8.49l30.07-30.07A54,54,0,0,0,214.2,41.8ZM139.76,175.64l-30.07,30.08a42,42,0,0,1-59.41-59.41l30.06-30.07a6,6,0,0,0-8.49-8.49l-30,30.07a54,54,0,0,0,76.38,76.39l30.07-30.08a6,6,0,0,0-8.49-8.49Z', users: 'M243.6,148.8a6,6,0,0,1-8.4-1.2A53.58,53.58,0,0,0,192,126a6,6,0,0,1,0-12,26,26,0,1,0-25.18-32.5,6,6,0,0,1-11.62-3,38,38,0,1,1,59.91,39.63A65.69,65.69,0,0,1,244.8,140.4,6,6,0,0,1,243.6,148.8ZM189.19,213a6,6,0,0,1-2.19,8.2,5.9,5.9,0,0,1-3,.81,6,6,0,0,1-5.2-3,59,59,0,0,0-101.62,0,6,6,0,1,1-10.38-6A70.1,70.1,0,0,1,103,182.55a46,46,0,1,1,50.1,0A70.1,70.1,0,0,1,189.19,213ZM128,178a34,34,0,1,0-34-34A34,34,0,0,0,128,178ZM70,120a6,6,0,0,0-6-6A26,26,0,1,1,89.18,81.49a6,6,0,1,0,11.62-3,38,38,0,1,0-59.91,39.63A65.69,65.69,0,0,0,11.2,140.4a6,6,0,1,0,9.6,7.2A53.58,53.58,0,0,1,64,126,6,6,0,0,0,70,120Z', drives: 'M208,138H48a14,14,0,0,0-14,14v48a14,14,0,0,0,14,14H208a14,14,0,0,0,14-14V152A14,14,0,0,0,208,138Zm2,62a2,2,0,0,1-2,2H48a2,2,0,0,1-2-2V152a2,2,0,0,1,2-2H208a2,2,0,0,1,2,2ZM208,42H48A14,14,0,0,0,34,56v48a14,14,0,0,0,14,14H208a14,14,0,0,0,14-14V56A14,14,0,0,0,208,42Zm2,62a2,2,0,0,1-2,2H48a2,2,0,0,1-2-2V56a2,2,0,0,1,2-2H208a2,2,0,0,1,2,2ZM190,80a10,10,0,1,1-10-10A10,10,0,0,1,190,80Zm0,96a10,10,0,1,1-10-10A10,10,0,0,1,190,176Z', back: 'M222,128a6,6,0,0,1-6,6H54.49l61.75,61.76a6,6,0,1,1-8.48,8.48l-72-72a6,6,0,0,1,0-8.48l72-72a6,6,0,0,1,8.48,8.48L54.49,122H216A6,6,0,0,1,222,128Z', plus: 'M222,128a6,6,0,0,1-6,6H134v82a6,6,0,0,1-12,0V134H40a6,6,0,0,1,0-12h82V40a6,6,0,0,1,12,0v82h82A6,6,0,0,1,222,128Z', cloudok: 'M160,42A86.11,86.11,0,0,0,82.43,90.88,62,62,0,1,0,72,214h88a86,86,0,0,0,0-172Zm0,160H72a50,50,0,0,1,0-100,50.67,50.67,0,0,1,5.91.35A85.61,85.61,0,0,0,74,128a6,6,0,0,0,12,0,74,74,0,1,1,74,74Zm36.24-94.24a6,6,0,0,1,0,8.48l-48,48a6,6,0,0,1-8.48,0l-24-24a6,6,0,0,1,8.48-8.48L144,151.510l43.76-43.75A6,6,0,0,1,196.24,107.76Z' };
+const ACTIVE = 'Stockage';
+const items = [['Bibliothèque', ic.notes, '#'], ['Importer', ic.upload, 'Admin-importer.dc.html'], ['Artistes', ic.mic, '#'], ['Invitations', ic.link, 'Admin-invitations.dc.html'], ['Équipe', ic.users, '#'], ['Stockage', ic.drives, 'Admin-stockage.dc.html']];
+const nav = items.map(([label, d, href]) => label === ACTIVE ? { label, d, href, cur: 'page', bg: 'rgba(237,235,230,0.08)', color: '#EDEBE6' } : { label, d, href, cur: 'false', bg: 'transparent', color: '#8A8884' });
+return { ic, nav };
+}
+}
+</script>
+</body>
+</html>

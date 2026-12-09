@@ -1,0 +1,10 @@
+# Journal des décisions
+
+Format : `AAAA-MM-JJ · phase · décision · validé par`
+
+- 2026-12-08 · discover · Projet créé · —
+- 2026-12-08 · screens · Dossier produit validé. Format AAC 256 kbit/s par défaut. Écrans en pause jusqu'au brandmark. · propriétaire
+- 2026-12-09 · stack · Écrans validés · propriétaire
+- 2026-12-09 · stack · Plan de setup enregistré · —
+- 2026-12-09 · setup · Stack et organisation validées · propriétaire
+- 2026-12-09 · ready · Setup terminé · —

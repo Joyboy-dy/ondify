@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ondify · Hors ligne (mobile)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+@@HEAD@@
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:Manrope,sans-serif;cursor:pointer}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.glass{background:rgba(30,30,30,.6);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);border:1px solid rgba(237,235,230,.08)}
+@@COVERS@@
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif">
+<div style="padding: 24px 20px 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 500">Hors ligne</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: #8A8884; font-variant-numeric: tabular-nums">18 morceaux · 142 Mo sur ce téléphone</p>
+</div>
+<p role="status" style="margin: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 20px; color: #C9C6C0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" style="flex: none"><path d="{{ic.wifioff}}"></path></svg>Pas de réseau. Tout ce qui est ici se lit quand même.</p>
+<section aria-label="Albums" style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 20px; line-height: 28px; font-weight: 500">Albums</h2>
+<div style="display: flex; gap: 16px">
+<sc-for list="{{albums}}" as="a" hint-placeholder-count="2">
+<a href="#" style="width: 140px; display: flex; flex-direction: column; gap: 8px"><div class="cv {{a.c}}" style="width: 140px; height: 140px; border-radius: 8px"></div><div style="display: flex; flex-direction: column"><span style="font-size: 14px; line-height: 20px; font-weight: 500">{{a.t}}</span><span style="font-size: 12px; line-height: 16px; color: #8A8884">{{a.m}}</span></div></a>
+</sc-for>
+</div>
+</section>
+<section aria-label="Morceaux" style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0 0 8px; font-size: 20px; line-height: 28px; font-weight: 500">Morceaux</h2>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+<a href="#" style="display: flex; align-items: center; gap: 12px; height: 60px"><div class="cv {{r.c}}" style="width: 48px; height: 48px; border-radius: 6px"></div><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; line-height: 24px; color: {{r.tc}}">{{r.t}}</span><span style="font-size: 12px; line-height: 16px; color: #8A8884; font-variant-numeric: tabular-nums">{{r.m}}</span><sc-if value="{{r.wait}}" hint-placeholder-val="{{false}}"><span style="height: 2px; border-radius: 1px; background: rgba(237,235,230,0.14)"><span style="display: block; width: 60%; height: 2px; border-radius: 1px; background: #8A8884"></span></span></sc-if></div><sc-if value="{{r.ok}}" hint-placeholder-val="{{true}}"><svg role="img" aria-label="Sur cet appareil" width="18" height="18" viewBox="0 0 256 256" fill="#8A8884"><path d="{{ic.checkf}}"></path></svg></sc-if></a>
+</sc-for>
+</section>
+</div>
+<div style="position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-direction: column; gap: 8px">
+<div class="glass" role="region" aria-label="Lecteur" style="position: relative; overflow: hidden; border-radius: 14px; padding: 8px 8px 12px; display: flex; align-items: center; gap: 12px">
+<div class="cv c2" style="width: 44px; height: 44px; border-radius: 8px"></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 14px; line-height: 20px; font-weight: 500">Les heures lentes</span><span style="font-size: 12px; line-height: 16px; color: #B8B5AF">Généré par IA</span></div>
+<button type="button" aria-label="Pause" style="width: 44px; height: 44px; border: 0; background: none; color: #EDEBE6; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.pause}}"></path></svg></button>
+<svg aria-hidden="true" viewBox="0 0 1000 24" preserveAspectRatio="none" style="position: absolute; left: 12px; right: 12px; bottom: 3px; width: calc(100% - 24px); height: 6px; overflow: visible"><path d="{{wv.rest}}" fill="none" stroke="rgba(237,235,230,0.18)" stroke-width="1.5" vector-effect="non-scaling-stroke"></path><path d="{{wv.played}}" fill="none" stroke="#D4B48C" stroke-width="1.5" vector-effect="non-scaling-stroke"></path></svg>
+</div>
+<nav class="glass" aria-label="Navigation" style="border-radius: 18px; padding: 8px 4px 10px; display: flex; justify-content: space-around">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<a href="{{t.href}}" aria-current="{{t.cur}}" style="min-width: 72px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; line-height: 16px; color: {{t.color}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 256 256" fill="currentColor"><path d="{{t.d}}"></path></svg>{{t.label}}</a>
+</sc-for>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const ic = @@IC:wifioff,checkf,pause,house,search,vinyl,downloadf@@;
+const wave = (x) => { let d = 'M0 12'; for (let i = 20; i <= x; i += 20) d += ' Q' + (i - 10) + ' ' + ((i / 20) % 2 ? 0 : 24) + ' ' + i + ' 12'; return { played: d, rest: 'M' + x + ' 12 L1000 12' }; };
+const row = (c, t, m, extra) => ({ c, t, m, ok: true, wait: false, tc: '#EDEBE6', ...extra });
+const tab = (label, d, href, on) => ({ label, d, href, cur: on ? 'page' : 'false', color: on ? '#EDEBE6' : '#8A8884' });
+return {
+ic, wv: wave(380),
+albums: [
+{ c: 'c1', t: 'Marée basse', m: 'Atelier Nord · 9 morceaux' },
+{ c: 'c4', t: 'Sel', m: 'Lina Sorel · 7 morceaux' }
+],
+rows: [
+row('c2', 'Les heures lentes', 'Généré par IA · 3:08', { tc: '#D4B48C' }),
+row('c3', 'Nuit claire', 'Généré par IA · 2:54'),
+row('c7', 'Verger', 'Saule & Fer · 3:46'),
+row('c6', 'Orage doux', 'Reprendra au retour du réseau', { ok: false, wait: true, tc: '#8A8884' }),
+row('c5', 'Ligne 9', 'Généré par IA · 3:31')
+],
+tabs: [
+tab('Accueil', ic.house, 'Accueil-web.dc.html', false),
+tab('Rechercher', ic.search, '#', false),
+tab('Bibliothèque', ic.vinyl, '#', false),
+tab('Hors ligne', ic.downloadf, '#', true)
+]
+};
+}
+}
+</script>
+</body>
+</html>

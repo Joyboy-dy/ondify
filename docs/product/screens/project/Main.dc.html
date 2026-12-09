@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ondify · Connexion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:Manrope,sans-serif;cursor:pointer}
+input::placeholder{color:#8A8884}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.f{height:52px;box-sizing:border-box;padding:0 16px;background:rgba(30,30,30,.72);border:1px solid rgba(237,235,230,.1);border-radius:12px;color:#EDEBE6;font:400 16px Manrope,sans-serif;width:100%}
+.f:focus{border-color:rgba(237,235,230,.32);outline:none}
+.cv{position:relative;overflow:hidden;container-type:inline-size;flex:none}
+.c1{background:radial-gradient(circle at 50% 74%,#E8DCC8 0 20%,transparent 20.5%),linear-gradient(#24434E 0 66%,#16303A 66%)}
+.c2{background:repeating-radial-gradient(circle at 0 100%,#B5573A 0 7%,#C76A4A 7% 7.8%)}
+.c3{background:radial-gradient(circle at 68% 32%,#EDE6D6 0 14%,transparent 14.5%),#16181D}
+.c4{background:#E6E0D4}.c4::after{content:"sel";position:absolute;left:7%;bottom:-6%;font:500 52cqw/1 Manrope,sans-serif;letter-spacing:-.04em;color:#161616}
+.c5{background:linear-gradient(135deg,#C9A13B 0 44%,#151515 44% 58%,#C9A13B 58%)}
+.c6{background:radial-gradient(ellipse at 50% 115%,rgba(237,235,230,.42),transparent 58%),linear-gradient(#5B4E6E,#2B2537)}
+.c7{background:radial-gradient(circle at 36% 40%,#D9793A 0 23%,transparent 23.5%),#3E5A3B}
+.c8{background:radial-gradient(circle at 58% 44%,rgba(242,238,230,.8),transparent 46%),#5D5956}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif">
+<div aria-hidden="true" class="cv c2" style="position: absolute; left: 40px; top: 60px; width: 320px; height: 320px; border-radius: 50%; filter: blur(80px); opacity: 0.32"></div>
+<div style="position: relative; height: 100%; box-sizing: border-box; padding: 56px 24px 40px; display: flex; flex-direction: column">
+<img src="/_blob/16d042769234a5d36bfe945ed0daede7" alt="Ondify" style="width: 110px; height: 40px; object-fit: contain; object-position: left">
+<div aria-hidden="true" style="margin-top: 40px; position: relative; height: 112px">
+<div class="cv c1" style="position: absolute; left: 0; top: 0; width: 112px; height: 112px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45)"></div>
+<div class="cv c4" style="position: absolute; left: 84px; top: 0; width: 112px; height: 112px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45)"></div>
+<div class="cv c2" style="position: absolute; left: 168px; top: 0; width: 112px; height: 112px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45)"></div>
+</div>
+<div style="margin-top: 32px; display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 500">Ta musique, et rien d'autre</h1>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #8A8884">Connecte-toi pour la retrouver, même hors ligne.</p>
+</div>
+<form style="margin-top: 32px; display: flex; flex-direction: column; gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #C9C6C0">E-mail
+<input class="f" type="email" autocomplete="email" placeholder="toi@exemple.fr">
+</label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #C9C6C0">Mot de passe
+<span style="position: relative; display: block"><input class="f" type="password" autocomplete="current-password" value="cinqmotsauhasard" style="padding-right: 52px"><button type="button" aria-label="Afficher le mot de passe" aria-pressed="false" style="position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: #8A8884; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.eye}}"></path></svg></button></span>
+</label>
+<button type="submit" style="margin-top: 8px; height: 52px; border: 0; border-radius: 26px; background: #D4B48C; color: #121212; font-size: 16px; font-weight: 500">Se connecter</button>
+</form>
+<p style="margin: auto 0 0; display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 20px; color: #8A8884"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" style="flex: none"><path d="{{ic.lock}}"></path></svg><span>Pas encore de compte ? Ondify s'ouvre seulement sur invitation. Demande un lien à la personne qui gère l'appli.</span></p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { ic: { eye: 'M245.48,125.57c-.34-.78-8.66-19.23-27.24-37.81C201,70.54,171.38,50,128,50S55,70.54,37.76,87.76c-18.58,18.58-26.9,37-27.24,37.81a6,6,0,0,0,0,4.88c.34.77,8.66,19.22,27.24,37.8C55,185.47,84.62,206,128,206s73-20.53,90.24-37.75c18.58-18.58,26.9-37,27.24-37.8A6,6,0,0,0,245.48,125.57ZM128,194c-31.38,0-58.78-11.42-81.45-33.93A134.77,134.77,0,0,1,22.69,128,134.56,134.56,0,0,1,46.55,95.94C69.22,73.42,96.62,62,128,62s58.78,11.42,81.45,33.94A134.56,134.56,0,0,1,233.31,128C226.94,140.21,195,194,128,194Zm0-112a46,46,0,1,0,46,46A46.06,46.06,0,0,0,128,82Zm0,80a34,34,0,1,1,34-34A34,34,0,0,1,128,162Z', lock: 'M208,82H174V56a46,46,0,0,0-92,0V82H48A14,14,0,0,0,34,96V208a14,14,0,0,0,14,14H208a14,14,0,0,0,14-14V96A14,14,0,0,0,208,82ZM94,56a34,34,0,0,1,68,0V82H94ZM210,208a2,2,0,0,1-2,2H48a2,2,0,0,1-2-2V96a2,2,0,0,1,2-2H208a2,2,0,0,1,2,2Z' } }; }
+}
+</script>
+</body>
+</html>

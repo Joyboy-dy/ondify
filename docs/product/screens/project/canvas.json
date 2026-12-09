@@ -1,0 +1,126 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T12:00:00Z"
+ },
+ "title": "Ondify · écrans",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Accès · Connexion"
+  },
+  "Rejoindre.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Accès · Rejoindre (invitation)"
+  },
+  "Accueil-web.dc.html": {
+   "x": 0,
+   "y": 1244,
+   "w": 1440,
+   "h": 940,
+   "title": "Auditeur · Accueil (web)",
+   "expand": "fill"
+  },
+  "Lecteur.dc.html": {
+   "x": 3040,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "Auditeur · Lecteur (mobile)"
+  },
+  "Hors-ligne.dc.html": {
+   "x": 3510,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "Auditeur · Téléchargements hors ligne"
+  },
+  "Admin-importer.dc.html": {
+   "x": 0,
+   "y": 2544,
+   "w": 1440,
+   "h": 900,
+   "title": "Admin · Importer",
+   "expand": "fill"
+  },
+  "Admin-morceau.dc.html": {
+   "x": 1520,
+   "y": 2544,
+   "w": 1440,
+   "h": 1080,
+   "title": "Admin · Fiche morceau et paroles",
+   "expand": "fill"
+  },
+  "Admin-invitations.dc.html": {
+   "x": 3040,
+   "y": 2544,
+   "w": 1440,
+   "h": 900,
+   "title": "Admin · Invitations",
+   "expand": "fill"
+  },
+  "Admin-stockage.dc.html": {
+   "x": 4560,
+   "y": 2544,
+   "w": 1440,
+   "h": 900,
+   "title": "Super admin · Stockage",
+   "expand": "fill"
+  },
+  "Lecteur-web.dc.html": {
+   "x": 1520,
+   "y": 1244,
+   "w": 1440,
+   "h": 900,
+   "title": "Auditeur · Lecteur plein écran (web)",
+   "expand": "fill"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Rejoindre.dc.html",
+  "Accueil-web.dc.html",
+  "Lecteur-web.dc.html",
+  "Lecteur.dc.html",
+  "Hors-ligne.dc.html",
+  "Admin-importer.dc.html",
+  "Admin-morceau.dc.html",
+  "Admin-invitations.dc.html",
+  "Admin-stockage.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "Accès",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "t2": {
+   "x": 0,
+   "y": 944,
+   "text": "Auditeur",
+   "kind": "title1",
+   "maxW": 3900
+  },
+  "t3": {
+   "x": 0,
+   "y": 2244,
+   "text": "Admin",
+   "kind": "title1",
+   "maxW": 6000
+  }
+ },
+ "designSystems": []
+}

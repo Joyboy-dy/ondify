@@ -1,0 +1,12 @@
+// Database schema. Models arrive with the roadmap phases, authentication first.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  runtime      = "bun"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}

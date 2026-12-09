@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "name": "Ondify",
+  "slug": "ondify",
+  "type": "web",
+  "phase": "ready",
+  "created": "2026-12-08",
+  "brandmark": "../ondify-brandmark",
+  "artifacts": {
+    "screens": "https://claude.ai/artifact/UZWh1wjDNoVB5gtTEdsvZp"
+  },
+  "stack": {
+    "runtime": "bun",
+    "web": "tanstack-start",
+    "api": "elysia",
+    "auth": "better-auth",
+    "db": "postgresql",
+    "orm": "prisma",
+    "validation": "zod",
+    "ui": "ui-sdk",
+    "icons": "phosphor",
+    "storage": "rustfs",
+    "storageFallback": "cloudflare-r2",
+    "worker": "ffmpeg",
+    "deploy": "docker-ghcr"
+  },
+  "apps": [
+    {
+      "name": "web",
+      "kind": "web",
+      "framework": "tanstack-start",
+      "port": 3190,
+      "container": true,
+      "domain": null
+    },
+    {
+      "name": "api",
+      "kind": "api",
+      "framework": "elysia",
+      "port": 3191,
+      "container": true,
+      "domain": null
+    },
+    {
+      "name": "worker",
+      "kind": "worker",
+      "framework": "bun",
+      "port": null,
+      "container": true,
+      "domain": null
+    }
+  ],
+  "packages": [
+    {
+      "name": "shared",
+      "role": "shared",
+      "framework": "zod"
+    },
+    {
+      "name": "db",
+      "role": "db",
+      "framework": "prisma"
+    }
+  ],
+  "services": [
+    {
+      "name": "postgres",
+      "ports": {
+        "postgres": 5452
+      }
+    },
+    {
+      "name": "s3",
+      "ports": {
+        "api": 9019,
+        "console": 9119
+      }
+    }
+  ],
+  "criticalJourneys": [
+    "Premier compte du super admin",
+    "Inviter un proche, puis rejoindre par le lien (et lien expiré)",
+    "Importer un morceau IA (conversion et catégorie IA)",
+    "Import refusé, quota plein",
+    "Écouter avec les paroles en direct",
+    "Écouter hors ligne"
+  ],
+  "skills": [
+    {
+      "source": "Joyboy-dy/felicio-ai-skills",
+      "skill": "tanstack-start-architecture",
+      "reason": "Avant de toucher aux routes, fonctions serveur, middleware ou au relais /api de l'app web"
+    },
+    {
+      "source": "Joyboy-dy/felicio-ai-skills",
+      "skill": "senior-frontend-engineering",
+      "reason": "Pour une fonctionnalité ou un refactor front : lecteur, file d'attente, état, appels à l'API, tests"
+    },
+    {
+      "source": "Joyboy-dy/felicio-ai-skills",
+      "skill": "form-ux-validation",
+      "reason": "Pour tout formulaire : connexion, invitation, fiches morceau et artiste, quota"
+    },
+    {
+      "source": "Joyboy-dy/felicio-ai-skills",
+      "skill": "responsive-interface-guardian",
+      "reason": "Pour chaque écran nouveau ou modifié : du mobile 390 px au web 1440 px, débordements, zoom"
+    },
+    {
+      "source": "Joyboy-dy/felicio-ai-skills",
+      "skill": "ux-ui-audit",
+      "reason": "Pour auditer un écran existant (accessibilité, états) avant de le refaire"
+    },
+    {
+      "source": "Joyboy-dy/felicio-ai-skills",
+      "skill": "frontend-aesthetics",
+      "reason": "Pour rapprocher un écran du canevas validé : verre, pochettes, onde, typographie Manrope"
+    },
+    {
+      "source": "Joyboy-dy/felicio-ai-skills",
+      "skill": "chromatic-design",
+      "reason": "Pour toute décision de couleur, de jeton ou de contraste autour de Nuit, Lin, Sable, Ardoise et Cendre"
+    },
+    {
+      "source": "Joyboy-dy/felicio-ai-skills",
+      "skill": "ui-modern-2026",
+      "reason": "Pour une capacité CSS récente (backdrop-filter, container queries, masques), avec repli"
+    },
+    {
+      "source": "Joyboy-dy/felicio-ai-skills",
+      "skill": "container-compose-ghcr-deployment",
+      "reason": "Pour toute modification du Dockerfile, de Compose (RustFS, worker avec ffmpeg), de la CI ou de la publication sur GHCR"
+    },
+    {
+      "source": "Joyboy-dy/felicio-ai-skills",
+      "skill": "codebase-architecture-guardian",
+      "reason": "Avant de décider où placer du code entre web, api, worker et packages, ou avant un refactor large"
+    },
+    {
+      "source": "vercel-labs/ui",
+      "skill": "ui-sdk",
+      "reason": "Avant de créer ou composer un composant d'interface, ou d'exposer une action admin aux agents par WebMCP"
+    }
+  ],
+  "uiLanguage": "fr",
+  "github": {
+    "repo": null,
+    "visibility": "private",
+    "description": "Lecteur de musique personnel, auto-hébergé et sans publicité : ses propres morceaux, y compris créés par IA, classés et écoutés partout avec les paroles en direct, même hors ligne.",
+    "topics": [
+      "music-player",
+      "self-hosted",
+      "music-library"
+    ],
+    "homepage": null
+  },
+  "history": [
+    {
+      "date": "2026-12-08",
+      "from": null,
+      "to": "discover",
+      "note": "Projet créé",
+      "validatedBy": null
+    },
+    {
+      "date": "2026-12-08",
+      "from": "discover",
+      "to": "screens",
+      "note": "Dossier produit validé. Format AAC 256 kbit/s par défaut. Écrans en pause jusqu'au brandmark.",
+      "validatedBy": "propriétaire"
+    },
+    {
+      "date": "2026-12-09",
+      "from": "screens",
+      "to": "stack",
+      "note": "Écrans validés",
+      "validatedBy": "propriétaire"
+    },
+    {
+      "date": "2026-12-09",
+      "from": "stack",
+      "to": "setup",
+      "note": "Stack et organisation validées",
+      "validatedBy": "propriétaire"
+    },
+    {
+      "date": "2026-12-09",
+      "from": "setup",
+      "to": "ready",
+      "note": "Setup terminé",
+      "validatedBy": null
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ondify · Connexion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+@@HEAD@@
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+button{font-family:Manrope,sans-serif;cursor:pointer}
+input::placeholder{color:#8A8884}
+:focus-visible{outline:2px solid #D4B48C;outline-offset:2px}
+.f{height:52px;box-sizing:border-box;padding:0 16px;background:rgba(30,30,30,.72);border:1px solid rgba(237,235,230,.1);border-radius:12px;color:#EDEBE6;font:400 16px Manrope,sans-serif;width:100%}
+.f:focus{border-color:rgba(237,235,230,.32);outline:none}
+@@COVERS@@
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #121212; color: #EDEBE6; font-family: Manrope, sans-serif">
+<div aria-hidden="true" class="cv c2" style="position: absolute; left: 40px; top: 60px; width: 320px; height: 320px; border-radius: 50%; filter: blur(80px); opacity: 0.32"></div>
+<div style="position: relative; height: 100%; box-sizing: border-box; padding: 56px 24px 40px; display: flex; flex-direction: column">
+<img src="/_blob/16d042769234a5d36bfe945ed0daede7" alt="Ondify" style="width: 110px; height: 40px; object-fit: contain; object-position: left">
+<div aria-hidden="true" style="margin-top: 40px; position: relative; height: 112px">
+<div class="cv c1" style="position: absolute; left: 0; top: 0; width: 112px; height: 112px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45)"></div>
+<div class="cv c4" style="position: absolute; left: 84px; top: 0; width: 112px; height: 112px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45)"></div>
+<div class="cv c2" style="position: absolute; left: 168px; top: 0; width: 112px; height: 112px; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.45)"></div>
+</div>
+<div style="margin-top: 32px; display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 28px; line-height: 34px; font-weight: 500">Ta musique, et rien d'autre</h1>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #8A8884">Connecte-toi pour la retrouver, même hors ligne.</p>
+</div>
+<form style="margin-top: 32px; display: flex; flex-direction: column; gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #C9C6C0">E-mail
+<input class="f" type="email" autocomplete="email" placeholder="toi@exemple.fr">
+</label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: #C9C6C0">Mot de passe
+<span style="position: relative; display: block"><input class="f" type="password" autocomplete="current-password" value="cinqmotsauhasard" style="padding-right: 52px"><button type="button" aria-label="Afficher le mot de passe" aria-pressed="false" style="position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: #8A8884; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor"><path d="{{ic.eye}}"></path></svg></button></span>
+</label>
+<button type="submit" style="margin-top: 8px; height: 52px; border: 0; border-radius: 26px; background: #D4B48C; color: #121212; font-size: 16px; font-weight: 500">Se connecter</button>
+</form>
+<p style="margin: auto 0 0; display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 20px; color: #8A8884"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" style="flex: none"><path d="{{ic.lock}}"></path></svg><span>Pas encore de compte ? Ondify s'ouvre seulement sur invitation. Demande un lien à la personne qui gère l'appli.</span></p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return { ic: @@IC:eye,lock@@ }; }
+}
+</script>
+</body>
+</html>

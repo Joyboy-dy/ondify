@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+.DS_Store
+.agents/note_prompts.md
+.env
+.env.*
+!.env.example
+!.env.production.example
+packages/*/src/generated/
