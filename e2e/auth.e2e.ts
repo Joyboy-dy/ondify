@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { OWNER_EMAIL } from "./env";
-import { open, signIn, support } from "./helpers";
+import { open, openAccount, signIn, support } from "./helpers";
 
 const OWNER_PASSWORD = "owner-e2e-password";
 const LISTENER = { name: "Camille", email: "camille@ondify.test", password: "camille-e2e-pass" };
@@ -19,8 +19,10 @@ test("premier compte du super admin", async ({ page, browser }) => {
   await page.getByLabel("Mot de passe", { exact: true }).fill(OWNER_PASSWORD);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByText("Propriétaire", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Espace admin" })).toBeVisible();
+  await openAccount(page);
+  // The name and the role read the same here: "Propriétaire".
+  await expect(page.getByText("Propriétaire", { exact: true })).toHaveCount(2);
 
   const other = await browser.newPage();
   await other.goto(url);
@@ -39,7 +41,8 @@ test("connexion et déconnexion", async ({ page }) => {
 
   await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
   await expect(page).toHaveURL("/");
-  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await openAccount(page);
+  await page.getByRole("menuitem", { name: "Se déconnecter" }).click();
   await expect(page).toHaveURL(/\/connexion/);
 });
 
@@ -59,8 +62,11 @@ test("invitation puis rejoindre, et un auditeur refusé sur /admin", async ({ pa
   await page.getByLabel("Mot de passe", { exact: true }).fill(LISTENER.password);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByText("Auditeur", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Espace admin" })).toHaveCount(0);
+  await openAccount(page);
+  await expect(page.getByText("Auditeur", { exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Espace admin" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
 
   await page.goto("/admin/invitations");
   await expect(page).toHaveURL("/");

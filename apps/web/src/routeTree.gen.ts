@@ -11,17 +11,22 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as ConnexionRouteImport } from './routes/connexion'
-import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppListenRouteImport } from './routes/_app/_listen'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as ITokenRouteImport } from './routes/i.$token'
 import { Route as PremierCompteTokenRouteImport } from './routes/premier-compte.$token'
 import { Route as ReinitialiserTokenRouteImport } from './routes/reinitialiser.$token'
+import { Route as AppListenIndexRouteImport } from './routes/_app/_listen/index'
+import { Route as AppListenBibliothequeRouteImport } from './routes/_app/_listen/bibliotheque'
+import { Route as AppListenRechercheRouteImport } from './routes/_app/_listen/recherche'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminEquipeRouteImport } from './routes/_app/admin/equipe'
 import { Route as AppAdminImporterRouteImport } from './routes/_app/admin/importer'
 import { Route as AppAdminInvitationsRouteImport } from './routes/_app/admin/invitations'
 import { Route as AppAdminStockageRouteImport } from './routes/_app/admin/stockage'
+import { Route as AppListenArtistesIdRouteImport } from './routes/_app/_listen/artistes.$id'
+import { Route as AppListenCategoriesIdRouteImport } from './routes/_app/_listen/categories.$id'
 import { Route as AppAdminArtistesIndexRouteImport } from './routes/_app/admin/artistes/index'
 import { Route as AppAdminArtistesIdRouteImport } from './routes/_app/admin/artistes/$id'
 import { Route as AppAdminBibliothequeIndexRouteImport } from './routes/_app/admin/bibliotheque/index'
@@ -36,9 +41,8 @@ const ConnexionRoute = ConnexionRouteImport.update({
   path: '/connexion',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AppListenRoute = AppListenRouteImport.update({
+  id: '/_listen',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminRoute = AppAdminRouteImport.update({
@@ -66,6 +70,21 @@ const ReinitialiserTokenRoute = ReinitialiserTokenRouteImport.update({
   path: '/reinitialiser/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppListenIndexRoute = AppListenIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppListenRoute,
+} as any)
+const AppListenBibliothequeRoute = AppListenBibliothequeRouteImport.update({
+  id: '/bibliotheque',
+  path: '/bibliotheque',
+  getParentRoute: () => AppListenRoute,
+} as any)
+const AppListenRechercheRoute = AppListenRechercheRouteImport.update({
+  id: '/recherche',
+  path: '/recherche',
+  getParentRoute: () => AppListenRoute,
+} as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -91,6 +110,16 @@ const AppAdminStockageRoute = AppAdminStockageRouteImport.update({
   path: '/stockage',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppListenArtistesIdRoute = AppListenArtistesIdRouteImport.update({
+  id: '/artistes/$id',
+  path: '/artistes/$id',
+  getParentRoute: () => AppListenRoute,
+} as any)
+const AppListenCategoriesIdRoute = AppListenCategoriesIdRouteImport.update({
+  id: '/categories/$id',
+  path: '/categories/$id',
+  getParentRoute: () => AppListenRoute,
+} as any)
 const AppAdminArtistesIndexRoute = AppAdminArtistesIndexRouteImport.update({
   id: '/artistes/',
   path: '/artistes/',
@@ -114,35 +143,43 @@ const AppAdminBibliothequeIdRoute = AppAdminBibliothequeIdRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppIndexRoute
+  '/': typeof AppListenIndexRoute
   '/connexion': typeof ConnexionRoute
   '/admin': typeof AppAdminRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/i/$token': typeof ITokenRoute
   '/premier-compte/$token': typeof PremierCompteTokenRoute
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
+  '/bibliotheque': typeof AppListenBibliothequeRoute
+  '/recherche': typeof AppListenRechercheRoute
   '/admin/equipe': typeof AppAdminEquipeRoute
   '/admin/importer': typeof AppAdminImporterRoute
   '/admin/invitations': typeof AppAdminInvitationsRoute
   '/admin/stockage': typeof AppAdminStockageRoute
   '/admin/': typeof AppAdminIndexRoute
+  '/artistes/$id': typeof AppListenArtistesIdRoute
+  '/categories/$id': typeof AppListenCategoriesIdRoute
   '/admin/artistes/$id': typeof AppAdminArtistesIdRoute
   '/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
   '/admin/artistes/': typeof AppAdminArtistesIndexRoute
   '/admin/bibliotheque/': typeof AppAdminBibliothequeIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof AppListenIndexRoute
   '/connexion': typeof ConnexionRoute
   '/api/$': typeof ApiSplatRoute
   '/i/$token': typeof ITokenRoute
   '/premier-compte/$token': typeof PremierCompteTokenRoute
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
-  '/': typeof AppIndexRoute
+  '/bibliotheque': typeof AppListenBibliothequeRoute
+  '/recherche': typeof AppListenRechercheRoute
   '/admin/equipe': typeof AppAdminEquipeRoute
   '/admin/importer': typeof AppAdminImporterRoute
   '/admin/invitations': typeof AppAdminInvitationsRoute
   '/admin/stockage': typeof AppAdminStockageRoute
   '/admin': typeof AppAdminIndexRoute
+  '/artistes/$id': typeof AppListenArtistesIdRoute
+  '/categories/$id': typeof AppListenCategoriesIdRoute
   '/admin/artistes/$id': typeof AppAdminArtistesIdRoute
   '/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
   '/admin/artistes': typeof AppAdminArtistesIndexRoute
@@ -152,17 +189,22 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/connexion': typeof ConnexionRoute
+  '/_app/_listen': typeof AppListenRouteWithChildren
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/api/$': typeof ApiSplatRoute
   '/i/$token': typeof ITokenRoute
   '/premier-compte/$token': typeof PremierCompteTokenRoute
   '/reinitialiser/$token': typeof ReinitialiserTokenRoute
-  '/_app/': typeof AppIndexRoute
+  '/_app/_listen/bibliotheque': typeof AppListenBibliothequeRoute
+  '/_app/_listen/recherche': typeof AppListenRechercheRoute
   '/_app/admin/equipe': typeof AppAdminEquipeRoute
   '/_app/admin/importer': typeof AppAdminImporterRoute
   '/_app/admin/invitations': typeof AppAdminInvitationsRoute
   '/_app/admin/stockage': typeof AppAdminStockageRoute
+  '/_app/_listen/': typeof AppListenIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/_listen/artistes/$id': typeof AppListenArtistesIdRoute
+  '/_app/_listen/categories/$id': typeof AppListenCategoriesIdRoute
   '/_app/admin/artistes/$id': typeof AppAdminArtistesIdRoute
   '/_app/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
   '/_app/admin/artistes/': typeof AppAdminArtistesIndexRoute
@@ -178,28 +220,36 @@ export interface FileRouteTypes {
     | '/i/$token'
     | '/premier-compte/$token'
     | '/reinitialiser/$token'
+    | '/bibliotheque'
+    | '/recherche'
     | '/admin/equipe'
     | '/admin/importer'
     | '/admin/invitations'
     | '/admin/stockage'
     | '/admin/'
+    | '/artistes/$id'
+    | '/categories/$id'
     | '/admin/artistes/$id'
     | '/admin/bibliotheque/$id'
     | '/admin/artistes/'
     | '/admin/bibliotheque/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/connexion'
     | '/api/$'
     | '/i/$token'
     | '/premier-compte/$token'
     | '/reinitialiser/$token'
-    | '/'
+    | '/bibliotheque'
+    | '/recherche'
     | '/admin/equipe'
     | '/admin/importer'
     | '/admin/invitations'
     | '/admin/stockage'
     | '/admin'
+    | '/artistes/$id'
+    | '/categories/$id'
     | '/admin/artistes/$id'
     | '/admin/bibliotheque/$id'
     | '/admin/artistes'
@@ -208,17 +258,22 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/connexion'
+    | '/_app/_listen'
     | '/_app/admin'
     | '/api/$'
     | '/i/$token'
     | '/premier-compte/$token'
     | '/reinitialiser/$token'
-    | '/_app/'
+    | '/_app/_listen/bibliotheque'
+    | '/_app/_listen/recherche'
     | '/_app/admin/equipe'
     | '/_app/admin/importer'
     | '/_app/admin/invitations'
     | '/_app/admin/stockage'
+    | '/_app/_listen/'
     | '/_app/admin/'
+    | '/_app/_listen/artistes/$id'
+    | '/_app/_listen/categories/$id'
     | '/_app/admin/artistes/$id'
     | '/_app/admin/bibliotheque/$id'
     | '/_app/admin/artistes/'
@@ -250,11 +305,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConnexionRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/': {
-      id: '/_app/'
-      path: '/'
+    '/_app/_listen': {
+      id: '/_app/_listen'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
+      preLoaderRoute: typeof AppListenRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin': {
@@ -292,6 +347,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReinitialiserTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/_listen/': {
+      id: '/_app/_listen/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AppListenIndexRouteImport
+      parentRoute: typeof AppListenRoute
+    }
+    '/_app/_listen/bibliotheque': {
+      id: '/_app/_listen/bibliotheque'
+      path: '/bibliotheque'
+      fullPath: '/bibliotheque'
+      preLoaderRoute: typeof AppListenBibliothequeRouteImport
+      parentRoute: typeof AppListenRoute
+    }
+    '/_app/_listen/recherche': {
+      id: '/_app/_listen/recherche'
+      path: '/recherche'
+      fullPath: '/recherche'
+      preLoaderRoute: typeof AppListenRechercheRouteImport
+      parentRoute: typeof AppListenRoute
+    }
     '/_app/admin/': {
       id: '/_app/admin/'
       path: '/'
@@ -327,6 +403,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminStockageRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/_listen/artistes/$id': {
+      id: '/_app/_listen/artistes/$id'
+      path: '/artistes/$id'
+      fullPath: '/artistes/$id'
+      preLoaderRoute: typeof AppListenArtistesIdRouteImport
+      parentRoute: typeof AppListenRoute
+    }
+    '/_app/_listen/categories/$id': {
+      id: '/_app/_listen/categories/$id'
+      path: '/categories/$id'
+      fullPath: '/categories/$id'
+      preLoaderRoute: typeof AppListenCategoriesIdRouteImport
+      parentRoute: typeof AppListenRoute
+    }
     '/_app/admin/artistes/': {
       id: '/_app/admin/artistes/'
       path: '/artistes'
@@ -358,6 +448,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppListenRouteChildren {
+  AppListenBibliothequeRoute: typeof AppListenBibliothequeRoute
+  AppListenRechercheRoute: typeof AppListenRechercheRoute
+  AppListenIndexRoute: typeof AppListenIndexRoute
+  AppListenArtistesIdRoute: typeof AppListenArtistesIdRoute
+  AppListenCategoriesIdRoute: typeof AppListenCategoriesIdRoute
+}
+
+const AppListenRouteChildren: AppListenRouteChildren = {
+  AppListenBibliothequeRoute: AppListenBibliothequeRoute,
+  AppListenRechercheRoute: AppListenRechercheRoute,
+  AppListenIndexRoute: AppListenIndexRoute,
+  AppListenArtistesIdRoute: AppListenArtistesIdRoute,
+  AppListenCategoriesIdRoute: AppListenCategoriesIdRoute,
+}
+
+const AppListenRouteWithChildren = AppListenRoute._addFileChildren(
+  AppListenRouteChildren,
+)
+
 interface AppAdminRouteChildren {
   AppAdminEquipeRoute: typeof AppAdminEquipeRoute
   AppAdminImporterRoute: typeof AppAdminImporterRoute
@@ -387,13 +497,13 @@ const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppListenRoute: typeof AppListenRouteWithChildren
   AppAdminRoute: typeof AppAdminRouteWithChildren
-  AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppListenRoute: AppListenRouteWithChildren,
   AppAdminRoute: AppAdminRouteWithChildren,
-  AppIndexRoute: AppIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

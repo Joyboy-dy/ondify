@@ -31,10 +31,15 @@ export async function readCapped(
 ): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
   let size = 0;
-  for await (const chunk of body) {
-    size += chunk.byteLength;
-    if (size > max) throw new ImageError(`Cette image dépasse ${formatBytes(max)}.`);
-    chunks.push(chunk);
+  // Read by hand, not with `for await`: see storeUpload in tracks.ts.
+  const reader = body.getReader();
+  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+    size += read.value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      throw new ImageError(`Cette image dépasse ${formatBytes(max)}.`);
+    }
+    chunks.push(read.value);
   }
   return Buffer.concat(chunks);
 }

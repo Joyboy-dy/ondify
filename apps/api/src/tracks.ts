@@ -36,14 +36,20 @@ export async function storeUpload(
 ): Promise<{ bytes: number; fingerprint: string }> {
   const hasher = new Bun.CryptoHasher("sha256");
   const writer = s3.file(key).writer({ partSize: 8 * 1024 * 1024 });
+  // Bun 1.3 sometimes throws "undefined is not a function" in `for await` over a request body
+  // (seen on uploads of a few megabytes): the reader is read by hand instead.
+  const reader = body.getReader();
   let bytes = 0;
   try {
-    for await (const chunk of body) {
-      bytes += chunk.byteLength;
+    for (let read = await reader.read(); !read.done; read = await reader.read()) {
+      bytes += read.value.byteLength;
       if (bytes > announced) throw new Error("The upload is larger than announced.");
-      hasher.update(chunk);
-      await writer.write(chunk);
+      hasher.update(read.value);
+      await writer.write(read.value);
     }
+  } catch (error) {
+    await reader.cancel();
+    throw error;
   } finally {
     await writer.end();
   }

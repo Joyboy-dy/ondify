@@ -48,10 +48,13 @@ export async function proxyToApi(request: Request): Promise<Response> {
   };
   const upstream = await fetch(target, init);
 
-  // fetch() already decoded the body: drop headers describing the original encoding.
+  // fetch() decodes a compressed body: then the headers describing the encoding are wrong.
+  // Every other header passes as it is (Content-Range above all, which audio needs to seek).
   const responseHeaders = new Headers(upstream.headers);
-  responseHeaders.delete("content-encoding");
-  responseHeaders.delete("content-length");
+  if (responseHeaders.has("content-encoding")) {
+    responseHeaders.delete("content-encoding");
+    responseHeaders.delete("content-length");
+  }
 
   return new Response(upstream.body, {
     status: upstream.status,

@@ -46,6 +46,7 @@ test("importer un morceau IA : conversion, catégorie IA et doublon", async ({ p
   // The sheet keeps the IA choice, and saving it shows the track to listeners.
   await page.getByRole("link", { name: /^Décrire ondify-e2e-\d+\.wav$/ }).click();
   await expect(page.getByRole("switch", { name: "Généré par IA" })).toBeChecked();
+  const trackId = new URL(page.url()).pathname.split("/").at(-1);
   await page.getByRole("combobox", { name: "Licence" }).click();
   await page.getByRole("option", { name: "Création personnelle" }).click();
   await page.getByRole("button", { name: "Enregistrer" }).click();
@@ -53,6 +54,21 @@ test("importer un morceau IA : conversion, catégorie IA et doublon", async ({ p
   const track = page.getByRole("listitem").filter({ hasText: /ondify e2e \d+/ });
   await expect(track.getByText("IA", { exact: true })).toBeVisible();
   await expect(track.getByText("Visible")).toBeVisible();
+
+  // Listeners find it on the home page, and the audio arrives in ranges through the web app.
+  await open(page, "/");
+  await page
+    .getByRole("button", { name: /ondify e2e \d+/ })
+    .first()
+    .click();
+  const player = page.getByRole("region", { name: "Lecteur" });
+  await expect(player.getByRole("button", { name: "Pause" })).toBeVisible();
+  const part = await page.request.get(`/api/tracks/${trackId}/audio`, {
+    headers: { range: "bytes=0-99" },
+  });
+  expect(part.status()).toBe(206);
+  expect(part.headers()["content-range"]).toMatch(/^bytes 0-99\/\d+$/);
+  expect((await part.body()).length).toBe(100);
 });
 
 test("import refusé, quota plein", async ({ page }) => {

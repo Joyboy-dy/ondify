@@ -94,7 +94,7 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   L'admin choisit parmi les propositions ; une copie va dans RustFS avec la source et le crédit.
 - Composants UI SDK de l'admin : Field, Combobox, Switch, File Input, Segmented Control, Alert Dialog, Toast.
 
-## Phase 4 — Écoute ⏳
+## Phase 4 — Écoute ✅
 
 - Accueil : reprise de la dernière écoute, ajouts récents, catégorie IA, artistes. Recherche par titre ou par artiste. Pages catégorie, artiste et album.
 - Lecteur persistant entre les pages :
@@ -154,3 +154,15 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   - pas de Segmented Control ni de Toast : la fiche enregistrée ramène à la liste, où l'état « Visible » le confirme ; une catégorie se renomme dans sa ligne ;
   - la section Paroles de la maquette arrive en phase 5 ;
   - test E2E de l'import prolongé jusqu'à la fiche : la case IA est gardée, la licence choisie, et le morceau enregistré apparaît « Visible » dans la catégorie IA. La remise à zéro de la base de test recrée la catégorie IA.
+- **2026-12-09 · Phase 4 terminée.** Accueil, recherche, pages catégorie et artiste, bibliothèque sur mobile, lecteur persistant, lecteur plein écran et file « À suivre ». Écarts au plan ci-dessus :
+  - pas de page album : il n'y a pas de modèle d'album, seulement l'étiquette lue dans le fichier ;
+  - l'onde de la barre de lecture est un motif dessiné (masque CSS), pas les vraies crêtes du morceau ;
+  - un seul tiroir (UI SDK Drawer) sert de lecteur plein écran sur le web et de lecteur sur mobile ; L l'ouvre, Q y montre la file ;
+  - la file se réordonne par sa poignée, à la souris, au doigt ou au clavier (Espace, flèches, Espace), avec une primitive maison bâtie sur `createReorder` d'UI SDK ;
+  - la zone des paroles affiche « Pas encore de paroles » jusqu'à la phase 5 ;
+  - un menu « Mon compte » remplace la barre de compte ; sur mobile, une page Bibliothèque remplace la colonne de gauche ;
+  - la reprise (file, position, volume) est gardée dans le navigateur, par compte ;
+  - l'audio n'est servi que pour les morceaux publiés, aux admins aussi. Bun l'envoie en morceaux, sans longueur totale ; `Content-Range` passe le relais `/api`, et suffit à Edge pour avancer dans un morceau (Safari pas vérifié) ;
+  - l'entrée « Hors ligne » du menu arrive avec la phase 6 ;
+  - corrigé en passant : Bun 1.3 lève parfois une erreur interne quand on parcourt le corps d'une requête avec `for await`, ce qui faisait échouer l'import de fichiers de quelques Mo ; l'API lit désormais le flux à la main ;
+  - test E2E : l'import se prolonge jusqu'à la lecture sur l'accueil, et une requête par plage répond 206.

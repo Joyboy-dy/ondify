@@ -20,3 +20,8 @@ export async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel("Mot de passe", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Se connecter" }).click();
 }
+
+/** The account menu holds the name, the role and "Se déconnecter". */
+export async function openAccount(page: Page) {
+  await page.getByRole("button", { name: "Mon compte" }).click();
+}

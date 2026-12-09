@@ -13,3 +13,8 @@ test("admin routes refuse a visitor without a session", async () => {
   const response = await app.handle(new Request("http://localhost/api/admin/members"));
   expect(response.status).toBe(401);
 });
+
+test("audio is refused to a visitor without a session", async () => {
+  const response = await app.handle(new Request("http://localhost/api/tracks/x/audio"));
+  expect(response.status).toBe(401);
+});

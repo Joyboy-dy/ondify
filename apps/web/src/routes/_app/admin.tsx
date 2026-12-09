@@ -56,7 +56,7 @@ function AdminLayout() {
           Retour à l'écoute
         </Link>
       </aside>
-      <main className="flex w-full max-w-[1040px] min-w-0 flex-col gap-8 px-6 py-8 md:px-10">
+      <main className="flex w-full max-w-[1040px] min-w-0 flex-col gap-8 px-6 pt-8 pb-[calc(32px+var(--player-space))] md:px-10">
         <Outlet />
       </main>
     </div>
