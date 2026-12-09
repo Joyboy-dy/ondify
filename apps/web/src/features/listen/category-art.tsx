@@ -12,13 +12,21 @@ export const categoryName = (category: { isAi: boolean; name: string }) =>
 const shownCovers = (id: string, chosen: ImageView | null, covers: CoverRef[]): CoverRef[] =>
   chosen ? [{ id, cover: chosen }] : covers;
 
-/** What has no picture of its own (an empty playlist, tracks without covers): its tone, lit
- *  across, with a note. Decorative. */
-export function ToneCover({ seed, className }: { seed: string; className: string }) {
+/** What has no picture of its own (an empty playlist, tracks without covers): its tone, or the
+ *  one chosen, lit across, with a note. Decorative. */
+export function ToneCover({
+  seed,
+  tone,
+  className,
+}: {
+  seed: string;
+  tone?: string;
+  className: string;
+}) {
   return (
     <span
       aria-hidden="true"
-      style={{ "--tone": toneFor(seed) } as CSSProperties}
+      style={{ "--tone": tone ?? toneFor(seed) } as CSSProperties}
       className={`tone-gradient grid place-items-center rounded-xl text-text/85 ${className}`}
     >
       <MusicNotesSimpleIcon className="size-[36%]" />

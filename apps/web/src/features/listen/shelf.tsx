@@ -6,6 +6,7 @@ import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { Artwork } from "@/components/artwork";
 import { IconTip } from "@/components/icon-tip";
 import { LikedCover } from "@/features/collection/liked-cover";
+import { PlaylistCover } from "@/features/collection/playlist-cover";
 import { NameDialog } from "@/components/name-dialog";
 import { callApi } from "@/lib/api";
 import { CategoryCover, categoryName } from "./category-art";
@@ -49,8 +50,8 @@ export function ShelfRow({ item }: { item: LibraryItem }) {
   if (item.kind === "playlist") {
     return (
       <Link to="/playlists/$id" params={{ id: item.id }} className={shelfRow}>
-        <CategoryCover
-          id={item.id}
+        <PlaylistCover
+          playlist={item}
           covers={item.covers}
           className="size-11 flex-none !rounded-md"
         />

@@ -1,10 +1,11 @@
-import { PlayIcon } from "@phosphor-icons/react/ssr";
+import { PlayIcon, ShuffleIcon } from "@phosphor-icons/react/ssr";
 import type { TrackCard } from "@ondify/shared";
+import { IconTip } from "@/components/icon-tip";
 import { DownloadAll } from "@/features/offline/download-buttons";
-import { playTracks } from "@/features/player/player-store";
+import { playTracks, shuffleTracks } from "@/features/player/player-store";
 import type { QueueSource } from "@/features/player/queue";
 
-/** "Tout lire" and "Télécharger", above the tracks of a category or an artist. */
+/** "Tout lire", "Lecture aléatoire" and "Télécharger", above the tracks of a collection. */
 export function PlayAll({ tracks, source }: { tracks: TrackCard[]; source: QueueSource }) {
   if (tracks.length === 0) return null;
   return (
@@ -18,6 +19,16 @@ export function PlayAll({ tracks, source }: { tracks: TrackCard[]; source: Queue
         <PlayIcon weight="fill" size={16} aria-hidden="true" />
         Tout lire
       </button>
+      {tracks.length > 1 ? (
+        <IconTip
+          label="Lecture aléatoire"
+          onClick={() => shuffleTracks(tracks, source)}
+          // As tall as "Tout lire" beside it.
+          className="grid size-11 flex-none place-items-center rounded-full text-text-2 hover:bg-hover hover:text-text"
+        >
+          <ShuffleIcon size={20} aria-hidden="true" />
+        </IconTip>
+      ) : null}
       <DownloadAll tracks={tracks} />
     </div>
   );

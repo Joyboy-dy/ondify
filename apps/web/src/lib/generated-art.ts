@@ -3,20 +3,10 @@
 import { Avatar, Style } from "@dicebear/core/lite";
 import faces from "@dicebear/styles/notionists-neutral.json";
 import waves from "@dicebear/styles/waves.json";
+import { BRAND_TONES } from "@ondify/shared";
 
-/** Deep tones of the brand's world (teal, rust, sable, plum, moss, ink, wine, stone): Waves
- *  draws lighter bands of the one it picks, so each cover keeps a single colour. Lin text keeps
- *  4.5:1 on every one, for the category tiles. */
-const TONES = [
-  "#24434e",
-  "#a04e33",
-  "#7a5c3c",
-  "#4b3b5c",
-  "#3e5a48",
-  "#2f4a6b",
-  "#6b3a3a",
-  "#5a5048",
-];
+/** Waves draws lighter bands of the tone it picks, so each cover keeps a single colour. */
+const TONES = [...BRAND_TONES];
 /** Lin, Sable and a stone grey: the ink faces read on all three. */
 const FACE_TONES = ["#edebe6", "#d4b48c", "#c9c6c0"];
 

@@ -1,14 +1,37 @@
 import { z } from "zod";
+import type { ImageView } from "./catalog";
 import type { CoverRef, TrackCard } from "./listen";
 
+/** Deep tones of the brand's world (teal, rust, sable, plum, moss, ink, wine, stone): drawn
+ *  covers and tiles take one, and Lin text keeps 4.5:1 on every one. */
+export const BRAND_TONES = [
+  "#24434e",
+  "#a04e33",
+  "#7a5c3c",
+  "#4b3b5c",
+  "#3e5a48",
+  "#2f4a6b",
+  "#6b3a3a",
+  "#5a5048",
+] as const;
+
+/** How a playlist looks: the picture its owner sent, else the tone they chose, else its
+ *  tracks' covers (both null). */
+export type PlaylistLook = { cover: ImageView | null; tone: string | null };
+
 /** A listener's own playlist, with its latest covers for its mosaic. */
-export type PlaylistRow = { id: string; name: string; trackCount: number; covers: CoverRef[] };
+export type PlaylistRow = PlaylistLook & {
+  id: string;
+  name: string;
+  trackCount: number;
+  covers: CoverRef[];
+};
 
 /** One of the listener's playlists in "Enregistrer dans", and whether it holds the track. */
 export type PlaylistChoice = { id: string; name: string; holds: boolean };
 
 export type PlaylistPage = {
-  playlist: { id: string; name: string; trackCount: number };
+  playlist: PlaylistLook & { id: string; name: string; trackCount: number };
   tracks: TrackCard[];
 };
 
@@ -23,3 +46,5 @@ const trackId = z.string().min(1).max(40);
 export const newPlaylistSchema = z.strictObject({ name, trackId: trackId.optional() });
 export const playlistNameSchema = z.strictObject({ name });
 export const playlistTrackSchema = z.strictObject({ trackId });
+/** A tone of the brand for the cover, or none to go back to the tracks' covers. */
+export const playlistToneSchema = z.strictObject({ tone: z.enum(BRAND_TONES).nullable() });

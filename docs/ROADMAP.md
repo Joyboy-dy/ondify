@@ -161,6 +161,7 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
 - « J'aime » sur chaque morceau (liste, lecteur) et une liste « Titres likés ».
 - Playlists personnelles : créer, renommer, supprimer ; ajouter un morceau depuis une liste ou le lecteur, retirer, réordonner. Elles se lisent et se téléchargent comme une catégorie.
 - Chaque auditeur voit seulement les siennes, dans sa bibliothèque.
+- Pochette au choix : automatique (ses morceaux), une teinte de la marque, ou une image envoyée ; « Lecture aléatoire » à côté de « Tout lire », sur toutes les collections.
 
 ## Phase 12 — Mise en ligne 🚧
 
@@ -316,3 +317,9 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - le healthcheck échoue sans sauvegarde récente ou sans essai de moins de deux jours ; un signal de vie extérieur (healthchecks.io) est possible ;
   - une restauration refuse de tourner tant que l'API, le worker ou le web sont branchés, et garde l'état d'avant sur le serveur ;
   - vérifié : `bash deploy/backup/test.sh`, 18 contrôles sur un faux R2 (chiffrement, relecture, essai de restauration, fichier perdu puis remis, restauration, mauvaise clé, fichier falsifié, migration ratée), et une sauvegarde suivie d'un essai de restauration sur la vraie base de dev (17 tables, 10 migrations). Pas vérifié : un vrai bucket R2 avec son cycle de vie et son verrou, que le propriétaire crée.
+- **2026-12-09 · Pochette des playlists et lecture aléatoire.**
+  - le menu ⋮ d'une playlist propose « Changer la pochette » et « Supprimer » ; le nom ne se change plus que sur place (clic sur le nom ou sur le crayon), plus dans une fenêtre ;
+  - la pochette se change aussi au survol (ou au toucher) de l'image : automatique (ses morceaux), une des huit teintes de la marque, ou une image envoyée (JPEG, PNG ou WebP, 10 Mo au plus, comptée dans le quota). Pas de service extérieur : le nom d'une playlist est personnel, et une recherche en ligne rendrait des images sans rapport ;
+  - une image remplacée, ou dont la playlist est supprimée, est effacée du stockage ;
+  - « Lecture aléatoire » à côté de « Tout lire », sur les playlists, les titres likés, les catégories, les genres et les artistes : un premier morceau au hasard, et le mode aléatoire reste allumé ;
+  - vérifié dans le navigateur (903 et 375 px) : couleur, image envoyée, retour à « Automatique », menu, refus d'une couleur inconnue, d'un fichier qui n'est pas une image et d'une playlist d'un autre. Pas vu en capture : la fenêtre de choix (le panneau du navigateur était en arrière-plan), seulement mesurée dans la page ; « Lecture aléatoire » pas lancée dans le navigateur (un morceau était chargé dans le lecteur), sa file est couverte par les tests.

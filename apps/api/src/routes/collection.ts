@@ -1,12 +1,15 @@
 import { Elysia } from "elysia";
+import type { Image } from "@ondify/db";
 import {
   MAX_PLAYLISTS,
   MAX_PLAYLIST_TRACKS,
   genreMoveSchema,
   newPlaylistSchema,
   playlistNameSchema,
+  playlistToneSchema,
   playlistTrackSchema,
   type PlaylistChoice,
+  type PlaylistLook,
   type PlaylistPage,
   type PlaylistRow,
   type Role,
@@ -14,7 +17,7 @@ import {
 } from "@ondify/shared";
 import { CARD, audibleBy, toCard } from "../cards";
 import { isTaken, prisma } from "../db";
-import { imageView } from "../images";
+import { deleteImage, imageFromUpload, imageView } from "../images";
 import { memberGuard } from "./guard";
 
 const gone = { message: "Cette playlist n'existe plus." };
@@ -34,6 +37,7 @@ export async function playlistRows(
     orderBy: { name: "asc" },
     take,
     include: {
+      cover: true,
       _count: { select: { entries: { where: heard } } },
       entries: {
         where: heard,
@@ -48,7 +52,39 @@ export async function playlistRows(
     name: playlist.name,
     trackCount: playlist._count.entries,
     covers: playlist.entries.map(({ track }) => ({ id: track.id, cover: imageView(track.cover) })),
+    cover: imageView(playlist.cover),
+    tone: playlist.tone,
   }));
+}
+
+const ownPlaylist = (ownerId: string, id: string) =>
+  prisma.playlist.findFirst({ where: { id, ownerId }, select: { id: true, cover: true } });
+
+/**
+ * Gives a playlist its new look and deletes the picture it replaces. Null when the playlist is
+ * gone, and the new picture is deleted with it.
+ * shortcut: two pictures sent at the same instant may leave the first one stored and unused,
+ * read and update under a lock if that ever shows in the storage figures.
+ */
+async function setLook(
+  ownerId: string,
+  id: string,
+  tone: string | null,
+  image: Image | null,
+): Promise<PlaylistLook | null> {
+  const playlist = await ownPlaylist(ownerId, id);
+  const { count } = playlist
+    ? await prisma.playlist.updateMany({
+        where: { id, ownerId },
+        data: { tone, coverId: image?.id ?? null },
+      })
+    : { count: 0 };
+  if (!count) {
+    await deleteImage(image);
+    return null;
+  }
+  await deleteImage(playlist?.cover ?? null);
+  return { cover: imageView(image), tone };
 }
 
 export const likedCount = (userId: string, role: Role) =>
@@ -143,6 +179,7 @@ export const collectionRoutes = new Elysia()
     const playlist = await prisma.playlist.findFirst({
       where: { id: params.id, ownerId: actor.id },
       include: {
+        cover: true,
         entries: {
           where: { track: audibleBy(actor.role) },
           orderBy: [{ position: "asc" }, { addedAt: "asc" }],
@@ -153,7 +190,13 @@ export const collectionRoutes = new Elysia()
     if (!playlist) return status(404, gone);
     const tracks = playlist.entries.map((entry) => toCard(entry.track));
     return {
-      playlist: { id: playlist.id, name: playlist.name, trackCount: tracks.length },
+      playlist: {
+        id: playlist.id,
+        name: playlist.name,
+        trackCount: tracks.length,
+        cover: imageView(playlist.cover),
+        tone: playlist.tone,
+      },
       tracks,
     } satisfies PlaylistPage;
   })
@@ -168,12 +211,35 @@ export const collectionRoutes = new Elysia()
     return count ? { ok: true as const } : status(404, gone);
   })
 
-  // Its tracks stay in the library: only the list goes.
+  // A tone of the brand, or none for the tracks' covers again.
+  .put("/playlists/:id/cover", async ({ actor, params, body, status }) => {
+    const parsed = playlistToneSchema.safeParse(body);
+    if (!parsed.success) return status(400, { message: "Choisis une des couleurs proposées." });
+    const look = await setLook(actor.id, params.id, parsed.data.tone, null);
+    return look ?? status(404, gone);
+  })
+
+  // A picture of the listener's own, stored and counted in the quota like the admin's.
+  .post(
+    "/playlists/:id/cover/file",
+    async ({ actor, params, request, status }) => {
+      // Checked first, so nothing is stored for a playlist that is not theirs.
+      if (!(await ownPlaylist(actor.id, params.id))) return status(404, gone);
+      const look = await setLook(actor.id, params.id, null, await imageFromUpload(request));
+      return look ?? status(404, gone);
+    },
+    { parse: "none" },
+  )
+
+  // Its tracks stay in the library: only the list and its own picture go.
   .delete("/playlists/:id", async ({ actor, params, status }) => {
+    const playlist = await ownPlaylist(actor.id, params.id);
     const { count } = await prisma.playlist.deleteMany({
       where: { id: params.id, ownerId: actor.id },
     });
-    return count ? { ok: true as const } : status(404, gone);
+    if (!count) return status(404, gone);
+    await deleteImage(playlist?.cover ?? null);
+    return { ok: true as const };
   })
 
   // At the end, once: adding a track already there changes nothing and says so.

@@ -1,14 +1,13 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { DotsThreeVerticalIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react/ssr";
+import { DotsThreeVerticalIcon, ImageSquareIcon, TrashIcon } from "@phosphor-icons/react/ssr";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { toast } from "@ui-sdk/react/toast";
 import { ConfirmAction } from "@/components/confirm-action";
 import { IconTip } from "@/components/icon-tip";
 import { menuContent, menuDanger, menuItem } from "@/components/menu-styles";
-import { NameDialog } from "@/components/name-dialog";
+import { EditableCover, PlaylistCoverDialog } from "@/features/collection/playlist-cover";
 import { PlaylistName } from "@/features/collection/playlist-name";
-import { CategoryCover } from "@/features/listen/category-art";
 import { CollectionHeader } from "@/features/listen/collection-header";
 import { GonePage, PlayAll } from "@/features/listen/play-all";
 import { TrackList, trackCount } from "@/features/listen/track-list";
@@ -28,11 +27,16 @@ function PlaylistPage() {
   const page = Route.useLoaderData();
   const router = useRouter();
   const navigate = useNavigate();
-  const [renaming, setRenaming] = useState(false);
+  const [pickingCover, setPickingCover] = useState(false);
   const [removing, setRemoving] = useState(false);
   if (!page) return <GonePage message="Cette playlist a été supprimée." />;
   const { playlist, tracks } = page;
   const source = { label: playlist.name, href: `/playlists/${playlist.id}` };
+  const covers = tracks.slice(0, 12).map((track) => ({ id: track.id, cover: track.cover }));
+  // The page takes the colour of the picture shown: the one sent, else the chosen tone.
+  const picture =
+    playlist.cover?.url ??
+    (playlist.tone ? null : (covers.find((c) => c.cover)?.cover?.url ?? null));
 
   const rename = async (name: string) => {
     const result = await callApi(`/playlists/${playlist.id}`, { name }, "PATCH");
@@ -55,16 +59,12 @@ function PlaylistPage() {
         name={playlist.name}
         title={<PlaylistName key={playlist.id} name={playlist.name} rename={rename} />}
         detail={trackCount(playlist.trackCount)}
-        image={tracks.find((track) => track.cover)?.cover?.url ?? null}
-        tone={toneFor(playlist.id)}
+        image={picture}
+        tone={playlist.tone ?? toneFor(playlist.id)}
         art={
-          <CategoryCover
-            id={playlist.id}
-            covers={tracks.slice(0, 12).map((track) => ({ id: track.id, cover: track.cover }))}
-            className="size-40 flex-none !rounded-xl shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
-          />
+          <EditableCover playlist={playlist} covers={covers} onEdit={() => setPickingCover(true)} />
         }
-        // Changing or removing the playlist sits apart from playing it, in its corner menu.
+        // The name changes where it stands; the cover and removing sit in the corner menu.
         corner={
           <Menu>
             <IconTip
@@ -75,9 +75,9 @@ function PlaylistPage() {
               <DotsThreeVerticalIcon size={22} weight="bold" aria-hidden="true" />
             </IconTip>
             <MenuContent className={menuContent}>
-              <MenuItem onSelect={() => setRenaming(true)} className={menuItem}>
-                <PencilSimpleIcon size={18} aria-hidden="true" />
-                Modifier
+              <MenuItem onSelect={() => setPickingCover(true)} className={menuItem}>
+                <ImageSquareIcon size={18} aria-hidden="true" />
+                Changer la pochette
               </MenuItem>
               <MenuItem onSelect={() => setRemoving(true)} className={menuDanger}>
                 <TrashIcon size={18} aria-hidden="true" />
@@ -108,14 +108,11 @@ function PlaylistPage() {
           playlist={{ id: playlist.id, name: playlist.name }}
         />
       )}
-      <NameDialog
-        key={playlist.name}
-        open={renaming}
-        onOpenChange={setRenaming}
-        title="Modifier la playlist"
-        name={playlist.name}
-        saveLabel="Enregistrer"
-        save={rename}
+      <PlaylistCoverDialog
+        playlist={playlist}
+        covers={covers}
+        open={pickingCover}
+        onOpenChange={setPickingCover}
       />
     </>
   );

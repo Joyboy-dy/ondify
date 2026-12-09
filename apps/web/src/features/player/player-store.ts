@@ -250,6 +250,13 @@ export function playTracks(
   load(queue, true, startAt);
 }
 
+/** Plays a whole list in a random order, from a random track, with shuffle left on. */
+export function shuffleTracks(tracks: TrackCard[], source: QueueSource) {
+  const index = Math.floor(Math.random() * tracks.length);
+  const repeat = state.queue?.repeat ?? "off";
+  load(startQueue(tracks, index, source, { shuffle: true, repeat }), true, 0);
+}
+
 /** Plays a track from `seconds`, staying in it when it is already the one loaded. */
 export function playTrackAt(track: TrackCard, source: QueueSource, seconds: number) {
   if (currentTrack(state)?.id !== track.id || !audio?.getAttribute("src") || audio.error) {
