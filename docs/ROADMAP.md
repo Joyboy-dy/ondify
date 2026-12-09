@@ -17,7 +17,7 @@ Légende : ✅ terminé · 🚧 en cours · ⏳ à venir
 - AGENTS.md, règles, skills, variables d'environnement d'exemple, `bun run check` au vert.
 - Page de bienvenue aux couleurs d'Ondify (Nuit, Lin, Sable ; Manrope) sur http://localhost:3190.
 
-## Phase 1 — Authentification complète 🚧
+## Phase 1 — Authentification complète ✅
 
 Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk/react` et `@ui-sdk/core`, versions épinglées) et Phosphor (`@phosphor-icons/react`, import `/ssr` côté serveur).
 
@@ -135,3 +135,4 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   - un lien envoyé ne peut plus être recopié (seule son empreinte est gardée) : sa ligne propose seulement « Révoquer » ;
   - le seed crée l'admin et l'auditeur de test, jamais le propriétaire : son compte passe toujours par le lien de premier compte ;
   - tests E2E pas encore écrits (Playwright n'est pas installé) : les parcours ont été vérifiés à la main dans le navigateur, en clair et en sombre, de 390 à 1440 px, et par les tests de l'API.
+- **2026-12-09 · Phase 1 terminée.** Tests E2E Playwright (`bun run test:e2e`) : premier compte, connexion et déconnexion, invitation puis rejoindre, lien déjà servi ou expiré, auditeur refusé sur `/admin` (page et API). Ils tournent dans Edge déjà installé, sur une base `ondify_e2e` à part, et pas dans la CI. Les formulaires d'accès envoient en `post` : un envoi avant le chargement complet ne met jamais le mot de passe dans l'adresse.

@@ -30,8 +30,11 @@ asks. These project instructions take precedence.
 - Écouter avec les paroles en direct
 - Écouter hors ligne
 
-  They run only when a change touches one of them. Everything else is covered by
-  `bun run check` and the owner's manual check.
+  They run only when a change touches one of them, with `bun run test:e2e` (files
+  `e2e/*.e2e.ts`). The run builds the web app and starts it with the API on ports 3290 and
+  3292, against its own database `ondify_e2e` that it empties: development data is never
+  touched. It uses the installed Edge (`channel: "msedge"`), so no browser is downloaded.
+  Everything else is covered by `bun run check` and the owner's manual check.
 
 ## Done
 

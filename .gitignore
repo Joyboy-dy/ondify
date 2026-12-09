@@ -9,3 +9,5 @@ coverage/
 !.env.example
 !.env.production.example
 packages/*/src/generated/
+test-results/
+playwright-report/

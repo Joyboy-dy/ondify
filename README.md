@@ -27,6 +27,7 @@ bun run services:up
 | ----------------- | ----------------------------------------------------- |
 | `bun run dev`     | Lance les apps en développement                       |
 | `bun run check`   | Formatage, lint, types, tests et contrôles du projet  |
+| `bun run test:e2e` | Parcours critiques dans Edge, sur une base de test à part |
 | `bun run build`   | Build de production                                   |
 | `bun run services:up` / `services:down` | Démarre ou arrête les services locaux |
 

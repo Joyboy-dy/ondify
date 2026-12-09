@@ -90,7 +90,12 @@ function JoinForm({ token, info }: { token: string; info: ValidLink }) {
             : "On t'ouvre une bibliothèque de musique. Crée ton compte pour l'écouter, sans pub et même hors ligne."}
         </p>
       </div>
-      <form onSubmit={onSubmit} aria-busy={pending} className="mt-8 flex flex-col gap-4">
+      <form
+        method="post"
+        onSubmit={onSubmit}
+        aria-busy={pending}
+        className="mt-8 flex flex-col gap-4"
+      >
         <Field name="name">
           <FieldLabel>Ton nom</FieldLabel>
           <Input
@@ -166,7 +171,12 @@ function ResetForm({ token, info }: { token: string; info: ValidLink }) {
           Aller à la connexion
         </Link>
       ) : (
-        <form onSubmit={onSubmit} aria-busy={pending} className="mt-8 flex flex-col gap-4">
+        <form
+          method="post"
+          onSubmit={onSubmit}
+          aria-busy={pending}
+          className="mt-8 flex flex-col gap-4"
+        >
           {info.email && (
             <input
               type="email"

@@ -41,7 +41,13 @@ function SignInPage() {
         <h1 className="m-0 text-[28px] leading-[34px] font-medium">Ta musique, et rien d'autre</h1>
         <p className="m-0 text-muted">Connecte-toi pour la retrouver, même hors ligne.</p>
       </div>
-      <form onSubmit={onSubmit} aria-busy={pending} className="mt-8 flex flex-col gap-4">
+      {/* post: a submit before the page is interactive must never put the password in the URL */}
+      <form
+        method="post"
+        onSubmit={onSubmit}
+        aria-busy={pending}
+        className="mt-8 flex flex-col gap-4"
+      >
         <Field name="email">
           <FieldLabel>E-mail</FieldLabel>
           <Input
