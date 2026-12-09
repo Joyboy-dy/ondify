@@ -1,4 +1,5 @@
 import type { ArtistRow, CategoryRow, ImageView } from "./catalog";
+import type { PlaylistRow } from "./collection";
 
 /** A published track as listeners see it, in lists and in the player. */
 export type TrackCard = {
@@ -23,8 +24,15 @@ export type ShelfCategory = CategoryRow & { covers: CoverRef[] };
 /** A genre tile: the picture chosen in the admin, else the cover of its latest track. */
 export type GenreTile = { id: string; name: string; trackCount: number; cover: CoverRef };
 
-/** What the sidebar and the browse pages list: only what has something to play. */
-export type Shelf = { categories: ShelfCategory[]; artists: ArtistRow[]; genres: GenreTile[] };
+/** What the sidebar and the browse pages list: only what has something to play, and the
+ *  listener's own playlists and liked tracks. */
+export type Shelf = {
+  categories: ShelfCategory[];
+  artists: ArtistRow[];
+  genres: GenreTile[];
+  playlists: PlaylistRow[];
+  likedCount: number;
+};
 
 export type HomePage = {
   recent: TrackCard[];

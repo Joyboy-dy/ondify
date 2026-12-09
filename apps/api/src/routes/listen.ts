@@ -2,7 +2,6 @@ import { Elysia } from "elysia";
 import type { Image, Prisma } from "@ondify/db";
 import {
   AI_CATEGORY_KEY,
-  isAdmin,
   parseLyrics,
   searchFold,
   type ArtistPage,
@@ -12,44 +11,20 @@ import {
   type GenrePage,
   type GenreTile,
   type HomePage,
-  type Role,
   type SearchPage,
   type Shelf,
   type ShelfCategory,
   type TrackCard,
   type TrackLyrics,
 } from "@ondify/shared";
+import { CARD, PUBLISHED, audibleBy, toCard } from "../cards";
 import { prisma } from "../db";
 import { imageView } from "../images";
 import { parseRange } from "../range";
 import { bestResult, matches, rankArtists, rankTracks } from "../ranking";
 import { s3 } from "../storage";
+import { likedCount, playlistRows } from "./collection";
 import { memberGuard } from "./guard";
-
-/** What listeners may see: converted, with a saved sheet. */
-const PUBLISHED = {
-  status: "READY",
-  publishedAt: { not: null },
-} satisfies Prisma.TrackWhereInput;
-
-/** Admins also hear a converted track whose sheet is not saved yet, to check it from the sheet. */
-export const audibleBy = (role: Role): Prisma.TrackWhereInput =>
-  isAdmin(role) ? { status: "READY" } : PUBLISHED;
-
-export const CARD = {
-  artist: { select: { id: true, name: true } },
-  cover: true,
-  categories: { where: { key: AI_CATEGORY_KEY }, select: { id: true } },
-} satisfies Prisma.TrackInclude;
-
-export const toCard = (track: Prisma.TrackGetPayload<{ include: typeof CARD }>): TrackCard => ({
-  id: track.id,
-  title: track.title,
-  artist: track.artist,
-  cover: imageView(track.cover),
-  durationMs: track.durationMs ?? 0,
-  isAi: track.categories.length > 0,
-});
 
 const PUBLISHED_COUNT = { _count: { select: { tracks: { where: PUBLISHED } } } } as const;
 
@@ -154,13 +129,15 @@ export const listenRoutes = new Elysia()
   .use(memberGuard)
 
   // shortcut: every artist on the shelf (it scrolls on its own), cap it past a few hundred.
-  .get("/shelf", async (): Promise<Shelf> => {
-    const [categories, artists, genres] = await Promise.all([
+  .get("/shelf", async ({ actor }): Promise<Shelf> => {
+    const [categories, artists, genres, playlists, liked] = await Promise.all([
       categoryRows(),
       artistRows({}),
       genreTiles(),
+      playlistRows(actor.id, actor.role),
+      likedCount(actor.id, actor.role),
     ]);
-    return { categories, artists, genres };
+    return { categories, artists, genres, playlists, likedCount: liked };
   })
 
   .get("/home", async (): Promise<HomePage> => {

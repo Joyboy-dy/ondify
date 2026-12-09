@@ -6,6 +6,7 @@ import { ImageError } from "./images";
 import { announceOwnerSetup } from "./owner";
 import { adminRoutes } from "./routes/admin";
 import { artistRoutes } from "./routes/artists";
+import { collectionRoutes } from "./routes/collection";
 import { genreRoutes } from "./routes/genres";
 import { imageRoutes } from "./routes/images";
 import { importRoutes } from "./routes/imports";
@@ -39,6 +40,7 @@ export const app = new Elysia({ prefix: "/api" })
   .use(imageRoutes)
   .use(storageRoutes)
   .use(listenRoutes)
+  .use(collectionRoutes)
   .use(genreRoutes)
   .use(tileCoverRoutes("categories"))
   .use(tileCoverRoutes("genres"));

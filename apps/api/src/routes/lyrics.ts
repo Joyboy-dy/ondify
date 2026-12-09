@@ -9,7 +9,7 @@ import {
 } from "@ondify/shared";
 import { prisma } from "../db";
 import { adminGuard } from "./guard";
-import { CARD, toCard } from "./listen";
+import { CARD, toCard } from "../cards";
 
 const LYRICS = { lyrics: true, lyricsDoubts: true, lyricsAlign: true } as const;
 

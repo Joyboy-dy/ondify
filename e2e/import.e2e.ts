@@ -28,8 +28,14 @@ test("importer un morceau IA : conversion, catégorie IA et doublon", async ({ p
   await expect(row.getByText("Converti")).toBeVisible({ timeout: 30_000 });
   await expect(row.getByText(/WAV .* → AAC /)).toBeVisible();
 
+  // The box ticks at once; reloading before the save answers would cut it off.
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" && response.url().includes("/api/admin/tracks/"),
+  );
   await row.getByRole("checkbox", { name: "IA" }).click();
   await expect(row.getByRole("checkbox", { name: "IA" })).toBeChecked();
+  expect((await saved).ok()).toBe(true);
   await open(page, "/admin/importer");
   await expect(
     page

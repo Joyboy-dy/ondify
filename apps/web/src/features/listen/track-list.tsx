@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { CheckCircleIcon } from "@phosphor-icons/react/ssr";
 import { formatDuration, trackSubtitle, type ArtistRow, type TrackCard } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
+import { LikeButton, rowAction } from "@/features/collection/like-button";
+import { TrackMenu } from "@/features/collection/track-menu";
 import { useDownloads } from "@/features/offline/downloads";
 import { currentTrack, playTracks, usePlayer } from "@/features/player/player-store";
 import { PlayingWave } from "@/features/player/playing-wave";
@@ -9,8 +11,17 @@ import type { QueueSource } from "@/features/player/queue";
 
 const usePlayingId = () => usePlayer((s) => currentTrack(s)?.id ?? null);
 
-/** Numbered rows; pressing one plays the list from there. */
-export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: QueueSource }) {
+/** Numbered rows; pressing one plays the list from there. On a playlist's page, each row's menu
+ *  also orders the playlist. */
+export function TrackList({
+  tracks,
+  source,
+  playlist,
+}: {
+  tracks: TrackCard[];
+  source: QueueSource;
+  playlist?: { id: string; name: string };
+}) {
   const playingId = usePlayingId();
   const kept = new Set(
     useDownloads()
@@ -25,13 +36,13 @@ export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: Que
           // Rows out of view skip layout and paint: a category can hold hundreds of tracks.
           <li
             key={track.id}
-            className="flex items-center gap-1 [contain-intrinsic-size:auto_56px] [content-visibility:auto]"
+            className="group flex items-center gap-0.5 rounded-[10px] pr-1 [contain-intrinsic-size:auto_56px] [content-visibility:auto] hover:bg-hover"
           >
             <button
               type="button"
               onClick={() => playTracks(tracks, index, source)}
               aria-current={playing ? "true" : undefined}
-              className="grid h-14 min-w-0 flex-1 grid-cols-[24px_40px_minmax(0,1fr)_auto] items-center gap-4 rounded-[10px] px-3 text-left tabular-nums hover:bg-hover"
+              className="grid h-14 min-w-0 flex-1 grid-cols-[24px_40px_minmax(0,1fr)_auto] items-center gap-4 rounded-[10px] px-3 text-left tabular-nums"
             >
               {playing ? (
                 <PlayingWave />
@@ -66,6 +77,18 @@ export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: Que
                 {formatDuration(track.durationMs)}
               </span>
             </button>
+            <LikeButton trackId={track.id} title={track.title} quiet />
+            <TrackMenu
+              track={track}
+              className={rowAction}
+              place={
+                playlist && {
+                  ...playlist,
+                  first: index === 0,
+                  last: index === tracks.length - 1,
+                }
+              }
+            />
           </li>
         );
       })}
@@ -103,7 +126,8 @@ export function TrackGrid({ tracks, source }: { tracks: TrackCard[]; source: Que
   );
 }
 
-export const trackCount = (count: number) => (count === 1 ? "1 morceau" : `${count} morceaux`);
+export const trackCount = (count: number) =>
+  count === 0 ? "Aucun morceau" : count === 1 ? "1 morceau" : `${count} morceaux`;
 
 export function ArtistList({ artists }: { artists: ArtistRow[] }) {
   return (

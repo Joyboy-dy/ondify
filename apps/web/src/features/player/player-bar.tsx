@@ -11,6 +11,8 @@ import {
 } from "@ui-sdk/react/drawer";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { Artwork } from "@/components/artwork";
+import { LikeButton } from "@/features/collection/like-button";
+import { TrackMenu } from "@/features/collection/track-menu";
 import { DownloadTrack } from "@/features/offline/download-buttons";
 import {
   CloseButton,
@@ -122,6 +124,7 @@ export function PlayerBar() {
         <PlayerShortcuts />
         <div className="relative flex h-14 items-center gap-1 pr-1.5 pl-2 lg:hidden">
           <OpenPlayer track={track} cover="size-10 !rounded-md" />
+          <LikeButton trackId={track.id} />
           <PlayButton size="small" />
           <span className="hidden sm:contents">
             <SkipButton to="next" size="small" />
@@ -130,7 +133,10 @@ export function PlayerBar() {
           <MiniProgress />
         </div>
         <div className="hidden h-[72px] grid-cols-[minmax(180px,1fr)_minmax(0,520px)_minmax(180px,1fr)] items-center gap-4 px-3 lg:grid">
-          <OpenPlayer track={track} cover="size-12 !rounded-lg" />
+          <div className="flex min-w-0 items-center gap-1">
+            <OpenPlayer track={track} cover="size-12 !rounded-lg" />
+            <LikeButton trackId={track.id} />
+          </div>
           <div className="flex min-w-0 flex-col items-center gap-0.5">
             <div className="flex items-center gap-1.5">
               <Transport size="small" />
@@ -213,11 +219,15 @@ function FullPlayer() {
               seed={track.id}
               className="aspect-square w-full max-w-[400px] self-center !rounded-2xl shadow-[0_24px_44px_rgb(0_0_0/0.4)] md:self-auto"
             />
-            <div className="flex flex-col gap-1">
-              <DrawerTitle className="m-0 text-2xl leading-8 font-medium md:text-[28px] md:leading-[34px]">
-                {track.title}
-              </DrawerTitle>
-              <p className="m-0 text-sm leading-5 text-text-2">{trackSubtitle(track)}</p>
+            <div className="flex items-start gap-1">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <DrawerTitle className="m-0 text-2xl leading-8 font-medium md:text-[28px] md:leading-[34px]">
+                  {track.title}
+                </DrawerTitle>
+                <p className="m-0 text-sm leading-5 text-text-2">{trackSubtitle(track)}</p>
+              </div>
+              <LikeButton trackId={track.id} size={22} className="!size-10" />
+              <TrackMenu track={track} className="!size-10" />
             </div>
           </section>
 

@@ -156,7 +156,7 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
 - Artistes : tri et filtre « sans photo ». Catégories et genres : recherche.
 - Recherche sans accents pour les morceaux et les artistes, côté écoute comme côté admin (« beyonce » trouve Beyoncé) : extension `unaccent` de PostgreSQL. Les catégories et les genres l'ont déjà.
 
-## Phase 11 — Favoris et playlists ⏳
+## Phase 11 — Favoris et playlists ✅
 
 - « J'aime » sur chaque morceau (liste, lecteur) et une liste « Titres likés ».
 - Playlists personnelles : créer, renommer, supprimer ; ajouter un morceau depuis une liste ou le lecteur, retirer, réordonner. Elles se lisent et se téléchargent comme une catégorie.
@@ -274,3 +274,9 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - recherche sans accents (`unaccent`, colonnes `searchKey` tenues par déclencheur) pour l'admin et l'écoute ;
   - outils WebMCP : filtres et tri de `list_tracks` et `list_artists`, `update_tracks` (sans suppression) ;
   - vérifié dans le navigateur à 375 et 1280 px : filtres, choix, masquer puis rendre visibles, menu des genres, recherche « electro », lien genre → bibliothèque ; « Ranger dans… », une catégorie disparue et un morceau déjà supprimé essayés directement sur l'API ; pas vérifié : la barre collante sur une longue liste (4 morceaux en local), une vraie suppression groupée.
+- **2026-12-09 · Phase 11 : titres likés et playlists.**
+  - un cœur sur chaque ligne (au survol sur ordinateur, seulement s'il est plein sur téléphone), dans la barre de lecture, le mini-lecteur et le lecteur plein écran ; la liste « Titres likés » est toujours en tête de la bibliothèque ;
+  - un menu « … » par morceau : aimer, ajouter à une playlist (ou à une nouvelle), retirer de cette playlist, monter ou descendre, voir l'artiste ; confirmations en bas de l'écran ;
+  - playlists personnelles : créer (« + » de la bibliothèque), renommer, supprimer, lire, télécharger ; un morceau y figure une fois ; 200 playlists et 1 000 morceaux par playlist au plus ; celle d'un autre compte répond « introuvable » ;
+  - l'ordre se change par « Monter » et « Descendre » : le glisser-déposer viendra si l'usage le demande ;
+  - vérifié : les routes avec deux comptes (curl), et dans le navigateur à 375 et 1280 px : cœur, menu dans une liste et dans le lecteur plein écran, ajout (et « Déjà dans… »), monter, création, suppression, confirmations, pas de défilement horizontal ; pas vérifié : la limite de 200 playlists, un compte hors ligne au chargement (les cœurs restent vides jusqu'au retour du réseau).

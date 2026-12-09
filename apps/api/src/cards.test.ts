@@ -1,7 +1,7 @@
-import "../test-env";
+import "./test-env";
 import { expect, test } from "bun:test";
 
-const { audibleBy } = await import("./listen");
+const { audibleBy } = await import("./cards");
 
 test("listeners hear published tracks only, admins every converted one", () => {
   expect(audibleBy("listener")).toEqual({ status: "READY", publishedAt: { not: null } });

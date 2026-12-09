@@ -21,6 +21,7 @@ import { Route as AppListenIndexRouteImport } from './routes/_app/_listen/index'
 import { Route as AppListenBibliothequeRouteImport } from './routes/_app/_listen/bibliotheque'
 import { Route as AppListenHorsLigneRouteImport } from './routes/_app/_listen/hors-ligne'
 import { Route as AppListenRechercheRouteImport } from './routes/_app/_listen/recherche'
+import { Route as AppListenTitresLikesRouteImport } from './routes/_app/_listen/titres-likes'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminCategoriesRouteImport } from './routes/_app/admin/categories'
 import { Route as AppAdminEquipeRouteImport } from './routes/_app/admin/equipe'
@@ -31,6 +32,7 @@ import { Route as AppAdminStockageRouteImport } from './routes/_app/admin/stocka
 import { Route as AppListenArtistesIdRouteImport } from './routes/_app/_listen/artistes.$id'
 import { Route as AppListenCategoriesIdRouteImport } from './routes/_app/_listen/categories.$id'
 import { Route as AppListenGenresIdRouteImport } from './routes/_app/_listen/genres.$id'
+import { Route as AppListenPlaylistsIdRouteImport } from './routes/_app/_listen/playlists.$id'
 import { Route as AppAdminArtistesIndexRouteImport } from './routes/_app/admin/artistes/index'
 import { Route as AppAdminArtistesIdRouteImport } from './routes/_app/admin/artistes/$id'
 import { Route as AppAdminBibliothequeIndexRouteImport } from './routes/_app/admin/bibliotheque/index'
@@ -95,6 +97,11 @@ const AppListenRechercheRoute = AppListenRechercheRouteImport.update({
   path: '/recherche',
   getParentRoute: () => AppListenRoute,
 } as any)
+const AppListenTitresLikesRoute = AppListenTitresLikesRouteImport.update({
+  id: '/titres-likes',
+  path: '/titres-likes',
+  getParentRoute: () => AppListenRoute,
+} as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -145,6 +152,11 @@ const AppListenGenresIdRoute = AppListenGenresIdRouteImport.update({
   path: '/genres/$id',
   getParentRoute: () => AppListenRoute,
 } as any)
+const AppListenPlaylistsIdRoute = AppListenPlaylistsIdRouteImport.update({
+  id: '/playlists/$id',
+  path: '/playlists/$id',
+  getParentRoute: () => AppListenRoute,
+} as any)
 const AppAdminArtistesIndexRoute = AppAdminArtistesIndexRouteImport.update({
   id: '/artistes/',
   path: '/artistes/',
@@ -184,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/bibliotheque': typeof AppListenBibliothequeRoute
   '/hors-ligne': typeof AppListenHorsLigneRoute
   '/recherche': typeof AppListenRechercheRoute
+  '/titres-likes': typeof AppListenTitresLikesRoute
   '/admin/categories': typeof AppAdminCategoriesRoute
   '/admin/equipe': typeof AppAdminEquipeRoute
   '/admin/genres': typeof AppAdminGenresRoute
@@ -194,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/artistes/$id': typeof AppListenArtistesIdRoute
   '/categories/$id': typeof AppListenCategoriesIdRoute
   '/genres/$id': typeof AppListenGenresIdRoute
+  '/playlists/$id': typeof AppListenPlaylistsIdRoute
   '/admin/artistes/$id': typeof AppAdminArtistesIdRoute
   '/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
   '/admin/artistes/': typeof AppAdminArtistesIndexRoute
@@ -210,6 +224,7 @@ export interface FileRoutesByTo {
   '/bibliotheque': typeof AppListenBibliothequeRoute
   '/hors-ligne': typeof AppListenHorsLigneRoute
   '/recherche': typeof AppListenRechercheRoute
+  '/titres-likes': typeof AppListenTitresLikesRoute
   '/admin/categories': typeof AppAdminCategoriesRoute
   '/admin/equipe': typeof AppAdminEquipeRoute
   '/admin/genres': typeof AppAdminGenresRoute
@@ -220,6 +235,7 @@ export interface FileRoutesByTo {
   '/artistes/$id': typeof AppListenArtistesIdRoute
   '/categories/$id': typeof AppListenCategoriesIdRoute
   '/genres/$id': typeof AppListenGenresIdRoute
+  '/playlists/$id': typeof AppListenPlaylistsIdRoute
   '/admin/artistes/$id': typeof AppAdminArtistesIdRoute
   '/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
   '/admin/artistes': typeof AppAdminArtistesIndexRoute
@@ -239,6 +255,7 @@ export interface FileRoutesById {
   '/_app/_listen/bibliotheque': typeof AppListenBibliothequeRoute
   '/_app/_listen/hors-ligne': typeof AppListenHorsLigneRoute
   '/_app/_listen/recherche': typeof AppListenRechercheRoute
+  '/_app/_listen/titres-likes': typeof AppListenTitresLikesRoute
   '/_app/admin/categories': typeof AppAdminCategoriesRoute
   '/_app/admin/equipe': typeof AppAdminEquipeRoute
   '/_app/admin/genres': typeof AppAdminGenresRoute
@@ -250,6 +267,7 @@ export interface FileRoutesById {
   '/_app/_listen/artistes/$id': typeof AppListenArtistesIdRoute
   '/_app/_listen/categories/$id': typeof AppListenCategoriesIdRoute
   '/_app/_listen/genres/$id': typeof AppListenGenresIdRoute
+  '/_app/_listen/playlists/$id': typeof AppListenPlaylistsIdRoute
   '/_app/admin/artistes/$id': typeof AppAdminArtistesIdRoute
   '/_app/admin/bibliotheque/$id': typeof AppAdminBibliothequeIdRoute
   '/_app/admin/artistes/': typeof AppAdminArtistesIndexRoute
@@ -269,6 +287,7 @@ export interface FileRouteTypes {
     | '/bibliotheque'
     | '/hors-ligne'
     | '/recherche'
+    | '/titres-likes'
     | '/admin/categories'
     | '/admin/equipe'
     | '/admin/genres'
@@ -279,6 +298,7 @@ export interface FileRouteTypes {
     | '/artistes/$id'
     | '/categories/$id'
     | '/genres/$id'
+    | '/playlists/$id'
     | '/admin/artistes/$id'
     | '/admin/bibliotheque/$id'
     | '/admin/artistes/'
@@ -295,6 +315,7 @@ export interface FileRouteTypes {
     | '/bibliotheque'
     | '/hors-ligne'
     | '/recherche'
+    | '/titres-likes'
     | '/admin/categories'
     | '/admin/equipe'
     | '/admin/genres'
@@ -305,6 +326,7 @@ export interface FileRouteTypes {
     | '/artistes/$id'
     | '/categories/$id'
     | '/genres/$id'
+    | '/playlists/$id'
     | '/admin/artistes/$id'
     | '/admin/bibliotheque/$id'
     | '/admin/artistes'
@@ -323,6 +345,7 @@ export interface FileRouteTypes {
     | '/_app/_listen/bibliotheque'
     | '/_app/_listen/hors-ligne'
     | '/_app/_listen/recherche'
+    | '/_app/_listen/titres-likes'
     | '/_app/admin/categories'
     | '/_app/admin/equipe'
     | '/_app/admin/genres'
@@ -334,6 +357,7 @@ export interface FileRouteTypes {
     | '/_app/_listen/artistes/$id'
     | '/_app/_listen/categories/$id'
     | '/_app/_listen/genres/$id'
+    | '/_app/_listen/playlists/$id'
     | '/_app/admin/artistes/$id'
     | '/_app/admin/bibliotheque/$id'
     | '/_app/admin/artistes/'
@@ -436,6 +460,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppListenRechercheRouteImport
       parentRoute: typeof AppListenRoute
     }
+    '/_app/_listen/titres-likes': {
+      id: '/_app/_listen/titres-likes'
+      path: '/titres-likes'
+      fullPath: '/titres-likes'
+      preLoaderRoute: typeof AppListenTitresLikesRouteImport
+      parentRoute: typeof AppListenRoute
+    }
     '/_app/admin/': {
       id: '/_app/admin/'
       path: '/'
@@ -506,6 +537,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppListenGenresIdRouteImport
       parentRoute: typeof AppListenRoute
     }
+    '/_app/_listen/playlists/$id': {
+      id: '/_app/_listen/playlists/$id'
+      path: '/playlists/$id'
+      fullPath: '/playlists/$id'
+      preLoaderRoute: typeof AppListenPlaylistsIdRouteImport
+      parentRoute: typeof AppListenRoute
+    }
     '/_app/admin/artistes/': {
       id: '/_app/admin/artistes/'
       path: '/artistes'
@@ -548,20 +586,24 @@ interface AppListenRouteChildren {
   AppListenBibliothequeRoute: typeof AppListenBibliothequeRoute
   AppListenHorsLigneRoute: typeof AppListenHorsLigneRoute
   AppListenRechercheRoute: typeof AppListenRechercheRoute
+  AppListenTitresLikesRoute: typeof AppListenTitresLikesRoute
   AppListenIndexRoute: typeof AppListenIndexRoute
   AppListenArtistesIdRoute: typeof AppListenArtistesIdRoute
   AppListenCategoriesIdRoute: typeof AppListenCategoriesIdRoute
   AppListenGenresIdRoute: typeof AppListenGenresIdRoute
+  AppListenPlaylistsIdRoute: typeof AppListenPlaylistsIdRoute
 }
 
 const AppListenRouteChildren: AppListenRouteChildren = {
   AppListenBibliothequeRoute: AppListenBibliothequeRoute,
   AppListenHorsLigneRoute: AppListenHorsLigneRoute,
   AppListenRechercheRoute: AppListenRechercheRoute,
+  AppListenTitresLikesRoute: AppListenTitresLikesRoute,
   AppListenIndexRoute: AppListenIndexRoute,
   AppListenArtistesIdRoute: AppListenArtistesIdRoute,
   AppListenCategoriesIdRoute: AppListenCategoriesIdRoute,
   AppListenGenresIdRoute: AppListenGenresIdRoute,
+  AppListenPlaylistsIdRoute: AppListenPlaylistsIdRoute,
 }
 
 const AppListenRouteWithChildren = AppListenRoute._addFileChildren(

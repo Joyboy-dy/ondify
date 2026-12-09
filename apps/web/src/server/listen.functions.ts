@@ -5,8 +5,10 @@ import type {
   CategoryPage,
   GenrePage,
   HomePage,
+  PlaylistPage,
   SearchPage,
   Shelf,
+  TrackCard,
 } from "@ondify/shared";
 import { getFromApi } from "./api";
 
@@ -14,7 +16,13 @@ const id = z.string().min(1).max(64);
 
 export const getShelf = createServerFn({ method: "GET" }).handler(
   async (): Promise<Shelf> =>
-    (await getFromApi<Shelf>("/shelf")) ?? { categories: [], artists: [], genres: [] },
+    (await getFromApi<Shelf>("/shelf")) ?? {
+      categories: [],
+      artists: [],
+      genres: [],
+      playlists: [],
+      likedCount: 0,
+    },
 );
 
 export const getHome = createServerFn({ method: "GET" }).handler(
@@ -48,3 +56,12 @@ export const getGenre = createServerFn({ method: "GET" })
 export const getArtist = createServerFn({ method: "GET" })
   .validator(id)
   .handler(({ data }) => getFromApi<ArtistPage>(`/artists/${encodeURIComponent(data)}`));
+
+export const getLikedTracks = createServerFn({ method: "GET" }).handler(
+  async (): Promise<TrackCard[]> => (await getFromApi<TrackCard[]>("/likes")) ?? [],
+);
+
+/** Null when the playlist is gone, or someone else's: the page says so. */
+export const getPlaylist = createServerFn({ method: "GET" })
+  .validator(id)
+  .handler(({ data }) => getFromApi<PlaylistPage>(`/playlists/${encodeURIComponent(data)}`));

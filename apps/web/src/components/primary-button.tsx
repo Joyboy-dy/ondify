@@ -6,7 +6,7 @@ export function PrimaryButton({ className = "", ...props }: ComponentProps<typeo
   return (
     <Button
       {...props}
-      className={`h-[52px] rounded-[26px] border-0 bg-accent px-6 text-base font-medium text-on-accent hover:brightness-105 ${className}`}
+      className={`h-[52px] rounded-[26px] border-0 bg-accent px-6 text-base font-medium text-on-accent hover:brightness-105 aria-disabled:opacity-45 aria-disabled:hover:brightness-100 disabled:opacity-45 ${className}`}
     />
   );
 }

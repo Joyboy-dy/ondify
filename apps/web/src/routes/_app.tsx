@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { Toasts } from "@/components/toasts";
+import { initLikes } from "@/features/collection/likes";
 import { PlayerBar } from "@/features/player/player-bar";
 import { initDownloads } from "@/features/offline/downloads";
 import { initPlayer, usePlayer } from "@/features/player/player-store";
@@ -20,6 +22,7 @@ function AppLayout() {
   const playerShown = usePlayer((s) => s.queue !== null);
   useEffect(() => initPlayer(viewer.id), [viewer.id]);
   useEffect(() => initDownloads(viewer.id), [viewer.id]);
+  useEffect(() => initLikes(viewer.id), [viewer.id]);
   useEffect(() => {
     // Development pages change on every save: only the built app keeps pages for offline use.
     if (import.meta.env.PROD && "serviceWorker" in navigator) {
@@ -31,6 +34,7 @@ function AppLayout() {
     <div data-player={playerShown ? "" : undefined} className="min-h-svh">
       <Outlet />
       <PlayerBar />
+      <Toasts />
     </div>
   );
 }
