@@ -1,6 +1,11 @@
 {
+  "id": "/",
   "name": "Ondify",
   "short_name": "Ondify",
+  "description": "Ta musique, et rien d'autre.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
   "icons": [
     {
       "src": "android-chrome-192x192.png",

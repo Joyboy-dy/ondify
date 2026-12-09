@@ -1,4 +1,5 @@
-import { Link, Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { Link, Outlet, createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
   HardDrivesIcon,
@@ -11,6 +12,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { isAdmin } from "@ondify/shared";
 import { BrandLogo } from "@/components/brand-logo";
+import { registerAdminTools } from "@/features/admin/agent-tools";
 
 export const Route = createFileRoute("/_app/admin")({
   beforeLoad: ({ context }) => {
@@ -35,6 +37,9 @@ const item =
 function AdminLayout() {
   const { viewer } = Route.useRouteContext();
   const nav = NAV.filter((entry) => !entry.ownerOnly || viewer.role === "superadmin");
+  const router = useRouter();
+  // A browser agent (WebMCP) acts through the same routes; the page then shows its changes.
+  useEffect(() => registerAdminTools(() => void router.invalidate()), [router]);
   return (
     <div className="flex min-h-svh flex-col md:flex-row">
       {/* Fixed beside the page on a computer: only the content scrolls. */}

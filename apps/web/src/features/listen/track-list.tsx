@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { CheckCircleIcon } from "@phosphor-icons/react/ssr";
 import { formatDuration, trackSubtitle, type ArtistRow, type TrackCard } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
+import { useDownloads } from "@/features/offline/downloads";
 import { currentTrack, playTracks, usePlayer } from "@/features/player/player-store";
 import { PlayingWave } from "@/features/player/playing-wave";
 import type { QueueSource } from "@/features/player/queue";
@@ -10,6 +12,11 @@ const usePlayingId = () => usePlayer((s) => currentTrack(s)?.id ?? null);
 /** Numbered rows; pressing one plays the list from there. */
 export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: QueueSource }) {
   const playingId = usePlayingId();
+  const kept = new Set(
+    useDownloads()
+      .filter((item) => item.state === "done")
+      .map((item) => item.track.id),
+  );
   return (
     <ol className="m-0 flex list-none flex-col p-0">
       {tracks.map((track, index) => {
@@ -24,7 +31,7 @@ export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: Que
               type="button"
               onClick={() => playTracks(tracks, index, source)}
               aria-current={playing ? "true" : undefined}
-              className="grid h-14 w-full grid-cols-[24px_40px_minmax(0,1fr)_44px] items-center gap-4 rounded-[10px] px-3 text-left tabular-nums hover:bg-hover"
+              className="grid h-14 w-full grid-cols-[24px_40px_minmax(0,1fr)_auto] items-center gap-4 rounded-[10px] px-3 text-left tabular-nums hover:bg-hover"
             >
               {playing ? (
                 <PlayingWave />
@@ -47,7 +54,15 @@ export function TrackList({ tracks, source }: { tracks: TrackCard[]; source: Que
                   {trackSubtitle(track)}
                 </span>
               </span>
-              <span className="text-right text-sm leading-5 text-muted">
+              <span className="flex min-w-11 items-center justify-end gap-2 text-sm leading-5 text-muted">
+                {kept.has(track.id) && (
+                  <CheckCircleIcon
+                    weight="fill"
+                    size={16}
+                    role="img"
+                    aria-label="Sur cet appareil"
+                  />
+                )}
                 {formatDuration(track.durationMs)}
               </span>
             </button>

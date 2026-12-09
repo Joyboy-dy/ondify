@@ -11,6 +11,7 @@ import {
 } from "@ui-sdk/react/drawer";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { Artwork } from "@/components/artwork";
+import { DownloadTrack } from "@/features/offline/download-buttons";
 import { CloseButton, PanelToggles, PlayButton, SeekBar, Transport, Volume } from "./controls";
 import {
   currentTrack,
@@ -135,6 +136,7 @@ export function PlayerBar() {
             <SeekBar />
           </div>
           <div className="flex flex-[1_1_200px] items-center justify-end gap-1">
+            <DownloadTrack track={track} />
             <PanelToggles />
             <Volume />
             <CloseButton />
@@ -224,7 +226,8 @@ function FullPlayer() {
             <div className="flex items-center justify-between">
               <Transport size="large" />
             </div>
-            <div className="-mx-2.5 flex justify-end">
+            <div className="-mx-2.5 flex justify-between">
+              <DownloadTrack track={track} />
               <PanelToggles lyrics={false} />
             </div>
             {queueOpen ? (
@@ -247,7 +250,9 @@ function FullPlayer() {
         <div className="glass relative mx-6 mb-6 hidden flex-col gap-2.5 rounded-[20px] px-6 pt-3.5 pb-4 shadow-[0_20px_60px_rgb(0_0_0/0.35)] md:flex">
           <SeekBar />
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <span />
+            <div className="flex">
+              <DownloadTrack track={track} />
+            </div>
             <div className="flex items-center gap-4">
               <Transport size="medium" />
             </div>

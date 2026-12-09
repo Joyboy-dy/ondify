@@ -111,7 +111,7 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
 - Service `align` (Python, faster-whisper, MIT) dans son conteneur, sur le processeur du serveur. Il cale les paroles connues ; le worker lui confie la tâche et signale les lignes incertaines.
 - Paroles en direct dans le lecteur : ligne en cours en clair, défilement, toucher une ligne pour y aller.
 
-## Phase 6 — Hors ligne et agents ⏳
+## Phase 6 — Hors ligne et agents ✅
 
 - Appli installable : manifeste et service worker écrits à la main (pas de vite-plugin-pwa : TanStack/router#4988).
 - Télécharger un morceau ou un album : fichiers et pochettes dans Cache Storage, liste dans IndexedDB, place utilisée affichée, reprise au retour du réseau. Écran Hors ligne fidèle au canevas.
@@ -187,3 +187,13 @@ Ajoute Better Auth 1.7 (`bun add better-auth`, plugin `admin`), UI SDK (`@ui-sdk
   - les repères comme [Refrain] sont retirés ; des paroles LRC collées gardent leurs temps ;
   - test E2E : caler trois lignes en écoutant, puis la ligne en cours suit la musique sur l'accueil, et toucher une ligne y saute. Le navigateur de test a une sortie audio muette : sans carte son, l'horloge du média reste à zéro ;
   - pas vérifié : le vrai calage automatique (modèle non téléchargé en local ; l'image `align` n'est construite que par la CI).
+- **2026-12-09 · Phase 6 terminée.** Page Hors ligne, boutons Télécharger, appli installable, outils WebMCP de l'admin. Écarts au plan ci-dessus :
+  - la liste des téléchargements est gardée dans `localStorage`, par compte, et pas dans IndexedDB : quelques centaines de lignes au plus, lues d'un coup ;
+  - pas d'album (il n'y a pas de modèle d'album) : on télécharge le morceau qui joue, depuis le lecteur, ou toute une catégorie ou un artiste, depuis sa page ;
+  - les paroles sont gardées aussi : le réseau d'abord, la copie gardée s'il manque ;
+  - sans réseau, toute page renvoie vers Hors ligne, qui reste lisible ; une page d'erreur en français remplace celle du framework ;
+  - les téléchargements sont effacés à la déconnexion, ou quand un autre compte se connecte sur l'appareil ;
+  - le service worker n'est enregistré que dans l'appli construite : en développement, les pages changent à chaque enregistrement ;
+  - les outils WebMCP (15, noms en anglais, descriptions en français) appellent les routes de l'admin ; ils sont écrits à la main plutôt que par le pont d'UI SDK, qui ne voit pas les boutons simples de l'admin. Aucun outil ne supprime : les suppressions restent dans la page ;
+  - test E2E : télécharger le morceau qui joue, couper le réseau, retrouver la page Hors ligne et l'écouter. Les outils WebMCP sont vérifiés par des tests unitaires et dans le navigateur avec un `document.modelContext` simulé ;
+  - pas vérifié : un vrai navigateur avec WebMCP, Safari et iOS, l'installation sur un téléphone.

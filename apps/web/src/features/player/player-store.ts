@@ -286,6 +286,9 @@ export function seek(seconds: number) {
 
 export const seekBy = (delta: number) => seek(state.position + delta);
 
+/** Shows a sentence under the title until the next track plays (a download that failed). */
+export const showPlayerMessage = (message: string) => set({ error: message });
+
 export function setVolume(volume: number) {
   if (audio) audio.volume = volume;
   set({ volume });

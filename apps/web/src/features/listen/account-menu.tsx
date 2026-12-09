@@ -9,6 +9,7 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { Face } from "@/components/face";
+import { clearDevice } from "@/features/offline/downloads";
 import { stopPlayer } from "@/features/player/player-store";
 import { signOut } from "@/lib/api";
 import type { Viewer } from "@/server/viewer.functions";
@@ -20,7 +21,7 @@ export function AccountMenu({ viewer }: { viewer: Viewer }) {
   const navigate = useNavigate();
   const leave = async () => {
     stopPlayer();
-    await signOut();
+    await Promise.all([signOut(), clearDevice()]);
     await navigate({ to: "/connexion" });
   };
   return (

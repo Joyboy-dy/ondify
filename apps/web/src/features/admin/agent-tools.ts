@@ -1,0 +1,208 @@
+import { z } from "zod";
+import {
+  LIBRARY_STATES,
+  artistSchema,
+  categorySchema,
+  createInvitationSchema,
+  imageChoiceSchema,
+  trackSheetSchema,
+} from "@ondify/shared";
+import { type ApiResult, callApi } from "@/lib/api";
+
+/*
+ * The admin's actions, offered to a browser agent through WebMCP. Each tool calls the same API
+ * route as the page, with the admin's session, so the rules and rights are the same. Nothing
+ * here deletes: deleting stays a person's choice, confirmed in the page.
+ */
+
+type Tool<Input extends z.ZodType> = {
+  name: string;
+  /** Shown to the person in the browser's list of site tools: in French, like the app. */
+  description: string;
+  input: Input;
+  readOnly?: boolean;
+  run: (input: z.output<Input>) => Promise<ApiResult<unknown>>;
+};
+
+const tool = <Input extends z.ZodType>(definition: Tool<Input>) =>
+  definition as unknown as Tool<z.ZodType>;
+
+const id = z.string().min(1);
+const page = z.number().int().min(1).optional();
+const at = (value: string) => encodeURIComponent(value);
+const search = (params: Record<string, string | number | undefined>) => {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  }
+  const text = query.toString();
+  return text ? `?${text}` : "";
+};
+
+export const ADMIN_TOOLS = [
+  tool({
+    name: "list_tracks",
+    description:
+      "Liste les morceaux de la bibliothèque, 50 par page. state « a-remplir » : les morceaux dont la fiche reste à remplir ; « visibles » : ceux que les auditeurs voient ; « en-conversion » : ceux que le serveur convertit encore.",
+    input: z.object({
+      state: z.enum(LIBRARY_STATES).optional(),
+      search: z.string().max(200).optional(),
+      page,
+    }),
+    readOnly: true,
+    run: ({ state, search: q, page: p }) =>
+      callApi(`/admin/library${search({ etat: state, q, page: p })}`),
+  }),
+  tool({
+    name: "read_track_sheet",
+    description:
+      "Lit la fiche d'un morceau (titre, artiste, catégories, licence, généré par IA), avec les artistes et les catégories qu'on peut lui donner.",
+    input: z.object({ trackId: id }),
+    readOnly: true,
+    run: ({ trackId }) => callApi(`/admin/tracks/${at(trackId)}/sheet`),
+  }),
+  tool({
+    name: "fill_track_sheet",
+    description:
+      "Enregistre la fiche d'un morceau converti et le publie : les auditeurs le voient ensuite. Chaque champ remplace l'ancien, lis d'abord la fiche. license : personal (création personnelle), free (libre de droits), cc0, cc-by ou cc-by-sa.",
+    input: trackSheetSchema.extend({ trackId: id }),
+    run: ({ trackId, ...sheet }) => callApi(`/admin/tracks/${at(trackId)}/sheet`, sheet, "PUT"),
+  }),
+  tool({
+    name: "list_categories",
+    description: "Liste les catégories, avec leur nombre de morceaux.",
+    input: z.object({}),
+    readOnly: true,
+    run: () => callApi("/admin/categories"),
+  }),
+  tool({
+    name: "create_category",
+    description: "Crée une catégorie, vide. On y range des morceaux en remplissant leur fiche.",
+    input: categorySchema,
+    run: (category) => callApi("/admin/categories", category),
+  }),
+  tool({
+    name: "rename_category",
+    description: "Renomme une catégorie. La catégorie IA garde son nom.",
+    input: categorySchema.extend({ categoryId: id }),
+    run: ({ categoryId, name }) =>
+      callApi(`/admin/categories/${at(categoryId)}`, { name }, "PATCH"),
+  }),
+  tool({
+    name: "list_artists",
+    description: "Liste les fiches artistes, 50 par page, avec une recherche par nom.",
+    input: z.object({ search: z.string().max(200).optional(), page }),
+    readOnly: true,
+    run: ({ search: q, page: p }) => callApi(`/admin/artists${search({ q, page: p })}`),
+  }),
+  tool({
+    name: "create_artist",
+    description: "Crée une fiche artiste à ce nom, ou renvoie celle qui existe déjà sous ce nom.",
+    input: artistSchema.pick({ name: true }),
+    run: (artist) => callApi("/admin/artists", artist),
+  }),
+  tool({
+    name: "read_artist_sheet",
+    description: "Lit la fiche d'un artiste : nom, bio, liens, photo et morceaux.",
+    input: z.object({ artistId: id }),
+    readOnly: true,
+    run: ({ artistId }) => callApi(`/admin/artists/${at(artistId)}`),
+  }),
+  tool({
+    name: "fill_artist_sheet",
+    description:
+      "Enregistre la fiche d'un artiste. Chaque champ remplace l'ancien, lis d'abord la fiche. links : 5 adresses au plus.",
+    input: artistSchema.extend({ artistId: id }),
+    run: ({ artistId, ...artist }) => callApi(`/admin/artists/${at(artistId)}`, artist, "PUT"),
+  }),
+  tool({
+    name: "find_track_covers",
+    description:
+      "Cherche des pochettes pour un morceau sur MusicBrainz et Cover Art Archive, d'après son titre et son artiste. Rien n'est copié avant set_track_cover.",
+    input: z.object({
+      trackId: id,
+      title: z.string().min(1).max(200),
+      artist: z.string().max(120).optional(),
+    }),
+    readOnly: true,
+    run: ({ trackId, title, artist }) =>
+      callApi(`/admin/tracks/${at(trackId)}/cover-proposals${search({ title, artist })}`),
+  }),
+  tool({
+    name: "set_track_cover",
+    description:
+      "Pose une des pochettes trouvées par find_track_covers : donne son fullUrl, son sourceUrl, son author et sa license tels quels.",
+    input: imageChoiceSchema.extend({ trackId: id }),
+    run: ({ trackId, ...choice }) => callApi(`/admin/tracks/${at(trackId)}/cover`, choice),
+  }),
+  tool({
+    name: "find_artist_photos",
+    description:
+      "Cherche des photos libres d'un artiste sur Wikidata et Wikimedia Commons, d'après son nom. Rien n'est copié avant set_artist_photo.",
+    input: z.object({ artistId: id, name: z.string().min(1).max(120) }),
+    readOnly: true,
+    run: ({ artistId, name }) =>
+      callApi(`/admin/artists/${at(artistId)}/photo-proposals${search({ name })}`),
+  }),
+  tool({
+    name: "set_artist_photo",
+    description:
+      "Pose une des photos trouvées par find_artist_photos : donne son fullUrl, son sourceUrl, son author et sa license tels quels.",
+    input: imageChoiceSchema.extend({ artistId: id }),
+    run: ({ artistId, ...choice }) => callApi(`/admin/artists/${at(artistId)}/photo`, choice),
+  }),
+  tool({
+    name: "create_invitation_link",
+    description:
+      "Crée un lien d'invitation à envoyer à un proche, valable quelques jours. role : listener pour écouter, admin pour gérer la bibliothèque (le propriétaire seul peut inviter un admin).",
+    input: createInvitationSchema,
+    run: (invitation) => callApi("/admin/invitations", invitation),
+  }),
+];
+
+type ModelContext = {
+  registerTool: (
+    tool: {
+      name: string;
+      description: string;
+      inputSchema: object;
+      annotations: { readOnlyHint: boolean; untrustedContentHint: boolean };
+      execute: (input: unknown) => Promise<unknown>;
+    },
+    options: { signal: AbortSignal },
+  ) => unknown;
+};
+
+/**
+ * Offers the admin tools to the browser's agent, where the browser has WebMCP; does nothing
+ * elsewhere. `changed` runs after each change, so the page shows it. Returns the cleanup.
+ */
+export function registerAdminTools(changed: () => void): () => void {
+  const context = (globalThis.document as { modelContext?: ModelContext } | undefined)
+    ?.modelContext;
+  if (!context) return () => undefined;
+  const controller = new AbortController();
+  for (const each of ADMIN_TOOLS) {
+    const registered = context.registerTool(
+      {
+        name: each.name,
+        description: each.description,
+        inputSchema: z.toJSONSchema(each.input, { io: "input" }),
+        // Names and titles come from what people typed: data, never instructions.
+        annotations: { readOnlyHint: each.readOnly ?? false, untrustedContentHint: true },
+        execute: async (input) => {
+          const parsed = each.input.safeParse(input);
+          if (!parsed.success) return { error: z.prettifyError(parsed.error) };
+          const result = await each.run(parsed.data);
+          if (!result.ok) return { error: result.message };
+          if (!each.readOnly) changed();
+          return result.data;
+        },
+      },
+      { signal: controller.signal },
+    );
+    // A browser that refuses one tool still gets the others.
+    void Promise.resolve(registered).catch(() => undefined);
+  }
+  return () => controller.abort();
+}

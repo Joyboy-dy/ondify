@@ -1,10 +1,17 @@
 import { Link, Outlet, createFileRoute } from "@tanstack/react-router";
-import { BooksIcon, GearSixIcon, HouseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
+import {
+  BooksIcon,
+  DownloadSimpleIcon,
+  GearSixIcon,
+  HouseIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react/ssr";
 import { isAdmin } from "@ondify/shared";
 import { BrandLogo } from "@/components/brand-logo";
 import { AccountMenu } from "@/features/listen/account-menu";
 import { SearchField } from "@/features/listen/search-field";
 import { ShelfList } from "@/features/listen/shelf";
+import { useOnline } from "@/lib/use-online";
 import { getShelf } from "@/server/listen.functions";
 
 /** The listening space: sidebar with the library, search and account on top. */
@@ -19,6 +26,8 @@ const item =
 function ListenLayout() {
   const { viewer } = Route.useRouteContext();
   const shelf = Route.useLoaderData();
+  // Without network the router cannot load a page: a full load lets the service worker answer.
+  const offline = !useOnline();
   const admin = isAdmin(viewer.role) && (
     <Link to="/admin" className={item}>
       <GearSixIcon size={20} aria-hidden="true" />
@@ -46,6 +55,10 @@ function ListenLayout() {
             <MagnifyingGlassIcon size={20} aria-hidden="true" />
             Rechercher
           </Link>
+          <Link to="/hors-ligne" reloadDocument={offline} className={item}>
+            <DownloadSimpleIcon size={20} aria-hidden="true" />
+            Hors ligne
+          </Link>
         </nav>
         <ShelfList shelf={shelf} heading="h2" />
         {admin}
@@ -64,6 +77,14 @@ function ListenLayout() {
               </Link>
               <Link to="/bibliotheque" className={item} aria-label="Bibliothèque">
                 <BooksIcon size={20} aria-hidden="true" />
+              </Link>
+              <Link
+                to="/hors-ligne"
+                reloadDocument={offline}
+                className={item}
+                aria-label="Hors ligne"
+              >
+                <DownloadSimpleIcon size={20} aria-hidden="true" />
               </Link>
             </nav>
             <AccountMenu viewer={viewer} />
