@@ -7,10 +7,13 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { IconTip } from "@/components/icon-tip";
 import { menuContent, menuDanger, menuItem } from "@/components/menu-styles";
 import { NameDialog } from "@/components/name-dialog";
+import { PlaylistName } from "@/features/collection/playlist-name";
 import { CategoryCover } from "@/features/listen/category-art";
+import { CollectionHeader } from "@/features/listen/collection-header";
 import { GonePage, PlayAll } from "@/features/listen/play-all";
 import { TrackList, trackCount } from "@/features/listen/track-list";
 import { callApi } from "@/lib/api";
+import { toneFor } from "@/lib/generated-art";
 import { getPlaylist } from "@/server/listen.functions";
 
 export const Route = createFileRoute("/_app/_listen/playlists/$id")({
@@ -47,40 +50,43 @@ function PlaylistPage() {
 
   return (
     <>
-      {/* Changing or removing the playlist sits apart from playing it, in its corner menu. */}
-      <div className="relative flex flex-wrap items-end gap-8">
-        <Menu>
-          <IconTip
-            label="Plus d'options"
-            render={<MenuTrigger />}
-            className="absolute top-0 right-0 grid size-10 place-items-center rounded-full text-text-2 hover:bg-hover hover:text-text"
-          >
-            <DotsThreeVerticalIcon size={22} weight="bold" aria-hidden="true" />
-          </IconTip>
-          <MenuContent className={menuContent}>
-            <MenuItem onSelect={() => setRenaming(true)} className={menuItem}>
-              <PencilSimpleIcon size={18} aria-hidden="true" />
-              Modifier
-            </MenuItem>
-            <MenuItem onSelect={() => setRemoving(true)} className={menuDanger}>
-              <TrashIcon size={18} aria-hidden="true" />
-              Supprimer
-            </MenuItem>
-          </MenuContent>
-        </Menu>
-        <CategoryCover
-          id={playlist.id}
-          covers={tracks.slice(0, 12).map((track) => ({ id: track.id, cover: track.cover }))}
-          className="size-40 flex-none !rounded-xl shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
-        />
-        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 pb-1 sm:pr-12">
-          <span className="text-sm leading-5 text-text-2">Playlist</span>
-          <h1 className="m-0 text-[32px] leading-10 font-medium [overflow-wrap:anywhere] md:text-[40px] md:leading-[48px]">
-            {playlist.name}
-          </h1>
-          <p className="m-0 text-sm leading-5 text-muted">{trackCount(playlist.trackCount)}</p>
-        </div>
-      </div>
+      <CollectionHeader
+        kind="Playlist"
+        name={playlist.name}
+        title={<PlaylistName key={playlist.id} name={playlist.name} rename={rename} />}
+        detail={trackCount(playlist.trackCount)}
+        image={tracks.find((track) => track.cover)?.cover?.url ?? null}
+        tone={toneFor(playlist.id)}
+        art={
+          <CategoryCover
+            id={playlist.id}
+            covers={tracks.slice(0, 12).map((track) => ({ id: track.id, cover: track.cover }))}
+            className="size-40 flex-none !rounded-xl shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
+          />
+        }
+        // Changing or removing the playlist sits apart from playing it, in its corner menu.
+        corner={
+          <Menu>
+            <IconTip
+              label="Plus d'options"
+              render={<MenuTrigger />}
+              className="absolute top-0 right-0 grid size-10 place-items-center rounded-full text-text-2 hover:bg-hover hover:text-text"
+            >
+              <DotsThreeVerticalIcon size={22} weight="bold" aria-hidden="true" />
+            </IconTip>
+            <MenuContent className={menuContent}>
+              <MenuItem onSelect={() => setRenaming(true)} className={menuItem}>
+                <PencilSimpleIcon size={18} aria-hidden="true" />
+                Modifier
+              </MenuItem>
+              <MenuItem onSelect={() => setRemoving(true)} className={menuDanger}>
+                <TrashIcon size={18} aria-hidden="true" />
+                Supprimer
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        }
+      />
       <PlayAll tracks={tracks} source={source} />
       <ConfirmAction
         open={removing}

@@ -1,7 +1,7 @@
 import { AI_CATEGORY_KEY, type ImportRow, type Usage } from "@ondify/shared";
-import { reserveRoom, type Track } from "@ondify/db";
+import { reserveRoom, type Image, type Track } from "@ondify/db";
 import { prisma } from "./db";
-import { deleteImage } from "./images";
+import { deleteImage, imageView } from "./images";
 import { incomingKey, s3 } from "./storage";
 
 /** Creates the track of an upload and reserves its size in the quota, or returns the usage
@@ -59,8 +59,10 @@ export async function removeTrack(track: Track): Promise<void> {
 }
 
 /** Reads what Admin · Importer needs: whether the track sits in the IA category. */
-export const withAiFlag = {
+/** What an import row reads besides the track: whether it is AI, and its cover. */
+export const forImportRow = {
   categories: { where: { key: AI_CATEGORY_KEY }, select: { id: true } },
+  cover: true,
 } as const;
 
 /**
@@ -73,11 +75,14 @@ export async function dropInterruptedUploads(): Promise<void> {
   for (const track of cut) await removeTrack(track);
 }
 
-export function toImportRow(track: Track & { categories: { id: string }[] }): ImportRow {
+export function toImportRow(
+  track: Track & { categories: { id: string }[]; cover: Image | null },
+): ImportRow {
   return {
     id: track.id,
     originalName: track.originalName,
     title: track.title,
+    cover: imageView(track.cover),
     status: track.status,
     sourceFormat: track.sourceFormat,
     sourceBytes: Number(track.sourceBytes),

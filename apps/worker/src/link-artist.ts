@@ -1,65 +1,24 @@
-import { getUsage } from "@ondify/db";
-import { MAX_IMAGE_BYTES, nameKey, rankDeezerArtists, type DeezerArtist } from "@ondify/shared";
+import { nameKey, rankDeezerArtists, type DeezerArtist } from "@ondify/shared";
+import { askDeezer, dropImage, storeDeezerImage } from "./deezer-image";
 import { artistFromTags, type Tags } from "./media";
-import { prisma, s3 } from "./services";
+import { prisma } from "./services";
 
-const USER_AGENT = "Ondify/1.0";
-
-/** Deezer's photo of the most followed artist with exactly this name, or null. */
-async function deezerPhoto(name: string): Promise<{ bytes: Uint8Array; page: string } | null> {
-  const query = new URLSearchParams({ q: name, limit: "10" });
-  const found = await fetch(`https://api.deezer.com/search/artist?${query}`, {
-    headers: { "user-agent": USER_AGENT, accept: "application/json" },
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!found.ok) return null;
-  const { data } = (await found.json()) as { data?: DeezerArtist[] };
-  const best = rankDeezerArtists(name, data ?? []).find((ranked) => ranked.exact)?.artist;
-  if (!best?.picture_xl) return null;
-  const host = new URL(best.picture_xl).hostname;
-  if (host !== "dzcdn.net" && !host.endsWith(".dzcdn.net")) return null;
-
-  const picture = await fetch(best.picture_xl, {
-    headers: { "user-agent": USER_AGENT },
-    redirect: "error",
-    signal: AbortSignal.timeout(20_000),
-  });
-  const bytes = new Uint8Array(await picture.arrayBuffer());
-  // Deezer serves JPEG: anything else, or anything larger than an admin may send, is left out.
-  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  if (!picture.ok || !jpeg || bytes.byteLength > MAX_IMAGE_BYTES) return null;
-  return { bytes, page: best.link ?? "https://www.deezer.com" };
-}
-
+/** Gives a new artist Deezer's photo of the most followed artist with exactly this name. */
 async function givePhoto(artistId: string, name: string): Promise<void> {
-  const photo = await deezerPhoto(name);
-  if (!photo) return;
-  // shortcut: checked without the quota lock, like the API's saveImage; a photo is small.
-  const usage = await getUsage(prisma);
-  if (usage.usedBytes + photo.bytes.byteLength > usage.quotaBytes) return;
-
-  const id = crypto.randomUUID();
-  const key = `images/${id}.jpg`;
-  await s3.write(key, photo.bytes, { type: "image/jpeg" });
-  await prisma.image.create({
-    data: {
-      id,
-      key,
-      contentType: "image/jpeg",
-      bytes: BigInt(photo.bytes.byteLength),
-      source: "DEEZER",
-      sourceUrl: photo.page,
-    },
+  const found = await askDeezer<{ data?: DeezerArtist[] }>("/search/artist", {
+    q: name,
+    limit: "10",
   });
+  const best = rankDeezerArtists(name, found?.data ?? []).find((ranked) => ranked.exact)?.artist;
+  if (!best?.picture_xl) return;
+  const id = await storeDeezerImage(best.picture_xl, best.link ?? "https://www.deezer.com");
+  if (!id) return;
   // The admin may have chosen a photo meanwhile: theirs stays.
   const { count } = await prisma.artist.updateMany({
     where: { id: artistId, photoId: null },
     data: { photoId: id },
   });
-  if (count === 0) {
-    await prisma.image.delete({ where: { id } });
-    await s3.delete(key);
-  }
+  if (count === 0) await dropImage(id);
 }
 
 /**

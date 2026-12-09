@@ -93,13 +93,16 @@ function ListenLayout() {
           </Link>
         )}
       </aside>
-      {/* Centered in the space beside the sidebar, so a wide screen keeps a readable width. */}
-      <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-1 flex-col">
-        <TopBar viewer={viewer} />
-        <main className="flex flex-col gap-10 px-4 pt-3 pb-[calc(40px+var(--player-space)+var(--nav-space))] md:px-8 md:pt-8">
-          {searching && <SearchHero shelf={shelf} />}
-          <Outlet />
-        </main>
+      {/* Centered in the space beside the sidebar, so a wide screen keeps a readable width. The
+          outer box spans that whole space: a page's colour (Ambient) washes it edge to edge. */}
+      <div className="relative isolate min-w-0 flex-1">
+        <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-col">
+          <TopBar viewer={viewer} />
+          <main className="flex flex-col gap-10 px-4 pt-3 pb-[calc(40px+var(--player-space)+var(--nav-space))] md:px-8 md:pt-8">
+            {searching && <SearchHero shelf={shelf} />}
+            <Outlet />
+          </main>
+        </div>
       </div>
       <nav
         aria-label="Principale"

@@ -25,6 +25,7 @@ import {
   type ImportsPage,
   type LinkImportResponse,
 } from "@ondify/shared";
+import { Artwork } from "@/components/artwork";
 import { FormAlert } from "@/components/form-alert";
 import { IconTip, iconButton } from "@/components/icon-tip";
 import { Pager } from "@/components/list-tools";
@@ -459,10 +460,13 @@ function ImportPage() {
         <ul className="m-0 flex list-none flex-col p-0 tabular-nums">
           {uploads.map((upload) => (
             <li key={upload.key} className={rowGrid}>
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate text-sm leading-5 font-medium">{upload.file.name}</span>
-                <span className="text-xs leading-4 text-muted">
-                  {formatBytes(upload.file.size)}
+              <span className="flex min-w-0 items-center gap-3">
+                <span aria-hidden="true" className="size-10 flex-none rounded-md bg-hover" />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-sm leading-5 font-medium">{upload.file.name}</span>
+                  <span className="text-xs leading-4 text-muted">
+                    {formatBytes(upload.file.size)}
+                  </span>
                 </span>
               </span>
               <span
@@ -496,9 +500,19 @@ function ImportPage() {
             const state = stateText(row);
             return (
               <li key={row.id} className={rowGrid}>
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm leading-5 font-medium">{row.originalName}</span>
-                  <span className="truncate text-xs leading-4 text-muted">{formatText(row)}</span>
+                <span className="flex min-w-0 items-center gap-3">
+                  <Artwork
+                    image={row.cover}
+                    kind="cover"
+                    seed={row.id}
+                    className="size-10 flex-none !rounded-md"
+                  />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate text-sm leading-5 font-medium">
+                      {row.originalName}
+                    </span>
+                    <span className="truncate text-xs leading-4 text-muted">{formatText(row)}</span>
+                  </span>
                 </span>
                 <span
                   className={`col-span-2 flex flex-col gap-1.5 text-sm leading-5 md:col-span-1 ${state.tone}`}

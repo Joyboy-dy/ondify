@@ -23,7 +23,7 @@ import { isTaken, prisma } from "../db";
 import { getEnv } from "../env";
 import { incomingKey } from "../storage";
 import { aiCategory } from "../categories";
-import { removeTrack, reserveTrack, storeUpload, toImportRow, withAiFlag } from "../tracks";
+import { removeTrack, reserveTrack, storeUpload, toImportRow, forImportRow } from "../tracks";
 import { getUsage } from "../usage";
 import { adminGuard } from "./guard";
 
@@ -40,7 +40,7 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (page - 1) * ADMIN_PAGE_SIZE,
       take: ADMIN_PAGE_SIZE,
-      include: withAiFlag,
+      include: forImportRow,
     });
     const { RECLIP_URL, RECLIP_API_KEY } = getEnv();
     return {
@@ -110,7 +110,7 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
             sourceItem: entry.item,
             createdById: actor.id,
           },
-          include: withAiFlag,
+          include: forImportRow,
         });
         await tx.job.create({ data: { kind: "fetch-link", payload: { trackId: track.id } } });
         created.push(toImportRow(track));
@@ -186,7 +186,7 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
           return tx.track.update({
             where: { id: track.id },
             data: { fingerprint, status: "PROCESSING" },
-            include: withAiFlag,
+            include: forImportRow,
           });
         });
         return { outcome: "accepted", row: toImportRow(ready) } satisfies ImportResponse;

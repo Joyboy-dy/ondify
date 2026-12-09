@@ -1,10 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { CheckIcon } from "@phosphor-icons/react/ssr";
-import { Button } from "@ui-sdk/react/button";
+import { CheckIcon, PlusIcon } from "@phosphor-icons/react/ssr";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
 import {
   artistsQuerySchema,
   type ArtistOption,
@@ -12,11 +9,10 @@ import {
   type ArtistsQuery,
 } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
-import { FormAlert } from "@/components/form-alert";
 import { FilterSelect, ListSearch, Pager } from "@/components/list-tools";
-import { quietButton } from "@/components/quiet-button";
+import { NameDialog } from "@/components/name-dialog";
+import { primaryAction } from "@/components/primary-button";
 import { callApi } from "@/lib/api";
-import { useSubmit } from "@/lib/use-submit";
 import { getArtists } from "@/server/library.functions";
 
 export const Route = createFileRoute("/_app/admin/artistes/")({
@@ -50,41 +46,38 @@ function ArtistsPage() {
     window.scrollTo({ top: 0 });
   };
 
+  const [adding, setAdding] = useState(false);
   // Adding a name that already exists opens that artist: the API matches names without case.
-  const add = useSubmit(async (form) => {
-    const result = await callApi<ArtistOption>("/admin/artists", {
-      name: String(form.get("name") ?? ""),
-    });
+  const add = async (name: string) => {
+    const result = await callApi<ArtistOption>("/admin/artists", { name });
     if (!result.ok) return result.message;
     await navigate({ to: "/admin/artistes/$id", params: { id: result.data.id } });
     return null;
-  });
+  };
 
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h1 className="m-0 text-[28px] leading-[34px] font-medium">Artistes</h1>
-        <p className="m-0 text-sm leading-5 text-muted">
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="m-0 text-[28px] leading-[34px] font-medium">Artistes</h1>
+          <button type="button" onClick={() => setAdding(true)} className={primaryAction}>
+            <PlusIcon size={18} aria-hidden="true" />
+            Nouvel artiste
+          </button>
+        </div>
+        <p className="m-0 max-w-[640px] text-sm leading-5 text-muted">
           Une fiche par artiste : photo, quelques mots et ses liens. Les auditeurs la voient avec
           ses morceaux.
         </p>
       </div>
-
-      <form method="post" onSubmit={add.onSubmit} className="flex flex-wrap items-end gap-3">
-        <Field className="min-w-[200px] flex-[1_1_260px] md:max-w-[420px]">
-          <FieldLabel>Nouvel artiste</FieldLabel>
-          <Input name="name" required maxLength={120} autoComplete="off" />
-        </Field>
-        <Button
-          type="submit"
-          focusableWhenDisabled
-          disabled={add.pending}
-          className={`${quietButton} h-[52px]`}
-        >
-          Créer la fiche
-        </Button>
-      </form>
-      <FormAlert message={add.error} />
+      <NameDialog
+        open={adding}
+        onOpenChange={setAdding}
+        title="Nouvel artiste"
+        saveLabel="Créer la fiche"
+        maxLength={120}
+        save={add}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <ListSearch

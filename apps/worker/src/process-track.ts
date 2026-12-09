@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  artistFromTags,
   genreFromTag,
   MediaError,
   convertToAac,
@@ -12,6 +13,7 @@ import {
 } from "./media";
 import { describeFromLink } from "./link-artist";
 import { incomingKey, prisma, s3 } from "./services";
+import { giveCover } from "./track-cover";
 
 /** Copies a stored file to disk without holding it in memory (originals can weigh 2 GB). */
 async function download(key: string, path: string): Promise<void> {
@@ -121,6 +123,19 @@ export async function processTrack(trackId: string): Promise<void> {
       await describeFromLink(track.id, info.tags).catch((error) =>
         console.warn(`Could not describe track ${track.id} from its link`, error),
       );
+    }
+    // No picture in the file: its album's, when Deezer knows this exact title by this artist.
+    if (!cover) {
+      const ready = await prisma.track.findUnique({
+        where: { id: track.id },
+        select: { title: true, artist: { select: { name: true } } },
+      });
+      const artist = ready?.artist?.name ?? artistFromTags(info.tags);
+      if (ready && artist) {
+        await giveCover(track.id, ready.title, artist).catch((error) =>
+          console.warn(`No Deezer cover for track ${track.id}`, error),
+        );
+      }
     }
   } finally {
     await rm(dir, { recursive: true, force: true });

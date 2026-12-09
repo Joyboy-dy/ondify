@@ -142,7 +142,8 @@ export function ShelfList({ shelf }: { shelf: Shelf }) {
           )}
         </NewPlaylist>
       </div>
-      <div className="rail fade-x px-2">
+      {/* Never squeezed by the list below: the tabs keep their height and only slide sideways. */}
+      <div className="rail fade-x flex-none px-2">
         <ToggleGroup
           value={[filter]}
           onValueChange={(value: Filter[]) => value[0] && setFilter(value[0])}

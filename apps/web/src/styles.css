@@ -806,8 +806,11 @@ body {
 /* In the components layer: a Tailwind class can still switch them off at a breakpoint. */
 @layer components {
   /* A row of tabs or links that scrolls sideways: wheel, touch and keyboard, never a bar. */
+  /* overflow-x alone would make overflow-y "auto" too: the row would then drift up and down a
+     few pixels under a trackpad. */
   .rail {
     overflow-x: auto;
+    overflow-y: hidden;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
@@ -830,8 +833,10 @@ body {
       transparent 100%
     );
   }
+  /* A list that fades top and bottom scrolls up and down only, never sideways. */
   .fade-y {
     --fade-direction: to bottom;
+    overflow-x: hidden;
   }
   .fade-x {
     --fade: 24px;
@@ -882,6 +887,67 @@ body {
   }
   to {
     --fade-end: 0px;
+  }
+}
+
+@layer components {
+  /* Light falling across a tone, for what has no picture: a playlist, a category. */
+  .tone-gradient {
+    background: linear-gradient(
+      140deg,
+      color-mix(in oklab, var(--tone) 58%, var(--lin)) 0%,
+      var(--tone) 52%,
+      color-mix(in oklab, var(--tone) 62%, #000) 100%
+    );
+  }
+  .liked-gradient {
+    background: linear-gradient(
+      140deg,
+      color-mix(in oklab, var(--sable) 55%, var(--lin)) 0%,
+      var(--sable) 30%,
+      #b0623f 68%,
+      #5a2f3f 100%
+    );
+  }
+
+  /* The colour of a page's picture, washed over its top and fading into the night. */
+  .ambient {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--ambient) 70%, var(--bg)) 0%,
+      color-mix(in oklab, var(--ambient) 26%, var(--bg)) 60%,
+      var(--bg) 100%
+    );
+  }
+
+  /* The top bar lets the page's colour through until the page scrolls under it (a page too
+     short to scroll keeps it clear). Without scroll-driven animations it simply stays solid. */
+  .top-bar {
+    background-color: var(--bg);
+  }
+  @supports (animation-timeline: scroll()) {
+    .top-bar {
+      background-color: transparent;
+      animation: bar-fill linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 48px;
+    }
+    .top-bar::after {
+      opacity: 0;
+      animation: bar-fade linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 48px;
+    }
+  }
+}
+@keyframes bar-fill {
+  to {
+    background-color: var(--bg);
+  }
+}
+@keyframes bar-fade {
+  to {
+    opacity: 1;
   }
 }
 

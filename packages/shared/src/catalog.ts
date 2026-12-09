@@ -210,7 +210,15 @@ export type ArtistSheet = {
   links: string[];
   photo: ImageView | null;
   /** hidden: its sheet was saved once, then it was hidden from listeners. */
-  tracks: { id: string; title: string; published: boolean; hidden: boolean }[];
+  /** The first page of them, by title; `trackTotal` counts them all. */
+  tracks: {
+    id: string;
+    title: string;
+    cover: ImageView | null;
+    published: boolean;
+    hidden: boolean;
+  }[];
+  trackTotal: number;
 };
 
 const name = (max: number) => z.string().trim().min(1).max(max);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Paged } from "./catalog";
+import type { ImageView, Paged } from "./catalog";
 
 /**
  * Formats Ondify takes. MP3, and AAC in an M4A or MP4 file, are kept as they are: converting
@@ -85,6 +85,7 @@ export type ImportRow = {
   id: string;
   originalName: string;
   title: string;
+  cover: ImageView | null;
   status: TrackStatus;
   sourceFormat: string;
   sourceBytes: number;

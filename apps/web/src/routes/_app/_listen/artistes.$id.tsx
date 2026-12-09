@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Artwork } from "@/components/artwork";
+import { CollectionHeader } from "@/features/listen/collection-header";
 import { GonePage, PlayAll } from "@/features/listen/play-all";
 import { TrackList, trackCount } from "@/features/listen/track-list";
+import { coverArt, toneFor } from "@/lib/generated-art";
 import { getArtist } from "@/server/listen.functions";
 
 export const Route = createFileRoute("/_app/_listen/artistes/$id")({
@@ -21,21 +23,22 @@ function ArtistPage() {
   const source = { label: artist.name, href: `/artistes/${artist.id}` };
   return (
     <>
-      <div className="flex flex-wrap items-end gap-8">
-        <Artwork
-          image={artist.photo}
-          kind="photo"
-          seed={artist.id}
-          className="size-40 flex-none shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
-        />
-        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2 pb-1">
-          <span className="text-sm leading-5 text-text-2">Artiste</span>
-          <h1 className="m-0 text-[32px] leading-10 font-medium md:text-[40px] md:leading-[48px]">
-            {artist.name}
-          </h1>
-          <p className="m-0 text-sm leading-5 text-muted">{trackCount(tracks.length)}</p>
-        </div>
-      </div>
+      <CollectionHeader
+        kind="Artiste"
+        name={artist.name}
+        detail={trackCount(tracks.length)}
+        // Without a photo, the waves drawn for the artist give the colour.
+        image={artist.photo?.url ?? coverArt(artist.id)}
+        tone={toneFor(artist.id)}
+        art={
+          <Artwork
+            image={artist.photo}
+            kind="photo"
+            seed={artist.id}
+            className="size-40 flex-none shadow-[0_24px_60px_rgb(0_0_0/0.4)] md:size-[200px]"
+          />
+        }
+      />
       {(artist.bio || artist.links.length > 0) && (
         <div className="-mt-2 flex max-w-[640px] flex-col gap-3">
           {artist.bio && <p className="m-0 whitespace-pre-line text-text-2">{artist.bio}</p>}

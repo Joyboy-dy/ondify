@@ -95,8 +95,17 @@ export const artistRoutes = new Elysia({ prefix: "/admin/artists" })
         photo: true,
         tracks: {
           orderBy: { title: "asc" },
-          select: { id: true, title: true, publishedAt: true, status: true, license: true },
+          take: ADMIN_PAGE_SIZE,
+          select: {
+            id: true,
+            title: true,
+            publishedAt: true,
+            status: true,
+            license: true,
+            cover: true,
+          },
         },
+        _count: { select: { tracks: true } },
       },
     });
     if (!artist) return status(404, gone);
@@ -109,9 +118,11 @@ export const artistRoutes = new Elysia({ prefix: "/admin/artists" })
       tracks: artist.tracks.map((track) => ({
         id: track.id,
         title: track.title,
+        cover: imageView(track.cover),
         published: track.publishedAt !== null,
         hidden: track.status === "READY" && track.publishedAt === null && track.license !== null,
       })),
+      trackTotal: artist._count.tracks,
     } satisfies ArtistSheet;
   })
 

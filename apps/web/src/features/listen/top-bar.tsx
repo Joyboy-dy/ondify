@@ -50,7 +50,7 @@ export function TopBar({ viewer }: { viewer: Viewer }) {
     { description: "Rechercher" },
   );
   return (
-    <header className="sticky top-0 z-20 flex items-center gap-2 bg-bg px-4 py-3 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-linear-to-b after:from-bg after:to-transparent md:px-8 md:pt-5">
+    <header className="top-bar sticky top-0 z-20 flex items-center gap-2 px-4 py-3 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-linear-to-b after:from-bg after:to-transparent md:px-8 md:pt-5">
       <BrandLogo className="block h-8 w-[88px] md:hidden" />
       <div className="hidden gap-2 md:flex">
         <IconTip

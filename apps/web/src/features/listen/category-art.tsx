@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
+import { MusicNotesSimpleIcon } from "@phosphor-icons/react/ssr";
 import type { CoverRef, GenreTile, ImageView, ShelfCategory } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { toneFor } from "@/lib/generated-art";
@@ -11,10 +12,24 @@ export const categoryName = (category: { isAi: boolean; name: string }) =>
 const shownCovers = (id: string, chosen: ImageView | null, covers: CoverRef[]): CoverRef[] =>
   chosen ? [{ id, cover: chosen }] : covers;
 
+/** What has no picture of its own (an empty playlist, tracks without covers): its tone, lit
+ *  across, with a note. Decorative. */
+export function ToneCover({ seed, className }: { seed: string; className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ "--tone": toneFor(seed) } as CSSProperties}
+      className={`tone-gradient grid place-items-center rounded-xl text-text/85 ${className}`}
+    >
+      <MusicNotesSimpleIcon className="size-[36%]" />
+    </span>
+  );
+}
+
 /**
- * A category's square picture: the one chosen in the admin, else as music apps draw a playlist,
- * four covers in a mosaic once it holds four different ones, else its latest cover, else drawn
- * waves. Decorative.
+ * A playlist's or a category's square picture: the one chosen in the admin, else as music apps
+ * draw a playlist, four covers in a mosaic once it holds four different ones, else its latest
+ * cover, else its tone. Drawn waves stand for one track, never for a collection. Decorative.
  */
 export function CategoryCover({
   id,
@@ -31,7 +46,7 @@ export function CategoryCover({
   // Tracks of one album share a cover: a mosaic of the same picture says nothing.
   const distinct = covers.filter(
     (item, index) =>
-      !item.cover || covers.findIndex((other) => other.cover?.url === item.cover?.url) === index,
+      item.cover && covers.findIndex((other) => other.cover?.url === item.cover?.url) === index,
   );
   if (distinct.length >= 4) {
     return (
@@ -52,14 +67,8 @@ export function CategoryCover({
     );
   }
   const [first] = distinct;
-  return (
-    <Artwork
-      image={first?.cover ?? null}
-      kind="cover"
-      seed={first?.id ?? id}
-      className={className}
-    />
-  );
+  if (!first) return <ToneCover seed={id} className={className} />;
+  return <Artwork image={first.cover} kind="cover" seed={first.id} className={className} />;
 }
 
 /**

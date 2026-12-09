@@ -196,8 +196,13 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 id="artist-tracks" className="m-0 text-xl leading-7 font-medium">
             Morceaux
+            {artist.trackTotal > 0 ? (
+              <span className="ml-2 text-sm font-normal text-muted tabular-nums">
+                {artist.trackTotal}
+              </span>
+            ) : null}
           </h2>
-          {artist.tracks.length > 0 ? (
+          {artist.trackTotal > 0 ? (
             <Link
               to="/admin/bibliotheque"
               search={{ artiste: artist.id }}
@@ -218,17 +223,23 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
                 <Link
                   to="/admin/bibliotheque/$id"
                   params={{ id: track.id }}
-                  className="flex min-h-12 items-center justify-between gap-4 rounded-[10px] px-3 text-sm leading-5 text-text no-underline hover:bg-hover"
+                  className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm leading-5 text-text no-underline hover:bg-hover"
                 >
-                  <span className="truncate font-medium">{track.title}</span>
+                  <Artwork
+                    image={track.cover}
+                    kind="cover"
+                    seed={track.id}
+                    className="size-10 flex-none !rounded-md"
+                  />
+                  <span className="min-w-0 flex-1 truncate font-medium">{track.title}</span>
                   <span
-                    className={
+                    className={`flex-none ${
                       track.published
                         ? "text-text-2"
                         : track.hidden
                           ? "text-muted"
                           : "text-accent-text"
-                    }
+                    }`}
                   >
                     {track.published ? "Visible" : track.hidden ? "Masqué" : "Fiche à remplir"}
                   </span>
@@ -237,6 +248,12 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
             ))}
           </ul>
         )}
+        {artist.trackTotal > artist.tracks.length ? (
+          <p className="m-0 px-3 text-sm leading-5 text-muted">
+            Les {artist.tracks.length} premiers sur {artist.trackTotal}, par titre : la bibliothèque
+            les montre tous.
+          </p>
+        ) : null}
       </section>
     </>
   );
