@@ -108,6 +108,8 @@ export type Usage = { usedBytes: number; quotaBytes: number };
 /** The latest imports first, one page at a time. */
 export type ImportsPage = Paged<ImportRow> & {
   usage: Usage;
+  /** Imports that failed, on every page: the broom clears them all at once. */
+  failed: number;
   /** The downloader is set up: Admin · Importer offers to paste a link. */
   linkImport: boolean;
 };
@@ -129,7 +131,8 @@ export type LinkImportResponse = {
   title: string;
   rows: ImportRow[];
   known: number;
-  playlist: { id: string; name: string; created: boolean } | null;
+  /** The category a pasted playlist or album fills. */
+  category: { id: string; name: string; created: boolean } | null;
 };
 
 /** Answer of an upload: a new track, or the track that already holds this file. */

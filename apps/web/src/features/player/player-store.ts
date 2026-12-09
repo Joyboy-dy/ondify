@@ -314,6 +314,10 @@ export function setVolume(volume: number) {
   set({ volume });
 }
 
+/** ↑ and ↓: the level by steps, kept between silence and full, without float crumbs. */
+export const changeVolume = (delta: number) =>
+  setVolume(Math.min(1, Math.max(0, Math.round((state.volume + delta) * 100) / 100)));
+
 // The level to come back to after a mute.
 let volumeBeforeMute = 1;
 

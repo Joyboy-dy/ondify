@@ -3,8 +3,6 @@ import {
   ADMIN_PAGE_SIZE,
   MAX_UPLOAD_BYTES,
   FORMAT_NAMES,
-  MAX_PLAYLISTS,
-  MAX_PLAYLIST_TRACKS,
   ReclipError,
   audioFormatOf,
   callReclip,
@@ -12,6 +10,7 @@ import {
   formatBytes,
   linkImportSchema,
   listQuerySchema,
+  nameKey,
   readReclip,
   reclipProbeSchema,
   roomLeft,
@@ -25,7 +24,7 @@ import { isTaken, prisma } from "../db";
 import { getEnv } from "../env";
 import { incomingKey } from "../storage";
 import { aiCategory } from "../categories";
-import { coverFromLink, listKey, toAppend } from "../link-list";
+import { coverFromLink, listKey } from "../link-list";
 import { removeTrack, reserveTrack, storeUpload, toImportRow, forImportRow } from "../tracks";
 import { getUsage } from "../usage";
 import { adminGuard } from "./guard";
@@ -52,8 +51,16 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
       page,
       pageSize: ADMIN_PAGE_SIZE,
       usage: await getUsage(),
+      failed: await prisma.track.count({ where: { status: "FAILED" } }),
       linkImport: RECLIP_URL !== "" && RECLIP_API_KEY !== "",
     };
+  })
+
+  // The broom: every failed import goes, with whatever it had stored.
+  .delete("/imports/failed", async () => {
+    const failed = await prisma.track.findMany({ where: { status: "FAILED" } });
+    for (const track of failed) await removeTrack(track);
+    return { removed: failed.length };
   })
 
   // Reclip reads what the link points at; the worker then downloads each track ("fetch-link").
@@ -86,25 +93,10 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
             title: entry.title ?? null,
             item: entry.playlist_item ?? null,
           }));
-    // A list (a playlist, an album) also becomes a playlist of whoever imports it, in its own
-    // order; pasting it again fills the same playlist with what it lacks.
+    // A list (a playlist, an album) also becomes a category of the library, seen by every
+    // listener; pasting it again fills the same category with what it lacks.
     const listUrl = probe.kind === "playlist" ? listKey(url) : null;
-    const listed = listUrl
-      ? await prisma.playlist.findUnique({
-          where: { ownerId_sourceUrl: { ownerId: actor.id, sourceUrl: listUrl } },
-          select: { id: true, name: true },
-        })
-      : null;
-    // shortcut: counted before the insert, as for a playlist made by hand.
-    if (
-      listUrl &&
-      !listed &&
-      (await prisma.playlist.count({ where: { ownerId: actor.id } })) >= MAX_PLAYLISTS
-    ) {
-      return status(409, {
-        message: `Tu as déjà ${MAX_PLAYLISTS} playlists. Supprimes-en une pour importer celle-ci.`,
-      });
-    }
+    const listName = probe.title.trim().slice(0, 40) || "Import";
     const imported = await prisma.track.findMany({
       where: { sourceUrl: { in: entries.map((entry) => entry.url) } },
     });
@@ -116,7 +108,7 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
     );
     for (const failed of fresh.flatMap(from)) await removeTrack(failed);
 
-    const { rows, playlist } = await prisma.$transaction(async (tx) => {
+    const { rows, category } = await prisma.$transaction(async (tx) => {
       const created = [];
       const made = new Map<(typeof entries)[number], string>();
       for (const entry of fresh) {
@@ -139,47 +131,50 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
         created.push(toImportRow(track));
         made.set(entry, track.id);
       }
-      const order = entries
+      const ids = entries
         .map((entry) => made.get(entry) ?? from(entry).find((t) => t.status !== "FAILED")?.id)
         .filter((id): id is string => id !== undefined);
-      // An empty list makes no playlist.
-      if (!listUrl || order.length === 0) return { rows: created, playlist: null };
+      // An empty list makes no category.
+      if (!listUrl || ids.length === 0) return { rows: created, category: null };
 
-      const list =
-        listed ??
-        (await tx.playlist.create({
-          data: {
-            ownerId: actor.id,
-            name: probe.title.trim().slice(0, 60) || "Playlist importée",
-            sourceUrl: listUrl,
-          },
-          select: { id: true, name: true },
+      // The category of this link, else the one of the same name (which takes the link), else
+      // a new one.
+      const tracks = { connect: ids.map((id) => ({ id })) };
+      const known =
+        (await tx.category.findUnique({
+          where: { sourceUrl: listUrl },
+          select: { id: true, sourceUrl: true },
+        })) ??
+        (await tx.category.findUnique({
+          where: { nameKey: nameKey(listName) },
+          select: { id: true, sourceUrl: true },
         }));
-      const present = await tx.playlistTrack.findMany({
-        where: { playlistId: list.id },
-        select: { trackId: true, position: true },
-      });
-      // shortcut: a track tried again after a failed download lands at the end of the playlist,
-      // not at its place in the list; place it by its index if that bothers.
-      await tx.playlistTrack.createMany({
-        data: toAppend(order, present, MAX_PLAYLIST_TRACKS).map((entry) => ({
-          playlistId: list.id,
-          ...entry,
-        })),
-      });
-      return { rows: created, playlist: { id: list.id, name: list.name, created: !listed } };
+      const list = known
+        ? await tx.category.update({
+            where: { id: known.id },
+            data: {
+              tracks,
+              ...(!known.sourceUrl && { sourceUrl: listUrl }),
+            },
+            select: { id: true, name: true },
+          })
+        : await tx.category.create({
+            data: { name: listName, nameKey: nameKey(listName), sourceUrl: listUrl, tracks },
+            select: { id: true, name: true },
+          });
+      return { rows: created, category: { ...list, created: !known } };
     });
-    // Only for a new playlist: one pasted again keeps the cover its owner has since chosen.
-    if (playlist?.created && listUrl) {
-      void coverFromLink(playlist.id, listUrl).catch((error: unknown) =>
-        console.warn("The cover of a pasted playlist was not copied", error),
+    // Only for a new category: one pasted again keeps the cover chosen since in the admin.
+    if (category?.created && listUrl) {
+      void coverFromLink(category.id, listUrl).catch((error: unknown) =>
+        console.warn("The cover of a pasted list was not copied", error),
       );
     }
     return {
       title: probe.title,
       rows,
       known: entries.length - fresh.length,
-      playlist,
+      category,
     } satisfies LinkImportResponse;
   })
 

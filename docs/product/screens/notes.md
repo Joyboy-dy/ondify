@@ -71,7 +71,7 @@ Le style reste celui d'Ondify. Composants prévus, à confirmer en phase stack :
 
 - La lecture continue quand on change de page ; la barre flotte en bas, en verre.
 - La barre de lecture montre le temps passé et le temps restant. Au survol, elle affiche le temps visé.
-- Raccourcis : Espace lecture et pause, ← → avance ou recule de 5 s, L paroles, Q à suivre.
+- Raccourcis : Espace lecture et pause, ← → avance ou recule de 5 s, ↑ ↓ monte ou baisse le son de 5 %, M coupe le son, L paroles, Q à suivre.
 - Paroles calées : la ligne en cours suit la musique. Toucher une ligne y saute. Si on fait
   défiler à la main, un bouton « Revenir à la ligne en cours » apparaît.
 - « À suivre » : d'où vient la lecture (une catégorie, un artiste), l'ordre modifiable par

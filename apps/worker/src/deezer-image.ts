@@ -7,7 +7,8 @@ export const USER_AGENT = "Ondify/1.0";
 /** Asks Deezer's public API (no key): JSON, or null when it does not answer. */
 export async function askDeezer<T>(path: string, query: Record<string, string>): Promise<T | null> {
   const found = await fetch(`https://api.deezer.com${path}?${new URLSearchParams(query)}`, {
-    headers: { "user-agent": USER_AGENT, accept: "application/json" },
+    // Genres come back named in French ("Musique asiatique"), like the library's.
+    headers: { "user-agent": USER_AGENT, accept: "application/json", "accept-language": "fr" },
     signal: AbortSignal.timeout(10_000),
   });
   return found.ok ? ((await found.json()) as T) : null;

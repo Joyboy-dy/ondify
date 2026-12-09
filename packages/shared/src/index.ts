@@ -13,3 +13,4 @@ export * from "./collection";
 export * from "./lyrics";
 export * from "./reclip";
 export * from "./deezer";
+export * from "./lrclib";

@@ -41,6 +41,7 @@ export const getImports = createServerFn({ method: "GET" })
       (await getFromApi<ImportsPage>(`/admin/imports${queryString(data)}`)) ?? {
         ...emptyPage,
         usage: { usedBytes: 0, quotaBytes: 0 },
+        failed: 0,
         linkImport: false,
       },
   );

@@ -209,6 +209,8 @@ model Category {
   key       String?  @unique
   coverId   String?  @unique
   cover     Image?   @relation("CategoryCover", fields: [coverId], references: [id], onDelete: SetNull)
+  /// The platform list (playlist, album) it was imported from: pasting the link again fills it.
+  sourceUrl String?  @unique
   tracks    Track[]
   createdAt DateTime @default(now())
 
@@ -255,15 +257,12 @@ model Playlist {
   coverId   String?         @unique
   cover     Image?          @relation("PlaylistCover", fields: [coverId], references: [id], onDelete: SetNull)
   tone      String?
-  /// The platform list it was imported from, by its link: pasting the link again fills this one.
-  sourceUrl String?
   /// When its owner shared it with every member; null while it is theirs alone.
   sharedAt  DateTime?
   saves     PlaylistSave[]
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 
-  @@unique([ownerId, sourceUrl])
   @@index([ownerId])
   @@index([sharedAt])
   @@map("playlist")

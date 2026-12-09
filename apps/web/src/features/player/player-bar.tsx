@@ -25,6 +25,7 @@ import {
   Volume,
 } from "./controls";
 import {
+  changeVolume,
   closePlayer,
   currentTrack,
   seekBy,
@@ -57,7 +58,7 @@ function spaceToPlay() {
   togglePlay();
 }
 
-/** Space, ← →, L, Q and M. Inside the full-screen player they belong to its layer. */
+/** Space, ← → ↑ ↓, L, Q and M. Inside the full-screen player they belong to its layer. */
 function PlayerShortcuts({ layer }: { layer?: React.RefObject<HTMLElement | null> }) {
   const ready = usePlayer((s) => s.queue !== null);
   const keys = (key: string) => (ready ? key : null);
@@ -73,6 +74,16 @@ function PlayerShortcuts({ layer }: { layer?: React.RefObject<HTMLElement | null
   });
   useShortcut(keys("arrowright"), () => seekBy(5), {
     description: "Avancer de 5 secondes",
+    repeat: true,
+    layer,
+  });
+  useShortcut(keys("arrowup"), () => changeVolume(0.05), {
+    description: "Monter le son",
+    repeat: true,
+    layer,
+  });
+  useShortcut(keys("arrowdown"), () => changeVolume(-0.05), {
+    description: "Baisser le son",
     repeat: true,
     layer,
   });

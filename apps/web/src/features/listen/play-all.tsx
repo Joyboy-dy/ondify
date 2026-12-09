@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { PlayIcon, ShuffleIcon } from "@phosphor-icons/react/ssr";
+import { PauseIcon, PlayIcon, ShuffleIcon } from "@phosphor-icons/react/ssr";
 import type { TrackCard } from "@ondify/shared";
 import { IconTip } from "@/components/icon-tip";
 import { DownloadAll } from "@/features/offline/download-buttons";
-import { playTracks, shuffleTracks } from "@/features/player/player-store";
+import { playTracks, shuffleTracks, togglePlay, usePlayer } from "@/features/player/player-store";
 import type { QueueSource } from "@/features/player/queue";
 import { TOP_BAR_SLOT } from "./top-bar";
 
@@ -32,18 +32,18 @@ function useUnderBar(ref: RefObject<HTMLElement | null>, present: boolean) {
  * in Spotify: what is on screen stays named, and playing it stays one click away. Only rendered
  * in the browser, after a scroll, so the bar is there to hold it.
  */
-function BarTitle({ name, onPlay }: { name: string; onPlay: () => void }) {
+function BarTitle({ name, play }: { name: string; play: Play }) {
   const slot = document.getElementById(TOP_BAR_SLOT);
   if (!slot) return null;
   return createPortal(
     <div className="bar-title flex min-w-0 items-center gap-3 transition-opacity duration-200 starting:opacity-0 motion-reduce:transition-none">
       <IconTip
-        label="Tout lire"
+        label={play.label}
         side="bottom"
-        onClick={onPlay}
+        onClick={play.run}
         className="grid size-9 flex-none place-items-center rounded-full bg-text text-bg hover:opacity-90"
       >
-        <PlayIcon weight="fill" size={16} aria-hidden="true" />
+        <play.Icon weight="fill" size={16} aria-hidden="true" />
       </IconTip>
       <span className="truncate text-base leading-6 font-medium">{name}</span>
     </div>,
@@ -51,7 +51,26 @@ function BarTitle({ name, onPlay }: { name: string; onPlay: () => void }) {
   );
 }
 
-/** "Tout lire", "Lecture aléatoire" and "Télécharger", above the tracks of a collection. */
+type Play = { label: string; Icon: typeof PlayIcon; run: () => void };
+
+/**
+ * The collection's play button follows the player: while a track of this page plays it pauses,
+ * once paused it resumes, and from anywhere else it plays the page from the start.
+ */
+function usePlay(tracks: TrackCard[], source: QueueSource): Play {
+  const here = usePlayer((s) => {
+    const queue = s.queue;
+    if (queue?.source.href !== source.href) return false;
+    // At the end the list waits on its last track, back at its start: it is over, not paused.
+    return s.playing || s.position > 0 || queue.index < queue.tracks.length - 1;
+  });
+  const playing = usePlayer((s) => s.playing) && here;
+  if (playing) return { label: "Pause", Icon: PauseIcon, run: togglePlay };
+  if (here) return { label: "Reprendre", Icon: PlayIcon, run: togglePlay };
+  // From the start, even when the first track is the one in the player.
+  return { label: "Tout lire", Icon: PlayIcon, run: () => playTracks(tracks, 0, source, 0) };
+}
+
 /** "Tout lire", shuffle and download; `children` adds the page's own actions to the row. */
 export function PlayAll({
   tracks,
@@ -64,19 +83,18 @@ export function PlayAll({
 }) {
   const row = useRef<HTMLDivElement>(null);
   const under = useUnderBar(row, tracks.length > 0);
+  const play = usePlay(tracks, source);
   if (tracks.length === 0) return children ? <div className="flex gap-3">{children}</div> : null;
-  // From the start, even when the first track is the one in the player.
-  const playAll = () => playTracks(tracks, 0, source, 0);
   return (
     <div ref={row} className="flex flex-wrap items-center gap-3">
-      {under && <BarTitle name={source.label} onPlay={playAll} />}
+      {under && <BarTitle name={source.label} play={play} />}
       <button
         type="button"
-        onClick={playAll}
+        onClick={play.run}
         className="inline-flex h-11 items-center gap-2.5 rounded-[10px] bg-text pr-5 pl-4 text-sm font-medium text-bg hover:opacity-90"
       >
-        <PlayIcon weight="fill" size={16} aria-hidden="true" />
-        Tout lire
+        <play.Icon weight="fill" size={16} aria-hidden="true" />
+        {play.label}
       </button>
       {tracks.length > 1 ? (
         <IconTip

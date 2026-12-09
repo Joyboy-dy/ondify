@@ -58,7 +58,6 @@ export async function removeTrack(track: Track): Promise<void> {
   }
 }
 
-/** Reads what Admin · Importer needs: whether the track sits in the IA category. */
 /** What an import row reads besides the track: whether it is AI, and its cover. */
 export const forImportRow = {
   categories: { where: { key: AI_CATEGORY_KEY }, select: { id: true } },

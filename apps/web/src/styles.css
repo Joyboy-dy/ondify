@@ -971,6 +971,24 @@ body {
     display: none;
   }
 }
+/* The wave by the current track runs while the music plays and holds still in pause. */
+.playing-wave {
+  animation: wave-run 1.2s linear infinite paused;
+}
+.playing-wave[data-playing] {
+  animation-play-state: running;
+}
+@keyframes wave-run {
+  to {
+    transform: translateX(-9px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .playing-wave {
+    animation: none;
+  }
+}
+
 @keyframes bar-fade {
   to {
     opacity: 1;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import {
+  BroomIcon,
   CheckIcon,
   LinkSimpleIcon,
   PencilSimpleIcon,
@@ -26,6 +27,7 @@ import {
   type LinkImportResponse,
 } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
+import { ConfirmAction } from "@/components/confirm-action";
 import { FormAlert } from "@/components/form-alert";
 import { IconTip, iconButton } from "@/components/icon-tip";
 import { Pager } from "@/components/list-tools";
@@ -70,10 +72,10 @@ const POLL_MS = 2000;
 const formatName = (format: string) => format.toUpperCase();
 
 /** "« Discovery » : 14 morceaux ajoutés. 2 morceaux étaient déjà là." */
-function linkNotice({ title, rows, known, playlist }: LinkImportResponse): string {
-  const list = !playlist
+function linkNotice({ title, rows, known, category }: LinkImportResponse): string {
+  const list = !category
     ? ""
-    : ` La playlist « ${playlist.name} » est ${playlist.created ? "créée" : "à jour"}.`;
+    : ` La catégorie « ${category.name} » est ${category.created ? "créée" : "à jour"}.`;
   if (rows.length === 0) return `Rien de nouveau dans « ${title} » : tout est déjà importé.${list}`;
   const added = rows.length === 1 ? "1 morceau ajouté" : `${rows.length} morceaux ajoutés`;
   const already =
@@ -218,21 +220,21 @@ function LinkForm({ onImported }: { onImported: () => Promise<unknown> }) {
         </button>
       </div>
       <p className="m-0 text-sm leading-5 text-muted">
-        Les morceaux sont publiés dès qu'ils sont prêts. Une playlist ou un album arrive aussi dans
-        tes playlists, avec sa pochette.
+        Les morceaux sont publiés dès qu'ils sont prêts. Une playlist ou un album devient aussi une
+        catégorie de la bibliothèque, avec sa pochette.
       </p>
       <FormAlert message={submit.error} />
       <p aria-live="polite" className="m-0 text-sm leading-5 text-text-2 empty:hidden">
         {notice && linkNotice(notice)}
-        {notice?.playlist && (
+        {notice?.category && (
           <>
             {" "}
             <Link
-              to="/playlists/$id"
-              params={{ id: notice.playlist.id }}
+              to="/categories/$id"
+              params={{ id: notice.category.id }}
               className="text-text underline underline-offset-2"
             >
-              Ouvrir la playlist
+              Ouvrir la catégorie
             </Link>
           </>
         )}
@@ -252,7 +254,8 @@ function ImportPage() {
   const queue = useRef<LocalUpload[]>([]);
   const sending = useRef(false);
   const usageRef = useRef(data.usage);
-  const { rows, usage, total, pageSize } = list;
+  const { rows, usage, total, pageSize, failed } = list;
+  const [sweeping, setSweeping] = useState(false);
 
   // Another page arrived from the loader: show it (React's way to reset state from a prop).
   const [shownData, setShownData] = useState(data);
@@ -359,6 +362,12 @@ function ImportPage() {
     await refresh();
   };
 
+  const sweep = async () => {
+    const result = await callApi(`/admin/imports/failed`, undefined, "DELETE");
+    setError(result.ok ? null : result.message);
+    await refresh();
+  };
+
   const isOwner = viewer.role === "superadmin";
   const free = Math.max(0, usage.quotaBytes - usage.usedBytes);
   // Without the downloader there is only one way: straight to the files.
@@ -459,16 +468,35 @@ function ImportPage() {
       <FormAlert message={error} />
 
       <section aria-labelledby="recent-imports" className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex min-h-10 items-center justify-between gap-4">
           <h2 id="recent-imports" className="m-0 text-xl leading-7 font-medium">
             Imports récents
           </h2>
-          {total > 0 ? (
-            <span className="text-sm leading-5 text-muted tabular-nums">
-              {total === 1 ? "1 morceau" : `${total} morceaux`}
-            </span>
-          ) : null}
+          <div className="flex items-center gap-2">
+            {total > 0 ? (
+              <span className="text-sm leading-5 text-muted tabular-nums">
+                {total === 1 ? "1 morceau" : `${total} morceaux`}
+              </span>
+            ) : null}
+            {failed > 0 ? (
+              <IconTip label="Effacer les imports échoués" onClick={() => setSweeping(true)}>
+                <BroomIcon size={20} aria-hidden="true" />
+              </IconTip>
+            ) : null}
+          </div>
         </div>
+        <ConfirmAction
+          open={sweeping}
+          onOpenChange={setSweeping}
+          title="Effacer les imports échoués ?"
+          description={
+            failed === 1
+              ? "Le morceau qui n'a pas pu être importé disparaît de la liste. Tu pourras l'importer de nouveau."
+              : `Les ${failed} morceaux qui n'ont pas pu être importés disparaissent de la liste. Tu pourras les importer de nouveau.`
+          }
+          confirmLabel="Effacer"
+          onConfirm={() => void sweep()}
+        />
         {uploads.length === 0 && rows.length === 0 ? (
           <p className="m-0 px-3 text-sm leading-5 text-muted">
             Aucun morceau importé pour l'instant.

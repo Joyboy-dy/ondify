@@ -7,6 +7,7 @@ import { MediaError } from "./media";
 import { alignFailed, alignLyrics } from "./align-lyrics";
 import { markTrackFailed, processTrack } from "./process-track";
 import { LinkError, asksToWait, fetchLink, markLinkFailed } from "./fetch-link";
+import { completeTrack } from "./complete-track";
 import { nextPause } from "./pause";
 
 const IDLE_MS = 2000;
@@ -25,6 +26,8 @@ const KINDS: Record<
   "fetch-link": { run: fetchLink, giveUp: markLinkFailed },
   "process-track": { run: processTrack, giveUp: markTrackFailed },
   "align-lyrics": { run: alignLyrics, giveUp: alignFailed },
+  // Nothing to show when it gives up: the track simply keeps what it has.
+  "complete-track": { run: completeTrack, giveUp: async () => {} },
 };
 
 async function afterGivingUp(job: Job, error: unknown): Promise<void> {
