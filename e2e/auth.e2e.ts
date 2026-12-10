@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { OWNER_EMAIL } from "./env";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+import { E2E_URL, OWNER_EMAIL } from "./env";
 import { open, openAccount, signIn, support } from "./helpers";
 
 const OWNER_PASSWORD = "owner-e2e-password";
@@ -76,6 +76,39 @@ test("invitation puis rejoindre, et un auditeur refusé sur /admin", async ({ pa
   await other.goto(link);
   await expect(other.getByRole("heading", { name: "Ce lien a déjà servi" })).toBeVisible();
   await other.close();
+});
+
+test("un admin écarté ne garde aucun lien ouvert", async ({ page, browser }) => {
+  await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
+  await expect(page).toHaveURL("/");
+  const invite = async (from: APIRequestContext, role: string) => {
+    const made = await from.post(`${E2E_URL}/api/admin/invitations`, { data: { role } });
+    const { url } = (await made.json()) as { url: string };
+    return `${E2E_URL}/api/links/${url.split("/").at(-1)}`;
+  };
+  const stateOf = async (link: string) =>
+    ((await (await page.request.get(link)).json()) as { status: string }).status;
+
+  const admin = await browser.newContext();
+  const joined = await admin.request.post(await invite(page.request, "admin"), {
+    data: { name: "Sacha", email: "sacha@ondify.test", password: "sacha-e2e-pass" },
+  });
+  expect(joined.ok()).toBe(true);
+  const kept = await invite(admin.request, "listener");
+  expect(await stateOf(kept)).toBe("valid");
+
+  const members = (await (await page.request.get("/api/admin/members")).json()) as {
+    id: string;
+    email: string;
+  }[];
+  const sacha = members.find((member) => member.email === "sacha@ondify.test");
+  const removed = await page.request.post(`/api/admin/members/${sacha?.id}/access`, {
+    data: { allowed: false },
+  });
+  expect(removed.ok()).toBe(true);
+  expect(await stateOf(kept)).toBe("revoked");
+  expect((await admin.request.get(`${E2E_URL}/api/admin/members`)).status()).toBe(401);
+  await admin.close();
 });
 
 test("lien d'invitation expiré", async ({ page }) => {

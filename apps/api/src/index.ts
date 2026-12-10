@@ -19,6 +19,18 @@ import { tileCoverRoutes } from "./routes/tile-covers";
 import { ensureBucket } from "./storage";
 import { dropInterruptedUploads } from "./tracks";
 
+/**
+ * A body read whole into memory, before anyone is identified, is a few lines of JSON: it must
+ * state its size, and a small one. Only a file being sent may be large: an import, or a picture
+ * (".../file"). Those routes cap it themselves as it arrives.
+ */
+const SMALL_BODY_BYTES = 1024 * 1024;
+const TAKES_A_FILE = /^\/api\/admin\/imports$|\/file$/;
+const tooBig = (request: Request) =>
+  (request.headers.has("transfer-encoding") ||
+    Number(request.headers.get("content-length") ?? 0) > SMALL_BODY_BYTES) &&
+  !TAKES_A_FILE.test(new URL(request.url).pathname);
+
 /** Every API route lives under /api: the web app forwards /api/* here. */
 export const app = new Elysia({ prefix: "/api" })
   // An unexpected error is logged here; the browser only gets a sentence, never its details.
@@ -27,6 +39,9 @@ export const app = new Elysia({ prefix: "/api" })
     if (error instanceof ImageError) return status(400, { message: error.message });
     console.error(error);
     return status(500, { message: "Une erreur est survenue. Réessaie dans un instant." });
+  })
+  .onRequest(({ request, status }) => {
+    if (tooBig(request)) return status(413, { message: "Cette demande est trop volumineuse." });
   })
   .get("/health", () => ({ ok: true as const }))
   // Better Auth reads the raw request itself: Elysia must not consume the body first.

@@ -26,6 +26,13 @@ def tokens(text: str) -> list[str]:
     return re.findall(r"[a-z0-9]+", plain)
 
 
+def readable(lines: list[str]) -> bool:
+    """Whether the matching can compare these lyrics to what is heard: it reads Latin letters
+    and digits only, so Japanese, Korean or Arabic lines hold no word for it. Placing them
+    would only spread them evenly, a made-up timing nothing flags."""
+    return sum(1 for line in lines if tokens(line)) * 2 >= len(lines)
+
+
 def align_lines(lines: list[str], heard: list[Heard], duration: float) -> tuple[list[int], list[int]]:
     """Start of each line in milliseconds, and the indexes of the lines to check.
 

@@ -12,7 +12,7 @@ import {
 } from "@ondify/shared";
 import type { Prisma, User } from "@ondify/db";
 import { prisma } from "../db";
-import { createLink } from "../links";
+import { createLink, revokeLinks } from "../links";
 import { adminGuard } from "./guard";
 
 const TEAM_ROLES = ["superadmin", "admin"];
@@ -127,6 +127,8 @@ export const adminRoutes = new Elysia({ prefix: "/admin" })
     if (!target || !canManageUser(actor.role, toRole(target.role))) {
       return status(403, { message: "Tu ne peux pas créer de lien pour ce compte." });
     }
+    // One at a time: a new link cancels the one that went to the wrong person.
+    await revokeLinks({ kind: "RESET", targetUserId: target.id });
     const link = await createLink("reset", { targetUserId: target.id, createdById: actor.id });
     return { url: link.url, expiresAt: link.expiresAt.toISOString() };
   })
@@ -140,7 +142,16 @@ export const adminRoutes = new Elysia({ prefix: "/admin" })
       return status(403, { message: "Tu ne peux pas changer l'accès de ce compte." });
     }
     const { allowed } = parsed.data;
-    await prisma.user.update({ where: { id: target.id }, data: { banned: !allowed } });
-    if (!allowed) await prisma.session.deleteMany({ where: { userId: target.id } });
+    const access = prisma.user.update({ where: { id: target.id }, data: { banned: !allowed } });
+    if (allowed) await access;
+    else {
+      // Nothing of theirs stays open: not their sessions, not the links they made or that
+      // open their account (an invitation kept aside would let them back in).
+      await prisma.$transaction([
+        access,
+        prisma.session.deleteMany({ where: { userId: target.id } }),
+        revokeLinks({ OR: [{ createdById: target.id }, { targetUserId: target.id }] }),
+      ]);
+    }
     return { ok: true as const };
   });

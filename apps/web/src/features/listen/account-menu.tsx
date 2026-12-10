@@ -8,6 +8,7 @@ import {
   MenuItem,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
+import { toast } from "@ui-sdk/react/toast";
 import { Face } from "@/components/face";
 import { menuContent, menuItem as item } from "@/components/menu-styles";
 import { clearDevice } from "@/features/offline/downloads";
@@ -18,8 +19,12 @@ import type { Viewer } from "@/server/viewer.functions";
 export function AccountMenu({ viewer }: { viewer: Viewer }) {
   const navigate = useNavigate();
   const leave = async () => {
+    // Without the server the session would stay open: the downloads are not wiped for nothing.
+    if (!(await signOut())) {
+      return void toast("Impossible de te déconnecter sans connexion. Réessaie dans un instant.");
+    }
     stopPlayer();
-    await Promise.all([signOut(), clearDevice()]);
+    await clearDevice();
     await navigate({ to: "/connexion" });
   };
   return (

@@ -1,6 +1,6 @@
 import type { LinkInfo, LinkKind, Role } from "@ondify/shared";
 import { toRole } from "@ondify/shared";
-import type { AccessLink } from "@ondify/db";
+import type { AccessLink, Prisma } from "@ondify/db";
 import { prisma } from "./db";
 import { getEnv } from "./env";
 
@@ -107,6 +107,13 @@ export async function claimLink(id: string): Promise<boolean> {
   });
   return count === 1;
 }
+
+/** Cancels the unused links matching `where`. Not `async`: it can join a transaction. */
+export const revokeLinks = (where: Prisma.AccessLinkWhereInput) =>
+  prisma.accessLink.updateMany({
+    where: { ...where, usedAt: null, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
 
 /** Gives a claimed link back when the account could not be created. */
 export const releaseLink = (id: string) =>

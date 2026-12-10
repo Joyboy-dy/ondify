@@ -408,3 +408,10 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - chaque forme est remplie de quelques boules invisibles (une chaîne autour d'un anneau, une rangée le long d'une gélule, le centre et les coins d'un cube) : deux formes qui se touchent rebondissent, la plus légère repoussée plus loin, et le choc les fait tourner un peu. Une petite forme peut passer dans le trou d'un anneau. Après un choc, chacune reprend doucement sa dérive ;
   - les formes se déplacent désormais dans l'espace réel de la scène, ramenées doucement dans le champ si un choc les en écarte ;
   - vérifié : deux essais unitaires du contact, quatre minutes de scène simulée sans aucun chevauchement restant, 60 images par seconde sur la carte d'un portable, l'aspect à 1536 px et à 375 px en portrait. Pas vérifié : un vrai téléphone, Safari et Firefox.
+- **2026-12-10 · Audit de la codebase : les cinq constats prioritaires corrigés.**
+  - se déconnecter sans réseau n'efface plus les téléchargements : tant que le serveur n'a pas fermé la session, un message le dit et rien ne bouge ;
+  - retirer l'accès d'un membre annule aussi les liens qu'il a créés et ceux qui ouvrent son compte ; un nouveau lien de mot de passe annule le précédent ;
+  - hors envoi d'un fichier (import, image), l'API refuse d'emblée une requête de plus de 1 Mo, avant de la lire ;
+  - un morceau devient « prêt » et reçoit sa tâche de complétion dans la même écriture ; une conversion relancée après un arrêt termine ce qui restait (fichier d'origine, description d'un lien) ;
+  - des paroles dans une écriture que le calage ne sait pas comparer (japonais, coréen, arabe) ne reçoivent plus de minutage inventé : le calage s'arrête et la fiche propose de caler à l'oreille ;
+  - vérifié : les essais unitaires, les parcours de bout en bout des comptes et de l'import (dont un nouveau : l'admin écarté ne garde aucun lien), la limite sur l'API en marche, la déconnexion coupée dans Chromium, la reprise d'une conversion sur la base d'essai. Pas vérifié : le service de calage en marche avec un vrai morceau japonais, et la limite derrière le serveur de production.

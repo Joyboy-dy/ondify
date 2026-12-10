@@ -10,7 +10,7 @@ import threading
 from fastapi import FastAPI, Form, HTTPException, UploadFile
 from faster_whisper import WhisperModel
 
-from matching import Heard, align_lines, language_of
+from matching import Heard, align_lines, language_of, readable
 
 MODEL = os.environ.get("ALIGN_MODEL", "small")
 MODELS_DIR = os.environ.get("ALIGN_MODELS_DIR", "/models")
@@ -41,6 +41,8 @@ def align(audio: UploadFile, lines: str = Form(...)) -> dict[str, list[int]]:
         raise HTTPException(400, "lines must be a JSON list of strings") from error
     if not isinstance(texts, list) or not texts or not all(isinstance(t, str) for t in texts):
         raise HTTPException(400, "lines must be a non-empty JSON list of strings")
+    if not readable(texts):
+        raise HTTPException(422, "these lyrics are in a script the matching cannot read")
 
     with tempfile.NamedTemporaryFile(suffix=".audio") as file, _lock:
         while chunk := audio.file.read(1024 * 1024):

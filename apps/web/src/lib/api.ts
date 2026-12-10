@@ -58,12 +58,15 @@ export async function signIn(email: string, password: string): Promise<string | 
   return SIGN_IN_ERRORS[data?.code ?? ""] ?? FALLBACK;
 }
 
-export async function signOut(): Promise<void> {
-  await fetch("/api/auth/sign-out", {
+/** False when the server did not get it (no network, server down): the session is still open. */
+export async function signOut(): Promise<boolean> {
+  const response = await fetch("/api/auth/sign-out", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: "{}",
   }).catch(() => null);
+  // A refusal still means the server holds no session for this browser.
+  return response !== null && response.status < 500;
 }
 
 /**

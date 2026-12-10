@@ -31,6 +31,8 @@ export async function alignLyrics(trackId: string): Promise<void> {
     body: form,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+  // Lyrics in a script the service cannot match (Japanese, Arabic…): no try will change that.
+  if (response.status === 422) throw new MediaError("The align service cannot read these lyrics.");
   if (!response.ok) throw new Error(`The align service answered ${response.status}.`);
   const placed = placeLines(lines, await response.json().catch(() => null));
   if (!placed) throw new MediaError("The align service's answer does not fit the lyrics.");

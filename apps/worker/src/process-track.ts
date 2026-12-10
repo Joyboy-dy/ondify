@@ -10,6 +10,7 @@ import {
   keepsItsAudio,
   probe,
   rewrapsItsAudio,
+  type Tags,
 } from "./media";
 import { describeFromLink } from "./link-artist";
 import { incomingKey, prisma, s3 } from "./services";
@@ -22,13 +23,30 @@ async function download(key: string, path: string): Promise<void> {
   await sink.end();
 }
 
+/** Once a track is ready: its original goes, and a track from a link describes itself. */
+async function settle(trackId: string, describe: boolean, tags: Tags): Promise<void> {
+  await s3.delete(incomingKey(trackId));
+  // The track plays already: a description that fails is left to the admin.
+  if (describe) {
+    await describeFromLink(trackId, tags).catch((error) =>
+      console.warn(`Could not describe track ${trackId} from its link`, error),
+    );
+  }
+}
+
 /**
  * An imported file becomes a playable track: converted to AAC unless it is MP3 or AAC, its
  * cover and tags read, the original deleted. Safe to run again after a crash.
  */
 export async function processTrack(trackId: string): Promise<void> {
   const track = await prisma.track.findUnique({ where: { id: trackId } });
-  if (!track || track.status !== "PROCESSING") return;
+  // Run again after a stop that came just as the track got ready: what follows may be missing.
+  // A licence says the link already described the track; the admin's later choices stay.
+  if (track?.status === "READY") {
+    const describe = track.sourceUrl !== null && track.license === null;
+    await settle(track.id, describe, (track.tags ?? {}) as Tags);
+  }
+  if (track?.status !== "PROCESSING") return;
 
   const dir = await mkdtemp(join(tmpdir(), "ondify-"));
   try {
@@ -101,25 +119,34 @@ export async function processTrack(trackId: string): Promise<void> {
           await prisma.genre.findMany({ select: { id: true, name: true } }),
         );
 
-    // The admin may have removed the track while it was converted.
-    const { count } = await prisma.track.updateMany({
-      where: { id: track.id, status: "PROCESSING" },
-      data: {
-        status: "READY",
-        title: info.tags.title ?? track.title,
-        tags: info.tags,
-        durationMs: info.durationMs,
-        audioKey,
-        audioFormat,
-        audioBytes: BigInt(audioBytes),
-        coverId: cover?.id ?? null,
-        genreId: track.genreId ?? genre?.id ?? null,
-        storedBytes: BigInt(audioBytes),
-        progress: 100,
-        error: null,
-      },
+    // Ready and its next job in one write: a stop between the two would leave a track that
+    // nothing completes, since running this again finds it ready and stops.
+    const ready = await prisma.$transaction(async (tx) => {
+      // The admin may have removed the track while it was converted.
+      const { count } = await tx.track.updateMany({
+        where: { id: track.id, status: "PROCESSING" },
+        data: {
+          status: "READY",
+          title: info.tags.title ?? track.title,
+          tags: info.tags,
+          durationMs: info.durationMs,
+          audioKey,
+          audioFormat,
+          audioBytes: BigInt(audioBytes),
+          coverId: cover?.id ?? null,
+          genreId: track.genreId ?? genre?.id ?? null,
+          storedBytes: BigInt(audioBytes),
+          progress: 100,
+          error: null,
+        },
+      });
+      // Cover, genre and lyrics the file lacks come next, from open sources, with their own tries.
+      if (count > 0) {
+        await tx.job.create({ data: { kind: "complete-track", payload: { trackId: track.id } } });
+      }
+      return count > 0;
     });
-    if (count === 0) {
+    if (!ready) {
       await s3.delete(audioKey);
       if (cover) {
         await s3.delete(cover.key);
@@ -127,15 +154,7 @@ export async function processTrack(trackId: string): Promise<void> {
       }
       return;
     }
-    await s3.delete(incomingKey(track.id));
-    // The track plays already: a description that fails is left to the admin.
-    if (track.sourceUrl) {
-      await describeFromLink(track.id, info.tags).catch((error) =>
-        console.warn(`Could not describe track ${track.id} from its link`, error),
-      );
-    }
-    // Cover, genre and lyrics the file lacks come next, from open sources, with their own tries.
-    await prisma.job.create({ data: { kind: "complete-track", payload: { trackId: track.id } } });
+    await settle(track.id, track.sourceUrl !== null, info.tags);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

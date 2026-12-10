@@ -1,10 +1,20 @@
 import unittest
 
-from matching import Heard, align_lines, language_of, tokens
+from matching import Heard, align_lines, language_of, readable, tokens
 
 
 def heard(*pairs):
     return [Heard(text, start) for text, start in pairs]
+
+
+class Readable(unittest.TestCase):
+    def test_lyrics_in_another_script_are_not_placed(self):
+        self.assertFalse(readable(["夜に駆ける", "沈むように溶けてゆくように"]))
+        self.assertFalse(readable(["밤이 깊었네", "잠들지 못하고", "oh"]))
+
+    def test_a_few_words_of_another_script_do_not_stop_the_rest(self):
+        self.assertTrue(readable(["La ville dort", "夜", "Je reste là"]))
+        self.assertTrue(readable(["Tokyo 東京", "Stay with me"]))
 
 
 class AlignLines(unittest.TestCase):
