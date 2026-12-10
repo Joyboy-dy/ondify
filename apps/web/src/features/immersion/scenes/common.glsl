@@ -1,6 +1,5 @@
-#version 300 es
-// What every scene shares: what is heard, the cover's colours, noise, the spectrum's last
-// seconds, and the finish (vignette, tone, grain). A scene only writes `scene()`.
+// What the flat scenes share: what is heard, the cover's colours, noise, and the finish
+// (vignette, tone, grain). A scene only writes `scene()`. Three.js writes the version line.
 precision highp float;
 precision highp int;
 
@@ -8,9 +7,6 @@ uniform vec2 u_res;
 uniform float u_time, u_flow, u_seed;
 uniform float u_bass, u_mid, u_high, u_beat, u_energy, u_bright;
 uniform vec3 u_c0, u_c1, u_c2;
-// The last seconds of the spectrum: bands across, one row per moment, written round and round.
-uniform sampler2D u_spectrum;
-uniform float u_head, u_phase, u_drift;
 // Random values, smooth noise in one read.
 uniform sampler2D u_noise;
 
@@ -47,19 +43,13 @@ float fbm(vec2 p) {
   return v;
 }
 
-// The spectrum at x (0 the lowest band, 1 the highest), `rows` moments ago, from 0 to 1.
-float past(float x, float rows) {
-  float row = u_head + 0.5 - max(rows - u_phase, 0.0);
-  return texture(u_spectrum, vec2((clamp(x, 0.0, 1.0) * 63.0 + 0.5) / 64.0, row / 64.0)).r;
-}
-
 // The cover's colours along t: the first, then the second, then the third.
 vec3 tone(float t) {
   t = clamp(t, 0.0, 1.0) * 2.0;
   return t < 1.0 ? mix(u_c0, u_c1, smoothstep(0.0, 1.0, t)) : mix(u_c1, u_c2, smoothstep(1.0, 2.0, t));
 }
 
-// Ink folding in water, the cover's colours far in the dark: the ground most scenes stand on.
+// Ink folding in water, the cover's colours far in the dark: the ground the waves stand on.
 vec3 backdrop(vec2 p) {
   vec2 q = p * 1.1;
   vec2 w = vec2(fbm(q + vec2(0.0, u_flow * 0.04)), fbm(q + vec2(5.2, 1.3) - u_flow * 0.03));

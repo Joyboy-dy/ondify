@@ -1,4 +1,4 @@
-import { BANDS, type Feel } from "./analysis";
+import type { Feel } from "./analysis";
 import { createDirector } from "./choose";
 import type { Look, Message, Painter, Start } from "./painter";
 
@@ -18,21 +18,17 @@ function place(host: HTMLElement) {
 }
 
 /**
- * Sets the scene up in `host`: listens on the page (`listen` reads what is heard into the
- * spectrum bands), chooses the scenes, and has them drawn off the page's thread when the browser
- * can hand a canvas to a worker, on it otherwise. Each start takes a fresh canvas: one given to a
+ * Sets the scene up in `host`: listens on the page (`listen` reads what is heard), chooses the
+ * scenes, and has them drawn off the page's thread when the browser can hand a canvas to a
+ * worker, on it otherwise. Each start takes a fresh canvas: one given to a
  * worker can never be drawn on again. `failed` runs when nothing can draw.
  */
 export function startStage(
   host: HTMLElement,
-  {
-    calm,
-    look,
-    listen,
-  }: { calm: boolean; look: Look; listen: (dt: number, bands: Uint8Array) => Feel },
+  { calm, look, listen }: { calm: boolean; look: Look; listen: (dt: number) => Feel },
   failed: () => void,
 ): Stage {
-  const director = createDirector(look.seed, calm);
+  const director = createDirector(look.seed);
   let start: Start = { calm, look, scene: director.scene };
   let size: Message | null = null;
   let canvas = place(host);
@@ -74,7 +70,10 @@ export function startStage(
     canvas = place(host);
     const { createPainter } = await import("./painter");
     if (stopped) return;
-    painter = createPainter(canvas, start);
+    painter = createPainter(canvas, start, () => {
+      halt();
+      failed();
+    });
     if (!painter) {
       halt();
       failed();
@@ -84,7 +83,7 @@ export function startStage(
   if ("transferControlToOffscreen" in canvas && typeof Worker !== "undefined") {
     worker = new Worker(new URL("./render.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = (event) => {
-      if (event.data === "failed") void onPage();
+      if (event.data === "failed" && worker) void onPage();
     };
     worker.onerror = () => void onPage();
     const offscreen = canvas.transferControlToOffscreen();
@@ -93,14 +92,13 @@ export function startStage(
 
   observer.observe(host);
 
-  const bands = new Uint8Array(BANDS);
   let last = performance.now();
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const feel = listen(dt, bands);
-    send({ type: "feel", feel, bands });
+    const feel = listen(dt);
+    send({ type: "feel", feel });
     const scene = director.step(dt, feel.energy);
     if (scene) send({ type: "scene", scene });
   };

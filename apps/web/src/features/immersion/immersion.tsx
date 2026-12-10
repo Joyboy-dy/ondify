@@ -112,8 +112,7 @@ function View({
       {
         calm: matchMedia("(prefers-reduced-motion: reduce)").matches,
         look: firstLook,
-        listen: (dt, bands) =>
-          ear?.read(dt, bands) ?? breath(playingElement()?.paused === false, dt, bands),
+        listen: (dt) => ear?.read(dt) ?? breath(playingElement()?.paused === false, dt),
       },
       () => setDrawn(false),
     );

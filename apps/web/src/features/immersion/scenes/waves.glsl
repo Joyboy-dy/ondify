@@ -1,4 +1,4 @@
-// Silk: two ribbons of fine lines strung between two waves. The bass swells the waves, the mids
+// Waves: two ribbons of fine lines strung between two waves. The bass swells the waves, the mids
 // ripple them, a beat flares the lines; the seed bends each song's waves its own way.
 const int LINES = 18;
 

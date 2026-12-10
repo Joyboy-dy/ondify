@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { BANDS, createListener, toBands } from "./analysis";
+import { createListener } from "./analysis";
 
 const RATE = 48000;
 const BINS = 1024;
@@ -48,16 +48,4 @@ test("the mood rises with a loud song and settles in silence", () => {
   for (let t = 0; t < 20; t += FRAME) feel = step(spectrum(0, 0), FRAME);
   expect(feel.energy).toBeLessThan(0.05);
   expect(feel.bass).toBeLessThan(0.001);
-});
-
-test("the bands put a low note on the left and leave the highs dark", () => {
-  const bytes = new Uint8Array(BINS);
-  bytes[Math.round((100 / (RATE / 2)) * BINS)] = 200;
-  const bands = new Uint8Array(BANDS);
-  toBands(bytes, RATE, bands);
-  const loudest = bands.indexOf(Math.max(...bands));
-  // 100 Hz sits about a sixth of the way from 40 Hz to 16 kHz, on a scale of octaves.
-  expect(loudest).toBeGreaterThan(7);
-  expect(loudest).toBeLessThan(13);
-  expect(Math.max(...bands.slice(32))).toBe(0);
 });

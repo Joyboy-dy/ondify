@@ -1,9 +1,9 @@
-import { createListener, toBands, type Feel } from "./analysis";
+import { createListener, type Feel } from "./analysis";
 
 type Capturable = HTMLMediaElement & { captureStream?: () => MediaStream };
 
-/** Reads what is heard now, and lays the spectrum into the bands given. */
-type Ear = { context: AudioContext; read: (dt: number, bands: Uint8Array) => Feel };
+/** Reads what is heard now. */
+type Ear = { context: AudioContext; read: (dt: number) => Feel };
 
 /** One ear for the whole visit, made at the first immersion. */
 let ear: Ear | null | undefined;
@@ -50,9 +50,8 @@ export function hear(audio: HTMLAudioElement | null): Ear | null {
   const spectrum = new Uint8Array(analyser.frequencyBinCount);
   ear = {
     context,
-    read: (dt, bands) => {
+    read: (dt) => {
       analyser.getByteFrequencyData(spectrum);
-      toBands(spectrum, context.sampleRate, bands);
       return step(spectrum, dt);
     },
   };

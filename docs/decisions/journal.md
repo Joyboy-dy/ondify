@@ -15,3 +15,4 @@ Format : `AAAA-MM-JJ · phase · décision · validé par`
 - 2026-12-09 · ready · Hors ligne : liste des téléchargements dans localStorage, effacée à la déconnexion ; outils WebMCP écrits à la main, sans suppression · —
 - 2026-12-09 · ready · Phase 7 Découvrir : Jamendo et Audius en écoute seule, sans téléchargement ni copie, conformément à leurs conditions · propriétaire
 - 2026-12-09 · ready · Fin de Découvrir : bibliothèque seule ; import par lien avec Reclip (outil du propriétaire) ; images d'artistes et pochettes par l'API publique de Deezer plutôt que Spotify (aucun compte ni clé) · propriétaire
+- 2026-12-10 · ready · Immersion : cinq scènes (vagues, métal liquide, coussins, ballons et formes, neige) dessinées avec Three.js (MIT) ; les crêtes, l'anneau, l'aurore et les étoiles retirées · propriétaire

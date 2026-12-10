@@ -9,7 +9,7 @@ self.onmessage = (event: MessageEvent<Received>) => {
   const message = event.data;
   if (message.type !== "start") painter?.receive(message);
   else {
-    painter = createPainter(message.canvas, message.start);
-    self.postMessage(painter ? "ready" : "failed");
+    painter = createPainter(message.canvas, message.start, () => self.postMessage("failed"));
+    if (!painter) self.postMessage("failed");
   }
 };
