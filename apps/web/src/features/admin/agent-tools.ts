@@ -40,7 +40,7 @@ export const ADMIN_TOOLS = [
   tool({
     name: "import_from_link",
     description:
-      "Importe un morceau, un album ou une playlist à partir de son lien (Spotify, Deezer, Apple Music, YouTube, SoundCloud, Bandcamp…). Les morceaux se téléchargent ensuite sur le serveur, puis sont publiés avec leur titre, leur artiste et leur pochette. Les liens déjà importés sont ignorés. Une playlist ou un album devient aussi une catégorie de la bibliothèque, avec sa pochette.",
+      "Importe un morceau, un album, une playlist ou les 10 titres populaires d'un artiste à partir de son lien (Spotify, Deezer, Apple Music, YouTube, SoundCloud, Bandcamp…). Les morceaux se téléchargent ensuite sur le serveur, puis sont publiés avec leur titre, leur artiste et leur pochette. Les liens déjà importés sont ignorés. Une playlist ou un album devient aussi une catégorie de la bibliothèque, avec sa pochette.",
     input: linkImportSchema,
     run: (link) => callApi("/admin/imports/link", link),
   }),

@@ -156,7 +156,7 @@ const rowGrid =
 const MODE_TEXTS: Record<Mode, { title: string; text: string; icon: typeof LinkSimpleIcon }> = {
   lien: {
     title: "Depuis un lien",
-    text: "Colle le lien d'un morceau, d'un album ou d'une playlist : titre, artiste et pochette arrivent avec.",
+    text: "Colle le lien d'un morceau, d'un album, d'une playlist ou d'un artiste : titre, artiste et pochette arrivent avec.",
     icon: LinkSimpleIcon,
   },
   fichiers: {
@@ -212,7 +212,7 @@ function LinkForm({ onImported }: { onImported: () => Promise<unknown> }) {
       <div className="flex flex-wrap items-start gap-2">
         <Field name="url" className="min-w-0 flex-[1_1_320px] md:max-w-[640px]">
           <FieldLabel className="sr-only">
-            Lien d'un morceau, d'un album ou d'une playlist
+            Lien d'un morceau, d'un album, d'une playlist ou d'un artiste
           </FieldLabel>
           <div className="flex h-12 items-center gap-2.5 rounded-xl border border-line bg-hover px-4 text-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)]">
             <LinkSimpleIcon size={20} aria-hidden="true" className="flex-none" />
@@ -241,7 +241,8 @@ function LinkForm({ onImported }: { onImported: () => Promise<unknown> }) {
       </div>
       <p className="m-0 text-sm leading-5 text-muted">
         Les morceaux sont publiés dès qu'ils sont prêts. Une playlist ou un album devient aussi une
-        catégorie de la bibliothèque, avec sa pochette.
+        catégorie de la bibliothèque, avec sa pochette. Un artiste apporte ses 10 titres les plus
+        écoutés.
       </p>
       <FormAlert message={submit.error} />
       <p aria-live="polite" className="m-0 text-sm leading-5 text-text-2 empty:hidden">

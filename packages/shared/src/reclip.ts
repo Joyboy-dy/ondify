@@ -19,6 +19,8 @@ export const reclipProbeSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
+export type ReclipProbe = z.infer<typeof reclipProbeSchema>;
+
 export const reclipJobSchema = z.object({
   id: z.string(),
   state: z.enum(["queued", "downloading", "processing", "done", "cancelled", "failed", "expired"]),
@@ -31,7 +33,7 @@ export type ReclipJob = z.infer<typeof reclipJobSchema>;
 
 const MESSAGES: Record<string, string> = {
   unsupported_url:
-    "Ce lien n'est pas pris en charge. Colle le lien d'un morceau, d'un album ou d'une playlist.",
+    "Ce lien n'est pas pris en charge. Colle le lien d'un morceau, d'un album, d'une playlist ou d'un artiste.",
   invalid_request: "Ce lien n'est pas valide.",
   unavailable: "Ce morceau n'est pas disponible depuis ce lien.",
   private: "Ce contenu est privé : il ne peut pas être importé.",

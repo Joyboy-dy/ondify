@@ -19,12 +19,13 @@ import {
   type ImportResponse,
   type ImportsPage,
   type LinkImportResponse,
+  type ReclipProbe,
 } from "@ondify/shared";
 import { isTaken, prisma } from "../db";
 import { getEnv } from "../env";
 import { incomingKey } from "../storage";
 import { aiCategory } from "../categories";
-import { coverFromLink, listKey } from "../link-list";
+import { artistTracks, coverFromLink, listKey } from "../link-list";
 import { removeTrack, reserveTrack, storeUpload, toImportRow, forImportRow } from "../tracks";
 import { getUsage } from "../usage";
 import { adminGuard } from "./guard";
@@ -83,14 +84,28 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
     const parsed = linkImportSchema.safeParse(body);
     if (!parsed.success) {
       return status(400, {
-        message: "Colle l'adresse complète d'un morceau, d'un album ou d'une playlist.",
+        message:
+          "Colle l'adresse complète d'un morceau, d'un album, d'une playlist ou d'un artiste.",
       });
     }
     const { url } = parsed.data;
-    let probe;
+    let artist;
     try {
-      const answer = await callReclip(RECLIP_URL, RECLIP_API_KEY, "/probe", { body: { url } });
-      probe = await readReclip(answer, reclipProbeSchema);
+      artist = await artistTracks(url);
+    } catch (error) {
+      console.warn("An artist page could not be read", error);
+      return status(502, {
+        message: "La page de cet artiste ne répond pas. Réessaie dans un instant.",
+      });
+    }
+    let probe: ReclipProbe;
+    try {
+      probe = artist
+        ? { kind: "playlist", ...artist }
+        : await readReclip(
+            await callReclip(RECLIP_URL, RECLIP_API_KEY, "/probe", { body: { url } }),
+            reclipProbeSchema,
+          );
     } catch (error) {
       const reclip = error instanceof ReclipError ? error : new ReclipError("internal");
       return status(reclip.passing ? 502 : 422, { message: reclip.message });
@@ -105,8 +120,9 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
             item: entry.playlist_item ?? null,
           }));
     // A list (a playlist, an album) also becomes a category of the library, seen by every
-    // listener; pasting it again fills the same category with what it lacks.
-    const listUrl = probe.kind === "playlist" ? listKey(url) : null;
+    // listener; pasting it again fills the same category with what it lacks. An artist's tracks
+    // already gather on the artist's page.
+    const listUrl = probe.kind === "playlist" && !artist ? listKey(url) : null;
     const listName = probe.title.trim().slice(0, 40) || "Import";
     const imported = await prisma.track.findMany({
       where: { sourceUrl: { in: entries.map((entry) => entry.url) } },
