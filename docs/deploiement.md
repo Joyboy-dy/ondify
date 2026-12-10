@@ -1,102 +1,78 @@
-# Déployer Ondify sur le serveur
+# Déployer Ondify sur Dokploy
 
-Guide pas à pas pour un KVM Hostinger (Ubuntu). Les images sont déjà publiées sur GHCR à chaque
-push sur `main` : sur le serveur, il ne faut que `deploy/compose.yaml`, un fichier `.env.prod` et un
-proxy HTTPS. Le dépôt n'a pas besoin d'y être cloné.
+Guide pas à pas pour un serveur où Dokploy tourne déjà. Les images sont publiées sur GHCR à chaque
+push sur `main` et le dépôt est public : Dokploy lit `deploy/compose.yaml` sur GitHub, tire les
+images et sert l'appli en HTTPS avec son Traefik. Rien à installer sur le serveur.
 
 ## Ce qu'il faut avant de commencer
 
-- le serveur, avec Docker et Docker Compose (l'image « Ubuntu avec Docker » de Hostinger les a) ;
-- un domaine ou un sous-domaine, par exemple `musique.mondomaine.com`, avec un enregistrement `A`
-  vers l'adresse IP du serveur. **Chez Cloudflare, laisser ce domaine en « DNS only » (nuage gris)** :
-  le proxy gratuit de Cloudflare refuse les envois de plus de 100 Mo, et un import peut aller à 2 Go ;
-- l'adresse e-mail du compte propriétaire.
+- les cinq images publiques sur GHCR (`ondify-api`, `-web`, `-worker`, `-align`, `-backup`) : une
+  fois, sur `https://github.com/users/Joyboy-dy/packages/container/package/ondify-<nom>` ›
+  Package settings › Change visibility › Public ;
+- un enregistrement DNS `A` pour le sous-domaine (`ondify.obaxel.com`) vers l'adresse IP du
+  serveur. **Chez Cloudflare, le laisser en « DNS only » (nuage gris)** : le proxy gratuit de
+  Cloudflare refuse les envois de plus de 100 Mo, et un import peut aller à 2 Go ;
+- le fichier `deploy/.env.prod`, rempli (il n'est jamais commité). À partir de
+  `.env.production.example` : un `openssl rand -hex 32` différent pour chaque secret, `APP_URL`
+  sans `/` à la fin, `SUPER_ADMIN_EMAIL` l'adresse du compte propriétaire, `RECLIP_*` vides pour
+  cacher l'import par lien. En garder une copie dans un gestionnaire de mots de passe : sans
+  `POSTGRES_PASSWORD` et les clés RustFS, les données restent sur le disque mais l'appli ne les
+  ouvre plus.
 
-## 1. Choisir la version
+`VERSION=main` suit le dernier push. Pour des versions figées, poser une étiquette depuis le PC
+(`git tag v1.0.0 && git push origin v1.0.0` : images `1.0.0` et `latest` en 15 min environ), puis
+mettre `VERSION=1.0.0`.
 
-`VERSION=latest` suit les versions publiées : la première se crée en posant une étiquette, depuis
-le PC.
+## 1. Créer le service
 
-```bash
-git tag v1.0.0 && git push origin v1.0.0   # les images 1.0.0 et latest sortent en 15 min environ
-```
+Dans le projet Dokploy : Create Service › **Compose**, nom `ondify`.
 
-Sans étiquette, mettre `VERSION=main` dans `.env.prod` : le serveur suit alors le dernier push.
+- **General** › Provider GitHub (ou Git avec `https://github.com/Joyboy-dy/ondify.git`), branche
+  `main`, Compose Path `./deploy/compose.yaml`, type Docker Compose. Laisser Autodeploy coupé : un
+  push publie les images 15 min plus tard, un déploiement immédiat prendrait encore les anciennes.
+- **Environment** : coller le contenu de `deploy/.env.prod`, puis Save.
+- **Domains** › Add Domain : host `ondify.obaxel.com`, path `/`, service `web`, port `3000`,
+  HTTPS activé avec Let's Encrypt.
 
-## 2. Préparer le dossier sur le serveur
+## 2. Déployer
 
-```bash
-ssh root@<ip-du-serveur>
-mkdir -p /opt/ondify && cd /opt/ondify
-# depuis le PC : scp deploy/compose.yaml .env.production.example root@<ip>:/opt/ondify/
-cp .env.production.example .env.prod && chmod 600 .env.prod
-openssl rand -hex 32   # à lancer une fois par secret, et à coller dans .env.prod
-```
+Bouton **Deploy**. Le premier tire environ 850 Mo d'images. L'API applique les migrations et crée
+le bucket au démarrage ; dans l'onglet Monitoring ou `docker ps`, tout doit être « running » ou
+« healthy ». Le service `backup` passe « healthy » après sa première sauvegarde et son premier test
+de restauration (quelques minutes), et repasse « unhealthy » si l'un d'eux prend du retard.
 
-À remplir dans `.env.prod` :
+Rien d'autre n'est ouvert : seul Traefik reçoit le public, et RustFS n'écoute que sur
+`127.0.0.1:9310` (et sa console sur `9311`) pour le serveur lui-même.
 
-| Variable | Valeur |
-| --- | --- |
-| `IMAGE_PREFIX` | `ghcr.io/joyboy-dy/ondify` (en minuscules) |
-| `APP_URL` | `https://musique.mondomaine.com`, sans `/` à la fin |
-| `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`, `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY` | un `openssl rand -hex 32` différent pour chacun |
-| `SUPER_ADMIN_EMAIL` | l'adresse du compte propriétaire |
-| `RECLIP_URL`, `RECLIP_API_KEY` | l'adresse de Reclip et sa clé, ou vides pour cacher l'import par lien |
-| `ONDIFY_BACKUP_*` | la copie des sauvegardes sur R2 : voir « Sauvegardes », plus bas |
+## 3. Créer le compte propriétaire
 
-Garder une copie de `.env.prod` dans un gestionnaire de mots de passe : sans `POSTGRES_PASSWORD` et
-les clés RustFS, les données restent sur le disque mais l'appli ne les ouvre plus.
-
-## 3. Démarrer
-
-```bash
-# Les images sont publiques : aucune connexion à GHCR n'est nécessaire.
-# Raccourci pour la suite (à mettre dans ~/.bashrc pour le garder) :
-alias dc='docker compose -f /opt/ondify/compose.yaml --env-file /opt/ondify/.env.prod'
-dc up -d
-dc ps   # tout doit être « running » ou « healthy »
-```
-
-L'API applique les migrations de la base et crée le bucket au premier démarrage. L'appli répond
-alors sur `http://127.0.0.1:3000`, depuis le serveur seulement. Le service `backup` passe
-« healthy » après sa première sauvegarde, son premier test de restauration et, si la copie hors
-serveur est réglée, sa première copie du stockage (quelques minutes, plus si la bibliothèque est
-grosse). Il repasse « unhealthy » si l'un des trois prend du retard.
-
-## 4. Ouvrir l'appli au public en HTTPS
-
-S'il n'y a encore aucun proxy sur le serveur, Caddy obtient et renouvelle le certificat tout seul :
-
-```bash
-apt install -y caddy
-printf 'musique.mondomaine.com {\n  reverse_proxy 127.0.0.1:3000\n}\n' > /etc/caddy/Caddyfile
-systemctl reload caddy
-```
-
-Si un proxy tourne déjà (Nginx, Traefik, Dokploy…), le faire pointer vers `127.0.0.1:3000`. Avec
-Nginx, ajouter `client_max_body_size 2100m;`, sinon les gros imports sont refusés.
-
-Pare-feu (hPanel › VPS › Pare-feu, ou `ufw`) : n'ouvrir que 22, 80 et 443. Les autres services
-restent internes, par construction.
-
-## 5. Créer le compte propriétaire
-
-```bash
-dc logs api | grep -A1 "Aucun compte"
-```
-
-Le lien affiché crée le compte de `SUPER_ADMIN_EMAIL`. Il sert une seule fois et dure 24 h ; un
-redémarrage de l'API en affiche un nouveau tant que le compte n'existe pas.
+Onglet **Logs**, conteneur `api` : chercher « Aucun compte ». Le lien affiché crée le compte de
+`SUPER_ADMIN_EMAIL`. Il sert une seule fois et dure 24 h ; un redémarrage de l'API en affiche un
+nouveau tant que le compte n'existe pas.
 
 Le premier calage des paroles télécharge le modèle de transcription (environ 500 Mo) : il prend
 quelques minutes de plus.
 
-## Mettre à jour
+## Commandes sur le serveur
+
+Les commandes de sauvegarde se lancent dans Dokploy › service › **Docker Terminal**, conteneur
+`…-backup-1`, shell `/bin/sh` : `ondify-backup once`, `list`, `verify`. Pour le reste, en SSH, un
+raccourci vers le Compose de Dokploy (`<app>` est l'« App Name » du service, sous son titre) :
 
 ```bash
-dc exec backup ondify-backup once   # une sauvegarde juste avant les migrations
-dc pull && dc up -d
+alias dc='docker compose -p <app> -f /etc/dokploy/compose/<app>/code/deploy/compose.yaml'
+dc ps
 ```
+
+Dokploy écrit l'onglet Environment dans le fichier `.env` à côté de ce Compose : `dc` le lit tout
+seul.
+
+## Mettre à jour
+
+Attendre la fin du run « Release images » sur GitHub (Actions), puis :
+
+1. Docker Terminal du `backup` : `ondify-backup once` (une sauvegarde juste avant les migrations) ;
+2. **Deploy** : chaque image est retirée de GHCR (`pull_policy: always`).
 
 Les migrations passent toutes seules ; une conversion en cours reprend après le redémarrage.
 
@@ -136,16 +112,16 @@ Sans R2, tout reste sur le serveur : une panne du disque emporterait aussi les s
    `age-keygen`. La ligne `# public key: age1…` va dans `.env.prod` ; la ligne
    `AGE-SECRET-KEY-…` va **seulement** dans le gestionnaire de mots de passe : sans elle, les
    sauvegardes de R2 sont illisibles, et avec elle seule, personne ne peut rien en faire.
-6. Dans `.env.prod`, remplir `ONDIFY_BACKUP_S3_BUCKET`, `ONDIFY_BACKUP_S3_ENDPOINT`,
-   `ONDIFY_BACKUP_S3_ACCESS_KEY_ID`, `ONDIFY_BACKUP_S3_SECRET_ACCESS_KEY` et
-   `ONDIFY_BACKUP_AGE_RECIPIENT`, puis `dc up -d`.
+6. Dans l'onglet Environment (et dans `deploy/.env.prod`), remplir `ONDIFY_BACKUP_S3_BUCKET`,
+   `ONDIFY_BACKUP_S3_ENDPOINT`, `ONDIFY_BACKUP_S3_ACCESS_KEY_ID`,
+   `ONDIFY_BACKUP_S3_SECRET_ACCESS_KEY` et `ONDIFY_BACKUP_AGE_RECIPIENT`, puis **Deploy**.
 7. Facultatif, conseillé : un contrôle sur healthchecks.io (période 1 h, délai 1 h) dans
    `ONDIFY_BACKUP_HEARTBEAT_URL`. Il prévient par e-mail si les sauvegardes s'arrêtent, même si
    le serveur entier est tombé.
 
-Vérifier : `dc exec backup ondify-backup once`, puis `dc exec backup ondify-backup list` (des
-fichiers `.age` dans `postgres/dumps/`) et `dc exec backup ondify-backup verify` (« test de
-restauration OK »). Dans le tableau de bord R2, « 0 B » juste après est un retard d'affichage.
+Vérifier, dans le Docker Terminal du `backup` : `ondify-backup once`, puis `ondify-backup list`
+(des fichiers `.age` dans `postgres/dumps/`) et `ondify-backup verify` (« test de restauration
+OK »). Dans le tableau de bord R2, « 0 B » juste après est un retard d'affichage.
 
 Coût : R2 offre 10 Go par mois, puis environ 0,015 $ par Go et par mois. La copie du stockage pèse
 autant que la bibliothèque ; les sauvegardes de la base, quelques Mo.
@@ -166,8 +142,8 @@ tant que l'appli est connectée à la base. La sauvegarde est d'abord chargée d
 qui ne remplace l'ancienne qu'une fois complète : si le chargement échoue, rien n'a changé. Au
 redémarrage, l'API rejoue les migrations plus récentes que la sauvegarde.
 
-Sur un nouveau serveur (ou si le disque est perdu) : refaire les étapes 2 et 3 avec le **même**
-`.env.prod`, mais lancer seulement `dc up -d postgres rustfs`, puis :
+Sur un nouveau serveur (ou si le disque est perdu) : créer le service comme aux étapes 1 et 2
+avec le **même** `.env.prod` (l'appli démarre vide), puis en SSH, `dc stop api worker web` et :
 
 ```bash
 read -rs KEY   # coller la clé privée age (AGE-SECRET-KEY-…), puis Entrée

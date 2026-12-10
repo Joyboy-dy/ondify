@@ -1,12 +1,12 @@
-# Ondify — production deployment, from the published images.
+# Ondify — production deployment on Dokploy, from the published images (docs/deploiement.md).
 #
-#   cp .env.production.example .env.prod   # then fill in the secrets
-#   docker compose -f deploy/compose.yaml --env-file .env.prod up -d   # from the repo root
+# Dokploy: a Compose service from GitHub, Compose Path ./deploy/compose.yaml, the variables of
+# deploy/.env.prod in its Environment tab, and the domain on the service `web`, port 3000. Its
+# Traefik serves HTTPS and adds the visitor's address, which the request limits need.
 #
-# IMAGE_PREFIX names the images, e.g. ghcr.io/<owner>/ondify (see .github/workflows/release.yml).
-# Only the web app is published on the host, bound to 127.0.0.1: put a TLS reverse proxy
-# (Caddy, Traefik, Dokploy…) in front of it. The API, the worker, the align service, the database
-# and RustFS stay internal; RustFS is reachable from the server itself only (SSH tunnel for its console).
+# IMAGE_PREFIX names the images, e.g. ghcr.io/<owner>/ondify (see .github/workflows/release.yml);
+# every deploy pulls them again, so VERSION=main follows the last publication. Nothing but RustFS
+# is reachable from the host, on 127.0.0.1 only (rclone and an SSH tunnel to its console).
 # The backup service keeps the database and the storage bucket on Cloudflare R2 once its
 # ONDIFY_BACKUP_* variables are set (docs/deploiement.md, « Sauvegardes »).
 name: ondify
@@ -48,13 +48,15 @@ services:
       RUSTFS_CONSOLE_ENABLE: "true"
     ports:
       # Server only: rclone reaches the S3 API, an SSH tunnel reaches the console.
-      - "127.0.0.1:${RUSTFS_PORT:-9000}:9000"
-      - "127.0.0.1:${RUSTFS_CONSOLE_PORT:-9001}:9001"
+      # Not 9000 and 9001: other projects on the same server may hold them.
+      - "127.0.0.1:${RUSTFS_PORT:-9310}:9000"
+      - "127.0.0.1:${RUSTFS_CONSOLE_PORT:-9311}:9001"
     volumes:
       - rustfs-data:/data
 
   api:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-api:${VERSION:-latest}
+    pull_policy: always
     restart: unless-stopped
     environment:
       <<: *storage-environment
@@ -73,6 +75,7 @@ services:
 
   worker:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-worker:${VERSION:-latest}
+    pull_policy: always
     restart: unless-stopped
     environment:
       <<: *storage-environment
@@ -90,6 +93,7 @@ services:
   # only the worker calls it. The Whisper model is fetched on the first placing, then kept.
   align:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-align:${VERSION:-latest}
+    pull_policy: always
     restart: unless-stopped
     cpus: ${ALIGN_CPUS:-2}
     mem_limit: 3g
@@ -98,13 +102,14 @@ services:
 
   web:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-web:${VERSION:-latest}
+    pull_policy: always
     restart: unless-stopped
     environment:
       APP_URL: ${APP_URL:?Set APP_URL to the public address, e.g. https://example.com}
       API_INTERNAL_URL: http://api:3191
-    ports:
-      # Bound to localhost: the reverse proxy reaches it, the outside world does not.
-      - "${BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
+    # No port on the host: Dokploy's Traefik reaches it on its network.
+    expose:
+      - "3000"
     depends_on:
       api:
         condition: service_healthy
@@ -113,6 +118,7 @@ services:
   # day; with ONDIFY_BACKUP_* set, every dump also goes to R2, encrypted and read back.
   backup:
     image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-backup:${VERSION:-latest}
+    pull_policy: always
     restart: unless-stopped
     environment:
       # S3_*: the storage bucket it copies.

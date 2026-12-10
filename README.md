@@ -33,18 +33,13 @@ bun run services:up
 
 ## Production
 
-Images publiées sur GHCR par `.github/workflows/release.yml` (`api`, `web`, `worker`, `align`, `backup`),
-lancées sur le serveur avec Compose, à côté de PostgreSQL et de RustFS :
+Images publiques publiées sur GHCR par `.github/workflows/release.yml` (`api`, `web`, `worker`,
+`align`, `backup`), lancées par Dokploy depuis `deploy/compose.yaml`, à côté de PostgreSQL et de
+RustFS. Les variables vont dans l'onglet Environment, à partir de `deploy/.env.prod` (jamais
+commité, modèle `.env.production.example`), et le domaine sur le service `web`, port 3000. Le guide
+pas à pas est dans `docs/deploiement.md`.
 
-```bash
-cp .env.production.example .env.prod   # remplir les secrets, sur le serveur uniquement
-docker compose -f deploy/compose.yaml --env-file .env.prod up -d
-```
-
-Le guide pas à pas pour le serveur est dans `docs/deploiement.md`.
-
-Seul `web` est publié, sur `127.0.0.1:3000` : un proxy TLS (Caddy, Traefik…) le sert au public.
-L'API crée le bucket `ondify` au démarrage. Le premier calage automatique des paroles télécharge le
+Seul `web` est servi au public, par le Traefik de Dokploy. L'API crée le bucket `ondify` au démarrage. Le premier calage automatique des paroles télécharge le
 modèle de transcription (environ 500 Mo) dans le volume `align-models` : il prend quelques minutes de plus.
 
 **Import par lien (Reclip).** Mettre l'adresse de Reclip dans `RECLIP_URL` et une clé d'API créée
@@ -54,18 +49,18 @@ avec `reclip-core keys create` dans `RECLIP_API_KEY`. Vides, le champ de lien n'
 poser un quota sur le bucket dans la console RustFS, un peu au-dessus de celui de l'appli :
 
 ```bash
-ssh -L 9001:127.0.0.1:9001 <serveur>   # puis http://localhost:9001, bucket ondify, Settings › Bucket Quota
+ssh -L 9311:127.0.0.1:9311 <serveur>   # puis http://localhost:9311, bucket ondify, Settings › Bucket Quota
 ```
 
 **Passer sur Cloudflare R2** (changement de serveur, copie ailleurs) :
 
 1. Dans Cloudflare, créer un bucket R2 `ondify` et une clé d'accès en lecture et écriture.
 2. Sur le serveur, `rclone config` : un accès `rustfs` (S3, fournisseur Other, adresse
-   `http://127.0.0.1:9000`, clés `RUSTFS_*`) et un accès `r2` (S3, fournisseur Cloudflare).
+   `http://127.0.0.1:9310`, clés `RUSTFS_*`) et un accès `r2` (S3, fournisseur Cloudflare).
 3. Recopier, autant de fois que voulu (seules les différences passent) :
    `rclone sync rustfs:ondify r2:ondify --progress`
 4. Dans `.env.prod`, remplir `S3_ENDPOINT` (`https://<compte>.r2.cloudflarestorage.com`),
-   `S3_ACCESS_KEY_ID` et `S3_SECRET_ACCESS_KEY`, puis relancer la commande `up -d` ci-dessus.
+   `S3_ACCESS_KEY_ID` et `S3_SECRET_ACCESS_KEY` dans l'onglet Environment, puis Deploy.
    Admin · Stockage affiche alors R2 comme stockage utilisé.
 
 ## Structure

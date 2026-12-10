@@ -437,3 +437,8 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - corrigé grâce à cet essai : le service de sauvegarde attend que l'API ait passé les migrations (sinon sa première sauvegarde était vide et son premier test de restauration échouait, « unhealthy » pendant une heure après chaque installation) ; le README cite l'image `backup` ;
   - à savoir : le serveur web ne connaît l'adresse du visiteur que par le proxy HTTPS (Caddy, Traefik), qui l'ajoute toujours ; sans proxy, tous les visiteurs partageraient la même limite de demandes ;
   - pas vérifié : le serveur réel, son proxy HTTPS et le calage des paroles (le modèle de 500 Mo n'a pas été téléchargé).
+- **2026-12-10 · Déploiement sur Dokploy, à `ondify.obaxel.com`.**
+  - Compose prêt pour Dokploy : `web` n'a plus de port sur le serveur (le Traefik de Dokploy le joint sur son réseau, domaine sur `web`, port 3000) ; RustFS passe sur `127.0.0.1:9310` et `9311`, pour ne pas heurter un autre projet du serveur ; chaque déploiement retire les images de GHCR, donc `VERSION=main` suit la dernière publication ;
+  - `deploy/.env.prod` rempli hors du dépôt (secrets générés, Reclip repris de l'environnement local), à coller dans l'onglet Environment ; la copie R2 des sauvegardes reste vide jusqu'à ce que le propriétaire crée le bucket, le jeton et la clé age ;
+  - guide et README réécrits pour Dokploy : création du service, domaine, premier compte par les journaux, commandes dans le terminal du conteneur `backup`, mise à jour après le run « Release images », restauration ;
+  - pas vérifié : Dokploy lui-même (service pas encore créé), le DNS et le certificat Let's Encrypt.
