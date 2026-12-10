@@ -10,6 +10,13 @@ export type Stage = {
   stop: () => void;
 };
 
+/**
+ * The director outlives the immersion. Reopened on the same song, it shows the scene that was on
+ * screen (the listener's choice included); on another song, that scene stays a few seconds, then
+ * the song's own comes, as when the song changes inside. The first opening draws one at random.
+ */
+let kept: ReturnType<typeof createDirector> | null = null;
+
 function place(host: HTMLElement) {
   const canvas = document.createElement("canvas");
   canvas.className = "absolute inset-0 size-full";
@@ -28,7 +35,8 @@ export function startStage(
   { calm, look, listen }: { calm: boolean; look: Look; listen: (dt: number) => Feel },
   failed: () => void,
 ): Stage {
-  const director = createDirector(look.seed);
+  const director = (kept ??= createDirector(look.seed, Math.random()));
+  director.song(look.seed);
   let start: Start = { calm, look, scene: director.scene };
   let size: Message | null = null;
   let canvas = place(host);

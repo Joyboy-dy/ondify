@@ -33,3 +33,11 @@ test("the listener's choice holds until the next song", () => {
   director.song(0.9);
   expect(director.step(7, 0.5)).not.toBeNull();
 });
+
+test("told the same song again, as when the immersion reopens, the director keeps its scene", () => {
+  const director = createDirector(0.3);
+  const chosen = director.skip();
+  director.song(0.3);
+  expect(director.step(10, 0.9)).toBeNull();
+  expect(director.scene).toBe(chosen);
+});

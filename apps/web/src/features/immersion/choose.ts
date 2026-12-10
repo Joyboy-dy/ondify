@@ -34,11 +34,11 @@ export function pickScene(seed: number, energy: number, avoid: SceneName | null)
 /**
  * Decides when the scene changes: each new song gets its own once it has been heard for a few
  * seconds, a long song moves on now and then, and the listener can ask for another at any time
- * (which holds until the next song).
+ * (which holds until the next song). `luck` picks the first scene (the song's seed by default).
  */
-export function createDirector(seed: number) {
+export function createDirector(seed: number, luck = seed) {
   // The immersion opens on a song already playing: its mood is not measured yet, so a middle one.
-  let scene = pickScene(seed, 0.4, null);
+  let scene = pickScene(luck, 0.4, null);
   let waiting: number | null = null;
   let held = 0;
   let turns = 0;
