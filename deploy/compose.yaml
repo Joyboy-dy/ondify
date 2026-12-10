@@ -4,8 +4,8 @@
 # deploy/.env.prod in its Environment tab, and the domain on the service `web`, port 3000. Its
 # Traefik serves HTTPS and adds the visitor's address, which the request limits need.
 #
-# IMAGE_PREFIX names the images, e.g. ghcr.io/<owner>/ondify (see .github/workflows/release.yml);
-# every deploy pulls them again, so VERSION=main follows the last publication. Nothing but RustFS
+# The images are the ones .github/workflows/release.yml publishes (IMAGE_PREFIX and VERSION only
+# to change them); every deploy pulls them again, so `main` follows the last publication. Nothing but RustFS
 # is reachable from the host, on 127.0.0.1 only (rclone and an SSH tunnel to its console).
 # The backup service keeps the database and the storage bucket on Cloudflare R2 once its
 # ONDIFY_BACKUP_* variables are set (docs/deploiement.md, « Sauvegardes »).
@@ -55,7 +55,7 @@ services:
       - rustfs-data:/data
 
   api:
-    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-api:${VERSION:-latest}
+    image: ${IMAGE_PREFIX:-ghcr.io/joyboy-dy/ondify}-api:${VERSION:-main}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -79,7 +79,7 @@ services:
         condition: service_started
 
   worker:
-    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-worker:${VERSION:-latest}
+    image: ${IMAGE_PREFIX:-ghcr.io/joyboy-dy/ondify}-worker:${VERSION:-main}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -97,7 +97,7 @@ services:
   # Places known lyrics on the music, one song at a time, on the server's processor. Internal:
   # only the worker calls it. The Whisper model is fetched on the first placing, then kept.
   align:
-    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-align:${VERSION:-latest}
+    image: ${IMAGE_PREFIX:-ghcr.io/joyboy-dy/ondify}-align:${VERSION:-main}
     pull_policy: always
     restart: unless-stopped
     cpus: ${ALIGN_CPUS:-2}
@@ -106,7 +106,7 @@ services:
       - align-models:/models
 
   web:
-    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-web:${VERSION:-latest}
+    image: ${IMAGE_PREFIX:-ghcr.io/joyboy-dy/ondify}-web:${VERSION:-main}
     pull_policy: always
     restart: unless-stopped
     environment:
@@ -122,7 +122,7 @@ services:
   # Hourly database dumps on the server, a restore test and a copy of the storage bucket every
   # day; with ONDIFY_BACKUP_* set, every dump also goes to R2, encrypted and read back.
   backup:
-    image: ${IMAGE_PREFIX:?Set IMAGE_PREFIX, e.g. ghcr.io/owner/ondify}-backup:${VERSION:-latest}
+    image: ${IMAGE_PREFIX:-ghcr.io/joyboy-dy/ondify}-backup:${VERSION:-main}
     pull_policy: always
     restart: unless-stopped
     environment:

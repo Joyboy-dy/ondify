@@ -19,9 +19,9 @@ images et sert l'appli en HTTPS avec son Traefik. Rien à installer sur le serve
   `POSTGRES_PASSWORD` et les clés RustFS, les données restent sur le disque mais l'appli ne les
   ouvre plus.
 
-`VERSION=main` suit le dernier push. Pour des versions figées, poser une étiquette depuis le PC
-(`git tag v1.0.0 && git push origin v1.0.0` : images `1.0.0` et `latest` en 15 min environ), puis
-mettre `VERSION=1.0.0`.
+Le Compose suit le dernier push sur `main`. Pour des versions figées, poser une étiquette depuis
+le PC (`git tag v1.0.0 && git push origin v1.0.0` : images `1.0.0` et `latest` en 15 min environ),
+puis ajouter `VERSION=1.0.0` dans l'onglet Environment.
 
 ## 1. Créer le service
 
