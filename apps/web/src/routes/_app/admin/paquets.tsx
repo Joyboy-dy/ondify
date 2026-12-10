@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, createFileRoute, redirect } from "@tanstack/react-router";
-import { PackageIcon } from "@phosphor-icons/react/ssr";
+import { DownloadSimpleIcon, PackageIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@ui-sdk/react/button";
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@ui-sdk/react/file-input";
 import {
@@ -33,7 +33,15 @@ type Manifest = { tracks: unknown[]; files: PackageFile[] };
 type Step =
   | { kind: "idle" }
   | { kind: "reading"; name: string }
-  | { kind: "ready"; file: File; manifest: Manifest; dataStart: number; plan: PackagePlan }
+  | {
+      kind: "ready";
+      file: File;
+      manifest: Manifest;
+      dataStart: number;
+      plan: PackagePlan;
+      /** A send stopped: the button then reads "Réessayer" and asks again what is missing. */
+      failed?: boolean;
+    }
   | { kind: "sending"; name: string; percent: number }
   | { kind: "done"; result: PackageResult };
 
@@ -51,13 +59,26 @@ async function readManifest(file: File) {
   }
 }
 
-async function sendPart(key: string, part: Blob) {
-  const response = await fetch(`/api/admin/packages/files?key=${encodeURIComponent(key)}`, {
-    method: "PUT",
-    headers: { "content-type": "application/octet-stream", "x-file-size": String(part.size) },
-    body: part,
-  }).catch(() => null);
-  return response?.ok ?? false;
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * One file of the package, tried three times: a connection that drops for a moment does not stop
+ * the import. "unreadable" when the browser can no longer read the package (moved or changed).
+ */
+async function sendPart(key: string, part: Blob): Promise<"sent" | "unreadable" | "failed"> {
+  const bytes = await part.arrayBuffer().catch(() => null);
+  if (!bytes) return "unreadable";
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const response = await fetch(`/api/admin/packages/files?key=${encodeURIComponent(key)}`, {
+      method: "PUT",
+      headers: { "content-type": "application/octet-stream", "x-file-size": String(part.size) },
+      body: bytes,
+    }).catch(() => null);
+    if (response?.ok) return "sent";
+    if (response && response.status < 500) return "failed";
+    await pause(attempt * 2000);
+  }
+  return "failed";
 }
 
 function PackagesPage() {
@@ -82,8 +103,19 @@ function PackagesPage() {
     setStep({ kind: "ready", file, ...read, plan: plan.data });
   }
 
-  async function run(ready: Extract<Step, { kind: "ready" }>) {
+  async function run(start: Extract<Step, { kind: "ready" }>) {
     setError(null);
+    let ready = start;
+    if (start.failed) {
+      setStep({ kind: "sending", name: start.file.name, percent: 0 });
+      const plan = await callApi<PackagePlan>("/admin/packages/plan", start.manifest);
+      if (!plan.ok) {
+        setStep(start);
+        setError(plan.message);
+        return;
+      }
+      ready = { ...start, plan: plan.data, failed: false };
+    }
     const missing = new Set(ready.plan.missing);
     const parts = ready.manifest.files.filter((part) => missing.has(part.key));
     const total = parts.reduce((sum, part) => sum + part.size, 0) || 1;
@@ -91,11 +123,17 @@ function PackagesPage() {
     setStep({ kind: "sending", name: ready.file.name, percent: 0 });
     for (const part of parts) {
       const begin = ready.dataStart + part.offset;
-      if (!(await sendPart(part.key, ready.file.slice(begin, begin + part.size)))) {
-        setStep(ready);
+      const answer = await sendPart(part.key, ready.file.slice(begin, begin + part.size));
+      if (answer === "unreadable") {
+        setStep({ kind: "idle" });
         setError(
-          "L'envoi s'est arrêté. Relance l'import : ce qui est déjà envoyé n'est pas renvoyé.",
+          "Le fichier du paquet n'est plus lisible : il a été déplacé ou modifié. Choisis-le à nouveau ; ce qui est déjà envoyé n'est pas renvoyé.",
         );
+        return;
+      }
+      if (answer === "failed") {
+        setStep({ ...ready, failed: true });
+        setError("L'envoi s'est arrêté. Réessaie : ce qui est déjà envoyé n'est pas renvoyé.");
         return;
       }
       sent += part.size;
@@ -117,13 +155,21 @@ function PackagesPage() {
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <h1 className="m-0 text-[28px] leading-[34px] font-medium">Paquets</h1>
-        <p className="m-0 max-w-[640px] text-sm leading-5 text-muted">
-          Un paquet Ondify transporte le catalogue d'un serveur à un autre : morceaux, artistes,
-          catégories, genres et leurs images. Les comptes, les playlists et les titres likés restent
-          sur l'ancien serveur.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="m-0 text-[28px] leading-[34px] font-medium">Paquets</h1>
+          <p className="m-0 max-w-[640px] text-sm leading-5 text-muted">
+            Un paquet Ondify transporte le catalogue d'un serveur à un autre : morceaux, artistes,
+            catégories, genres et leurs images. Les comptes, les playlists et les titres likés
+            restent sur l'ancien serveur. Exporte-le de temps en temps pour garder une copie de ta
+            musique.
+          </p>
+        </div>
+        {/* A plain link: the browser downloads the stream itself, with its own progress. */}
+        <a href="/api/admin/packages/export" download className={`${quietButton} no-underline`}>
+          <DownloadSimpleIcon size={18} aria-hidden="true" />
+          Exporter le catalogue
+        </a>
       </div>
 
       {step.kind === "idle" || step.kind === "reading" ? (
@@ -180,7 +226,7 @@ function PackagesPage() {
           </div>
           <div className="flex flex-wrap gap-3">
             <Button className={primaryAction} onClick={() => void run(step)}>
-              Importer
+              {step.failed ? "Réessayer" : "Importer"}
             </Button>
             <Button className={quietButton} onClick={() => setStep({ kind: "idle" })}>
               Annuler

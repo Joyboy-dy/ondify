@@ -448,3 +448,4 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - Admin · Paquets (propriétaire seulement) lit le paquet dans le navigateur, vérifie le quota, envoie chaque fichier à part puis ajoute le catalogue en une transaction ; un second import n'ajoute rien ;
   - vérifié sur la base et le bucket de test : 39 morceaux, 29 artistes, 70 images, paroles, pochettes et genres identiques au local, puis la page dans Edge à 1280 et 390 px ;
   - pas vérifié : l'import sur la production (au propriétaire, une fois la nouvelle version déployée).
+  - suite le même jour : bouton « Exporter le catalogue » sur Admin · Paquets (paquet envoyé en flux, sans fichier temporaire), trois essais par fichier et « Réessayer » après un envoi arrêté ; vérifié sur la pile de test : le paquet téléchargé (312 Mo) se réimporte en entier (39 morceaux, 29 artistes, 70 images).

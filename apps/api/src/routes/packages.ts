@@ -5,6 +5,7 @@ import {
   packageManifestSchema,
   roomLeft,
 } from "@ondify/shared";
+import { catalogPackage } from "../catalog-export";
 import { applyPackage, missingFromPackage, planPackage } from "../catalog-package";
 import { s3 } from "../storage";
 import { storeUpload } from "../tracks";
@@ -14,8 +15,9 @@ import { adminGuard } from "./guard";
 const BROKEN = "Ce fichier n'est pas un paquet Ondify complet. Refais l'export puis réessaie.";
 
 /**
- * « Paquets Ondify »: the page reads the package in the browser, sends each file it holds on its
- * own (a whole package can pass the size a proxy lets through), then the catalogue.
+ * « Paquets Ondify »: the export streams the catalogue as a download. For an import, the page
+ * reads the package in the browser, sends each file it holds on its own (a whole package can
+ * pass the size a proxy lets through), then the catalogue.
  */
 export const packageRoutes = new Elysia({ prefix: "/admin/packages" })
   .use(adminGuard)
@@ -23,6 +25,19 @@ export const packageRoutes = new Elysia({ prefix: "/admin/packages" })
     if (actor.role !== "superadmin") {
       return status(403, { message: "Seul le propriétaire importe des paquets." });
     }
+  })
+
+  // The download: a copy of the catalogue to keep, or to import on another server.
+  .get("/export", async () => {
+    const pack = await catalogPackage();
+    return new Response(pack.stream, {
+      headers: {
+        "content-type": "application/octet-stream",
+        "content-length": String(pack.bytes),
+        "content-disposition": `attachment; filename="${pack.name}"`,
+        "cache-control": "no-store",
+      },
+    });
   })
 
   .post("/plan", async ({ body, status }) => {

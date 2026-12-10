@@ -82,11 +82,13 @@ Un paquet Ondify (`.ondify`) contient les morceaux, artistes, catégories, genre
 avec leurs fichiers. Les comptes, les playlists, les titres likés et l'historique des imports n'y
 sont pas.
 
-1. Sur le serveur de départ (ou en local) : `bun run package:export`. Le paquet arrive à la racine
-   du dépôt, ignoré par git.
+1. Sur le serveur de départ, connecté en propriétaire : Admin · Paquets, « Exporter le catalogue ».
+   En local, `bun run package:export` fait la même chose et écrit le paquet à la racine du dépôt,
+   ignoré par git. Un export régulier sert aussi de copie manuelle du catalogue.
 2. Sur le serveur d'arrivée, connecté en propriétaire : Admin · Paquets, puis déposer le fichier.
    La page envoie les fichiers un par un (chacun passe la limite d'un proxy), puis ajoute le
-   catalogue en une seule fois. Un import interrompu se relance : ce qui est déjà envoyé reste.
+   catalogue en une seule fois. Un fichier qui échoue est renvoyé trois fois ; si l'envoi s'arrête quand même,
+   « Réessayer » reprend là où il s'est arrêté : ce qui est déjà envoyé reste.
 3. Les morceaux déjà présents (même fichier) sont ignorés ; un artiste, une catégorie ou un genre
    du même nom est repris tel quel, et reçoit seulement l'image qui lui manque.
 
