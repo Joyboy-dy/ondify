@@ -8,7 +8,7 @@
 #   ondify-backup fetch <name|latest>
 #                                 download an off-site dump into /backups, check its SHA-256 and
 #                                 decrypt it with the age private key read on stdin
-#   ondify-backup restore <name>  restore a local dump over the live database (api, worker and
+#   ondify-backup restore <name>  replace the live database with a local dump (api, worker and
 #                                 web stopped first); keeps a dump of the current state before
 #   ondify-backup restore-files   copy the off-site bucket copy back into the storage bucket
 #   ondify-backup keygen          print a new age key pair
@@ -214,8 +214,11 @@ fetch() {
   echo "$want"
 }
 
-# Over the live database, so it refuses while the apps are connected, and keeps the current
+# Replaces the live database, so it refuses while the apps are connected, and keeps the current
 # state first (local only: an empty database must never become the newest off-site dump).
+# The dump goes into a new database that takes the live one's name only once it is complete:
+# a failed restore changes nothing, and a table made by a migration newer than the dump is gone
+# (left in place, it would stop that migration from running again).
 restore() {
   file="$DIR/${1:?nom du fichier dans /backups}"
   [ -f "$file" ] || { log "ERREUR : $file introuvable"; return 1; }
@@ -227,7 +230,18 @@ restore() {
   before="$DIR/before-restore-$(date -u +%Y%m%dT%H%M%SZ).dump"
   dump_to "$before" || { log "ERREUR : impossible de garder l'état actuel, rien n'est restauré"; return 1; }
   log "état actuel gardé : $(basename "$before")"
-  pg_restore --clean --if-exists --no-owner --single-transaction --exit-on-error --dbname="$PGDATABASE" "$file"
+  fresh="${PGDATABASE}_restoring" old="${PGDATABASE}_replaced"
+  admin() { psql -X -q -v ON_ERROR_STOP=1 -d postgres "$@"; }
+  admin -c "DROP DATABASE IF EXISTS \"$fresh\" WITH (FORCE)" \
+    -c "DROP DATABASE IF EXISTS \"$old\" WITH (FORCE)" -c "CREATE DATABASE \"$fresh\"" || return 1
+  if ! pg_restore --no-owner --single-transaction --exit-on-error --dbname="$fresh" "$file" \
+     || ! admin --single-transaction -c "ALTER DATABASE \"$PGDATABASE\" RENAME TO \"$old\"" \
+          -c "ALTER DATABASE \"$fresh\" RENAME TO \"$PGDATABASE\""; then
+    admin -c "DROP DATABASE IF EXISTS \"$fresh\" WITH (FORCE)" || true
+    log "ERREUR : restauration impossible depuis $(basename "$file"), la base n'a pas changé"
+    return 1
+  fi
+  admin -c "DROP DATABASE \"$old\"" || log "l'ancienne base reste sous le nom $old : à supprimer à la main"
   log "base restaurée depuis $(basename "$file") ; relance les services (docker compose up -d)"
 }
 
@@ -247,10 +261,11 @@ case "${1:-loop}" in
   restore-files) restore_files ;;
   keygen) age-keygen 2>&1 ;;
   health)
-    # Healthy when the last complete backup is younger than two intervals and the last restore
-    # test younger than two days.
+    # Healthy when the last complete backup is younger than two intervals, and the last restore
+    # test and the last storage copy (when there is one to make) younger than two days.
     due .last-success $((INTERVAL * 2)) && exit 1
     due .last-verify $((DAILY * 2)) && exit 1
+    if [ -n "$BUCKET" ] && [ -n "$SOURCE_BUCKET" ] && due .last-mirror $((DAILY * 2)); then exit 1; fi
     exit 0 ;;
   loop)
     log "démarrage : une sauvegarde toutes les ${INTERVAL}s, rétention locale ${RETENTION_DAYS} j (au moins ${KEEP_MIN} fichiers), hors serveur : ${BUCKET:-non réglé}"

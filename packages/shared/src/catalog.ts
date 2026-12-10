@@ -94,7 +94,6 @@ export const listQuerySchema = z.object({
   q: searchText.optional(),
   page: pageNumber.optional(),
 });
-export type ListQuery = z.infer<typeof listQuerySchema>;
 
 /** Filters of Admin · Bibliothèque, as they read in the address. */
 export const LIBRARY_STATES = [
@@ -148,14 +147,20 @@ export const bulkTracksSchema = z
   .strictObject({
     /** The tracks chosen on one page… */
     ids: z.array(z.string().min(1).max(40)).min(1).max(ADMIN_PAGE_SIZE).optional(),
-    /** …or every track the list holds with these search and filters, across its pages. */
+    /** …or every track the list holds with these search and filters, across its pages, */
     filter: libraryQuerySchema.omit({ page: true, tri: true }).optional(),
+    /** …with how many the list showed: the action stops if the list holds another number. */
+    expected: z.number().int().min(0).optional(),
     action: z.discriminatedUnion("type", [
       ...trackChangeSchema.options,
       z.strictObject({ type: z.literal("delete") }),
     ]),
   })
-  .refine((input) => (input.ids === undefined) !== (input.filter === undefined));
+  .refine(
+    (input) =>
+      (input.ids === undefined) !== (input.filter === undefined) &&
+      (input.filter === undefined) === (input.expected === undefined),
+  );
 export type BulkTracksInput = z.infer<typeof bulkTracksSchema>;
 
 /** How many tracks changed, and how many were left as they were (a sheet to fill first). */
@@ -271,12 +276,12 @@ export const searchFold = (text: string): string =>
     .replace(/ß/g, "ss")
     .toLowerCase();
 
-/** "Damsö — Ipséité" → "damso ipseite": case, accents and punctuation do not count. */
+/**
+ * "Damsö — Ipséité" → "damso ipseite": case, accents and punctuation do not count. Folded like
+ * `searchFold`, so what the database finds ("coeur" for "Cœur") the ranking keeps.
+ */
 export const normalize = (text: string): string =>
-  text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
+  searchFold(text)
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 

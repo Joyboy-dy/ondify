@@ -16,6 +16,16 @@ async function answerOf<T>(response: Response | null): Promise<ApiResult<T>> {
   return { ok: false, status: response.status, message };
 }
 
+/** `?q=nuit&page=2` from the values that are set. */
+export function queryString(values: Record<string, string | number | undefined>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const text = params.toString();
+  return text ? `?${text}` : "";
+}
+
 export async function callApi<T>(
   path: string,
   body?: unknown,

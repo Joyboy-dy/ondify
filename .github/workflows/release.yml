@@ -17,8 +17,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
   publish:
     name: Publish ${{ matrix.target }}
+    # No image for a commit that fails format, lint, types, tests or build.
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Only this job may write packages.

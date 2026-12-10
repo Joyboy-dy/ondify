@@ -25,6 +25,13 @@ describe("search ranking", () => {
     expect(matches("silence damso", "Damso - Silence")).toBe(true);
   });
 
+  test("ligatures fold like in the database, and signs alone match nothing", () => {
+    expect(matches("coeur", "Cœur de pirate")).toBe(true);
+    expect(rankTracks("coeur", [track("Cœur", "Clara Luciani")])).toHaveLength(1);
+    expect(rankArtists("strasse", [artist("Straße", 2)])).toHaveLength(1);
+    expect(rankTracks("??", [track("Sans artiste", "")])).toEqual([]);
+  });
+
   test("originals first, then the closest, newest first among equals", () => {
     const ranked = rankTracks("damso", [
       track("Once upon a chord", "Adam Gill"),

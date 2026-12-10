@@ -67,7 +67,7 @@ export async function processTrack(trackId: string): Promise<void> {
 
     let audioPath = source;
     let audioFormat = info.codec === "mp3" ? "mp3" : "aac";
-    if (!keepsItsAudio(track.sourceFormat, info.codec)) {
+    if (!keepsItsAudio(track.sourceFormat, info.codec, info.film)) {
       audioPath = join(dir, "audio.m4a");
       audioFormat = "aac";
       let shown = 0;
@@ -84,7 +84,7 @@ export async function processTrack(trackId: string): Promise<void> {
             .update({ where: { id: track.id }, data: { progress: percent } })
             .catch(() => {});
         },
-        rewrapsItsAudio(track.sourceFormat, info.codec),
+        rewrapsItsAudio(track.sourceFormat, info.codec, info.film),
       );
     }
     const audioKey = `audio/${track.id}.${audioFormat === "mp3" ? "mp3" : "m4a"}`;

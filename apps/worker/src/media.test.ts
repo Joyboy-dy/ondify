@@ -22,6 +22,7 @@ describe("media", () => {
       codec: "flac",
       tags: { title: "Nuit claire", album: "Heures lentes" },
       cover: "mjpeg",
+      film: false,
     });
   });
 
@@ -39,6 +40,7 @@ describe("media", () => {
       codec: null,
       tags: {},
       cover: null,
+      film: false,
     });
   });
 
@@ -53,6 +55,28 @@ describe("media", () => {
     expect(keepsItsAudio("ogg", "vorbis")).toBe(false);
     expect(rewrapsItsAudio("aac", "aac")).toBe(true);
     expect(rewrapsItsAudio("m4a", "alac")).toBe(false);
+  });
+
+  test("a clip keeps its sound, not its picture", () => {
+    const clip = parseProbe({
+      streams: [
+        { codec_type: "video", codec_name: "h264" },
+        { codec_type: "audio", codec_name: "aac" },
+      ],
+    });
+    expect(clip.film).toBe(true);
+    expect(keepsItsAudio("mp4", "aac", clip.film)).toBe(false);
+    // Its AAC is copied into an M4A, not encoded again.
+    expect(rewrapsItsAudio("mp4", "aac", clip.film)).toBe(true);
+    expect(rewrapsItsAudio("mp4", "mp3", clip.film)).toBe(false);
+    // A cover is a still picture, not a film.
+    const song = parseProbe({
+      streams: [
+        { codec_type: "audio", codec_name: "aac" },
+        { codec_type: "video", codec_name: "mjpeg", disposition: { attached_pic: 1 } },
+      ],
+    });
+    expect(song.film).toBe(false);
   });
 
   test("progressFrom reads out_time_us against the duration, capped below 100", () => {

@@ -21,11 +21,15 @@ let saved: Saved | null = null;
 const NONE: Download[] = [];
 const listeners = new Set<() => void>();
 
+const notify = () => {
+  for (const listener of listeners) listener();
+};
+
 function set(items: Download[]) {
   if (!saved) return;
   saved = { ...saved, items };
   localStorage.setItem(KEY, JSON.stringify(saved));
-  for (const listener of listeners) listener();
+  notify();
 }
 
 const subscribe = (listener: () => void) => {
@@ -79,11 +83,11 @@ export async function refreshShell() {
 export async function clearDevice() {
   saved = null;
   localStorage.removeItem(KEY);
-  for (const listener of listeners) listener();
+  notify();
   await Promise.all([caches.delete(SHELL), caches.delete(FILES)]).catch(() => undefined);
 }
 
-class Refused extends Error {
+export class Refused extends Error {
   constructor(readonly status: number) {
     super(`HTTP ${status}`);
   }
@@ -100,21 +104,55 @@ async function keep(cache: Cache, url: string): Promise<number> {
 }
 
 async function fetchOne(cache: Cache, track: TrackCard): Promise<number> {
+  // A cover since replaced, or lyrics the server refuses: the track plays without them.
+  const bonus = (error: unknown) => {
+    if (!(error instanceof Refused)) throw error;
+    return 0;
+  };
   let bytes = await keep(cache, audioUrl(track.id));
   const cover = coverUrl(track);
-  if (cover) bytes += await keep(cache, cover);
-  // Lyrics are a bonus: a track plays without them.
-  await keep(cache, lyricsUrl(track.id)).catch((error: unknown) => {
-    if (!(error instanceof Refused)) throw error;
-  });
+  if (cover) bytes += await keep(cache, cover).catch(bonus);
+  await keep(cache, lyricsUrl(track.id)).catch(bonus);
   return bytes;
+}
+
+/**
+ * What a download that failed becomes. "wait": no network, it comes when the network is back.
+ * "later": the connection was cut, the server is down or the session ended, and the person is
+ * told. "gone" and "no-room": it leaves the list.
+ */
+export function afterFailure(
+  error: unknown,
+  online: boolean,
+): "wait" | "later" | "gone" | "no-room" {
+  if (error instanceof TypeError) return online ? "later" : "wait";
+  if (error instanceof Refused) return error.status === 404 ? "gone" : "later";
+  return "no-room";
 }
 
 const NO_ROOM = "Plus de place sur cet appareil : retire des morceaux pour en garder d'autres.";
 const GONE = "Certains morceaux ne sont plus disponibles.";
-const LATER = "Le téléchargement s'est interrompu. Il reprendra à ta prochaine visite.";
+const LATER =
+  "Le téléchargement s'est interrompu. Relance-le, ou il reprendra à ta prochaine visite.";
 
 let chain: Promise<unknown> = Promise.resolve();
+let runs = 0;
+
+/** Whether files are being fetched now: a waiting track with nothing running was cut short. */
+export const useFetching = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => runs > 0,
+    () => false,
+  );
+
+/** What a track that is not on the device yet says. */
+export const waitingLabel = (online: boolean, fetching: boolean) =>
+  !online
+    ? "Reprendra au retour du réseau"
+    : fetching
+      ? "Téléchargement en cours"
+      : "Téléchargement interrompu";
 
 /** Downloads tracks one after the other; a message for the person if some could not be kept. */
 export function downloadTracks(tracks: TrackCard[]): Promise<string | null> {
@@ -123,7 +161,13 @@ export function downloadTracks(tracks: TrackCard[]): Promise<string | null> {
   const added = tracks.filter((track) => !known.has(track.id));
   set([...saved.items, ...added.map((track) => ({ track, bytes: 0, state: "waiting" as const }))]);
   void navigator.storage?.persist?.().catch(() => false);
-  const run = chain.then(() => fetchWaiting(new Set(tracks.map((track) => track.id))));
+  runs += 1;
+  const run = chain
+    .then(() => fetchWaiting(new Set(tracks.map((track) => track.id))))
+    .finally(() => {
+      runs -= 1;
+      notify();
+    });
   chain = run.catch(() => undefined);
   return run;
 }
@@ -149,11 +193,10 @@ async function fetchWaiting(ids: Set<string>): Promise<string | null> {
         ),
       );
     } catch (error) {
-      // No network: the track waits, and comes when the network is back.
-      if (error instanceof TypeError) return message;
-      // The server is down or the session ended: the track waits for the next visit.
-      if (error instanceof Refused && error.status !== 404) return LATER;
-      message = error instanceof Refused ? GONE : NO_ROOM;
+      const fate = afterFailure(error, navigator.onLine);
+      if (fate === "wait") return message;
+      if (fate === "later") return LATER;
+      message = fate === "gone" ? GONE : NO_ROOM;
       await removeDownloads([id]);
     }
   }
@@ -201,7 +244,7 @@ export function initDownloads(userId: string): () => void {
   // Downloads wait for the previous account's files to be gone.
   if (stored && stored.userId !== userId) chain = clearDevice();
   saved = stored?.userId === userId ? stored : { userId, items: [] };
-  for (const listener of listeners) listener();
+  notify();
   if (navigator.onLine && saved.items.length > 0) {
     retry();
     void refreshShell().catch(() => undefined);

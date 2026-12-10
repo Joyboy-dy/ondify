@@ -1,6 +1,6 @@
 import { AI_CATEGORY_KEY, type ImportRow, type Usage } from "@ondify/shared";
 import { reserveRoom, type Image, type Track } from "@ondify/db";
-import { prisma } from "./db";
+import { isMissing, prisma } from "./db";
 import { deleteImage, imageView } from "./images";
 import { incomingKey, s3 } from "./storage";
 
@@ -48,11 +48,18 @@ export async function storeUpload(
   return { bytes, fingerprint: hasher.digest("hex") };
 }
 
-/** Deletes a track and every file it holds in storage, its cover included. */
+/**
+ * Deletes a track and every file it holds in storage, its cover included. A storage that fails
+ * throws before the track goes: it stays listed to be removed again, and no file is left that
+ * nothing names. (Deleting a file that is not there is not a failure.)
+ */
 export async function removeTrack(track: Track): Promise<void> {
   const keys = [incomingKey(track.id), track.audioKey].filter((key): key is string => key !== null);
-  await Promise.all(keys.map((key) => s3.delete(key).catch(() => undefined)));
-  await prisma.track.delete({ where: { id: track.id } }).catch(() => undefined);
+  await Promise.all(keys.map((key) => s3.delete(key)));
+  // Removed by someone else meanwhile: nothing left to do.
+  await prisma.track.delete({ where: { id: track.id } }).catch((error: unknown) => {
+    if (!isMissing(error)) throw error;
+  });
   if (track.coverId) {
     await deleteImage(await prisma.image.findUnique({ where: { id: track.coverId } }));
   }

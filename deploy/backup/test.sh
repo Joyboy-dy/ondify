@@ -44,6 +44,7 @@ check "dumps and monthly copies" $? 0
 docker exec obt-s3 sh -c 'for f in /data/backups/postgres/*/*.dump.age; do head -c 21 "$f" | grep -qx "age-encryption.org/v1" || exit 1; done' >/dev/null 2>&1
 check "every off-site dump encrypted" $? 0
 run $IMG verify >/dev/null 2>&1;                                       check "restore test" $? 0
+run $IMG health >/dev/null 2>&1;                                       check "unhealthy before the storage copy" $? 1
 run $IMG mirror >/dev/null 2>&1;                                       check "storage bucket copy" $? 0
 run $IMG health >/dev/null 2>&1;                                       check "healthcheck" $? 0
 # Lost inside the storage service, as in real life: removed through S3, so the fake R2 forgets
@@ -54,7 +55,7 @@ run $IMG restore-files >/dev/null 2>&1
 docker exec obt-s3 test -f /data/ondify/tracks/a.m4a;                  check "files put back" $? 0
 
 name=$(run --entrypoint sh $IMG -c 'ls -1t /backups/ondify-*.dump | head -n1 | xargs basename')
-sql "DELETE FROM track WHERE id > 10"
+sql "DELETE FROM track WHERE id > 10; CREATE TABLE made_after_the_dump(id int)"
 docker run -d --name obt-busy --network $NET -e PGPASSWORD=pw postgres:17-alpine psql -h obt-pg -U ondify ondify -c 'SELECT pg_sleep(60)' >/dev/null
 sleep 2
 run $IMG restore "$name" >/dev/null 2>&1;                              check "restore refused while connected" $? 1
@@ -62,6 +63,8 @@ sql "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE query LIKE '%p
 sleep 1
 run $IMG restore "$name" >/dev/null 2>&1;                              check "restore over the live database" $? 0
 check "rows back after restore" "$(sql 'SELECT count(*) FROM track')" 5000
+check "table newer than the dump gone" "$(sql "SELECT to_regclass('made_after_the_dump') IS NULL")" t
+check "no database left behind" "$(sql "SELECT count(*) FROM pg_database WHERE datname LIKE 'ondify\_%'")" 0
 run --entrypoint sh $IMG -c 'ls /backups/before-restore-*.dump' >/dev/null 2>&1
 check "state kept before restoring" $? 0
 

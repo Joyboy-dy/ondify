@@ -289,15 +289,18 @@ export const listenRoutes = new Elysia()
     const eachWord = text
       .split(/[^\p{L}\p{N}]+/u)
       .flatMap((word) => (word ? [{ OR: [contains(word), { artist: contains(word) }] }] : []));
+    if (eachWord.length === 0) return NOTHING;
+    // shortcut: ranks the 200 newest tracks and 50 artists the words find, then shows the best;
+    // a word found in more than that needs the ranking done by the database.
     const [found, foundArtists, categories, genres] = await Promise.all([
-      publishedTracks({ AND: eachWord }, 50),
-      artistRows(contains(text), 12),
+      publishedTracks({ AND: eachWord }, 200),
+      artistRows(contains(text), 50),
       // A few dozen of each: filtered here, where accents do not count ("electro" finds Électro).
       categoryRows(),
       genreTiles(),
     ]);
-    const tracks = rankTracks(text, found);
-    const artists = rankArtists(text, foundArtists);
+    const tracks = rankTracks(text, found).slice(0, 50);
+    const artists = rankArtists(text, foundArtists).slice(0, 12);
     return {
       best: bestResult(text, tracks, artists),
       tracks,

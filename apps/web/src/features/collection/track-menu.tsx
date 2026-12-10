@@ -17,7 +17,7 @@ import { setExpanded } from "@/features/player/player-store";
 import { callApi } from "@/lib/api";
 import { NameDialog } from "@/components/name-dialog";
 import { setLiked, useLiked } from "./likes";
-import { PlaylistChoices, usePlaylistChoices } from "./playlist-choices";
+import { PlaylistChoices, createPlaylist, usePlaylistChoices } from "./playlist-choices";
 
 /** Where the track sits, when the menu opens from its playlist's page. */
 export type PlaylistPlace = { id: string; name: string; first: boolean; last: boolean };
@@ -69,10 +69,7 @@ export function TrackMenu({
   };
 
   const create = async (name: string) => {
-    const result = await callApi<{ id: string; name: string }>("/playlists", {
-      name,
-      trackIds: [track.id],
-    });
+    const result = await createPlaylist(name, [track.id]);
     if (!result.ok) return result.message;
     await after(result, `Ajouté à « ${result.data.name} »`);
     return null;

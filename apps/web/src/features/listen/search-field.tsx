@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { useLocation, useNavigate, useRouterState } from "@tanstack/react-router";
 import { CircleNotchIcon, MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { Input } from "@ui-sdk/react/input";
+import { useSearchText } from "@/components/list-tools";
 
 export const SEARCH_FIELD_ID = "search-field";
 
@@ -10,8 +11,13 @@ export function SearchField() {
   const navigate = useNavigate();
   const search = useLocation({ select: (location) => location.search });
   const query = typeof search.q === "string" ? search.q : "";
-  const [text, setText] = useState(query);
-  const field = useRef<HTMLInputElement>(null);
+  const { text, setText, field } = useSearchText(
+    query,
+    useCallback(
+      (q: string) => void navigate({ to: "/recherche", search: { q }, replace: true }),
+      [navigate],
+    ),
+  );
   // On a slow network the loupe turns while the results come.
   const searching = useRouterState({
     select: (state) => state.status === "pending" && state.location.pathname === "/recherche",
@@ -21,21 +27,7 @@ export function SearchField() {
   // keyboard closed until the field is touched.
   useEffect(() => {
     if (window.matchMedia("(pointer: fine)").matches) field.current?.focus();
-  }, []);
-
-  // Back, forward or a link changed the page: show its search, unless the person is typing.
-  useEffect(() => {
-    if (document.activeElement !== field.current) setText(query);
-  }, [query]);
-
-  useEffect(() => {
-    const wanted = text.trim();
-    if (wanted === query.trim()) return;
-    const timer = setTimeout(() => {
-      void navigate({ to: "/recherche", search: { q: wanted }, replace: true });
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [text, query, navigate]);
+  }, [field]);
 
   return (
     <form

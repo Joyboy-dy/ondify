@@ -415,3 +415,13 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - un morceau devient « prêt » et reçoit sa tâche de complétion dans la même écriture ; une conversion relancée après un arrêt termine ce qui restait (fichier d'origine, description d'un lien) ;
   - des paroles dans une écriture que le calage ne sait pas comparer (japonais, coréen, arabe) ne reçoivent plus de minutage inventé : le calage s'arrête et la fiche propose de caler à l'oreille ;
   - vérifié : les essais unitaires, les parcours de bout en bout des comptes et de l'import (dont un nouveau : l'admin écarté ne garde aucun lien), la limite sur l'API en marche, la déconnexion coupée dans Chromium, la reprise d'une conversion sur la base d'essai. Pas vérifié : le service de calage en marche avec un vrai morceau japonais, et la limite derrière le serveur de production.
+- **2026-12-10 · Audit de la codebase : les constats 6 à 18 corrigés.**
+  - une API qui ne répond pas n'est plus prise pour « pas connecté » ni pour une bibliothèque vide : la page le dit et propose de réessayer ;
+  - un téléchargement coupé ne reste plus bloqué : « Reprendre le téléchargement » le relance, et une pochette manquante ne fait plus échouer un morceau ;
+  - la recherche trouve « Cœur » en tapant « coeur », ne renvoie rien pour des symboles seuls, et classe avant de couper la liste ;
+  - supprimer « toute la liste » est refusé si la liste a changé depuis son affichage ; un morceau dont les fichiers n'ont pas pu être effacés reste à supprimer, au lieu de laisser des fichiers orphelins ;
+  - un clip vidéo MP4 ne garde plus que son audio ;
+  - dans l'admin, Retour quitte la liste après une recherche tapée, au lieu de défaire les lettres une à une ;
+  - déploiement : aucune image n'est publiée si les contrôles échouent ; le service de sauvegarde passe « unhealthy » quand la copie du stockage prend du retard ; restaurer charge la sauvegarde dans une base neuve qui ne remplace l'ancienne qu'une fois complète ;
+  - essais ajoutés : toutes les routes de l'API refusent un visiteur sans session, la décision après un téléchargement raté, le dernier essai d'une tâche du worker ; code mort retiré et copies fusionnées (création de playlist, champ de recherche, paramètres d'adresse) ;
+  - vérifié : les essais unitaires, les neuf parcours de bout en bout, l'essai complet de l'image de sauvegarde (21 contrôles), et dans Chromium la recherche, un téléchargement coupé puis repris et le Retour de l'admin. Pas vérifié : les flux GitHub avant l'envoi (ils ne tournent que sur GitHub), un vrai clip MP4 converti de bout en bout, et la page d'erreur avec l'API réellement arrêtée.

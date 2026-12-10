@@ -9,9 +9,17 @@ test("GET /api/health answers ok", async () => {
   expect(await response.json()).toEqual({ ok: true });
 });
 
-test("admin routes refuse a visitor without a session", async () => {
-  const response = await app.handle(new Request("http://localhost/api/admin/members"));
-  expect(response.status).toBe(401);
+/** The only doors open to a visitor. A route added without its guard fails the test below. */
+const OPEN = ["/api/health", "/api/auth/*", "/api/links/:token"];
+
+test("every route but the open ones refuses a visitor without a session", async () => {
+  const closed = app.routes.filter((route) => !OPEN.includes(route.path));
+  expect(closed.length).toBeGreaterThan(50);
+  for (const { method, path } of closed) {
+    const url = `http://localhost${path.replace(/:[^/]+/g, "x")}`;
+    const response = await app.handle(new Request(url, { method }));
+    expect(`${method} ${path}: ${response.status}`).toBe(`${method} ${path}: 401`);
+  }
 });
 
 test("a body that is not a file is refused past 1 MB, before it is read", async () => {
@@ -31,12 +39,5 @@ test("a body that is not a file is refused past 1 MB, before it is read", async 
   expect((await post("admin/invitations", { "content-length": "2" })).status).toBe(401);
   for (const path of ["admin/imports", "admin/tracks/x/cover/file"]) {
     expect((await post(path, { "content-length": "2000000" })).status).toBe(401);
-  }
-});
-
-test("audio and lyrics are refused to a visitor without a session", async () => {
-  for (const path of ["audio", "lyrics"]) {
-    const response = await app.handle(new Request(`http://localhost/api/tracks/x/${path}`));
-    expect(response.status).toBe(401);
   }
 });

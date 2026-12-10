@@ -14,6 +14,7 @@ import {
   type TrackLyricsPage,
   type TrackSheetPage,
 } from "@ondify/shared";
+import { queryString } from "@/lib/api";
 import { getFromApi } from "./api";
 
 export const getStorage = createServerFn({ method: "GET" }).handler(() =>
@@ -21,16 +22,6 @@ export const getStorage = createServerFn({ method: "GET" }).handler(() =>
 );
 
 const id = z.string().min(1).max(64);
-
-/** `?q=nuit&page=2` from the values that are set. */
-function queryString(values: Record<string, string | number | undefined>): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(values)) {
-    if (value !== undefined && value !== "") params.set(key, String(value));
-  }
-  const text = params.toString();
-  return text ? `?${text}` : "";
-}
 
 const emptyPage = { rows: [], total: 0, page: 1, pageSize: 50 };
 

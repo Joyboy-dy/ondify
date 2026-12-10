@@ -63,12 +63,22 @@ export async function proxyToApi(request: Request): Promise<Response> {
   });
 }
 
-/** GET on the API from server code, with the visitor's cookies. Null when it fails. */
+/**
+ * GET on the API from server code, with the visitor's cookies. Null when the API says no (not
+ * signed in, not allowed, gone). An API that cannot answer throws instead: the page then offers
+ * to try again, where a null would read as "signed out" or as an empty library.
+ */
 export async function getFromApi<T>(path: string): Promise<T | null> {
+  const headers = new Headers();
   const cookie = getRequestHeader("cookie");
-  const response = await fetch(new URL(`/api${path}`, getApiUrl()), {
-    headers: cookie ? { cookie } : undefined,
-  }).catch(() => null);
-  if (!response?.ok) return null;
+  if (cookie) headers.set("cookie", cookie);
+  // Without it every visitor shares one rate-limit bucket for the session check.
+  const ip = clientIp();
+  if (ip) headers.set("x-forwarded-for", ip);
+  const response = await fetch(new URL(`/api${path}`, getApiUrl()), { headers });
+  if (response.status >= 500 || response.status === 429) {
+    throw new Error(`The API answered ${response.status}.`);
+  }
+  if (!response.ok) return null;
   return (await response.json()) as T;
 }

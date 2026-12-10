@@ -1,12 +1,11 @@
 import type { Job } from "@ondify/db";
 import { z } from "zod";
-import { waitedTooLong } from "./pause";
+import { givesUp, MAX_ATTEMPTS } from "./pause";
 import { prisma } from "./services";
 
 /** What every job carries: the track it works on. */
 export const trackPayload = z.object({ trackId: z.string() });
 
-export const MAX_ATTEMPTS = 5;
 /** A running job whose worker stopped beating for this long goes back in the queue. */
 const STALE_MS = 5 * 60 * 1000;
 const HEARTBEAT_MS = 60 * 1000;
@@ -41,17 +40,14 @@ export function heartbeat(job: Job): () => void {
 export const finishJob = (job: Job) =>
   prisma.job.update({ where: { id: job.id }, data: { status: "DONE", lockedAt: null } });
 
-/**
- * Schedules another try, or gives up for good. Returns true when it gave up. A try the platform
- * turned away (`waited`) does not count: that job gives up only once it has waited over a day.
- */
+/** Schedules another try, or gives up for good (see `givesUp`). Returns true when it gave up. */
 export async function failJob(
   job: Job,
   error: unknown,
   giveUp = false,
   waited = false,
 ): Promise<boolean> {
-  const final = giveUp || (waited ? waitedTooLong(job.createdAt) : job.attempts >= MAX_ATTEMPTS);
+  const final = givesUp(job, giveUp, waited);
   await prisma.job.update({
     where: { id: job.id },
     data: {

@@ -342,11 +342,12 @@ function LibraryPage() {
 
   // Defaults leave the address, and a new search or filter starts again at page 1.
   const change = useCallback(
-    (next: Partial<LibraryQuery>) =>
-      void navigate({ search: (prev) => ({ ...prev, ...next, page: undefined }) }),
+    (next: Partial<LibraryQuery>, replace = false) =>
+      void navigate({ search: (prev) => ({ ...prev, ...next, page: undefined }), replace }),
     [navigate],
   );
-  const search = useCallback((text: string) => change({ q: text || undefined }), [change]);
+  // Typing replaces the address: Back leaves the list instead of undoing letter after letter.
+  const search = useCallback((text: string) => change({ q: text || undefined }, true), [change]);
   const clearFilters = () =>
     change({ genre: undefined, categorie: undefined, artiste: undefined, paroles: undefined });
   const goTo = (next: number) => {
@@ -371,7 +372,9 @@ function LibraryPage() {
     setBusy(true);
     const result = await callApi<BulkTracksResponse>(
       "/admin/tracks/bulk",
-      "ids" in target ? { ids: target.ids, action } : { filter: target.all, action },
+      "ids" in target
+        ? { ids: target.ids, action }
+        : { filter: target.all, expected: total, action },
     );
     setBusy(false);
     if (!result.ok) return void toast(result.message);

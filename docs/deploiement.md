@@ -61,7 +61,9 @@ dc ps   # tout doit être « running » ou « healthy »
 
 L'API applique les migrations de la base et crée le bucket au premier démarrage. L'appli répond
 alors sur `http://127.0.0.1:3000`, depuis le serveur seulement. Le service `backup` passe
-« healthy » après sa première sauvegarde et son premier test de restauration (quelques minutes).
+« healthy » après sa première sauvegarde, son premier test de restauration et, si la copie hors
+serveur est réglée, sa première copie du stockage (quelques minutes, plus si la bibliothèque est
+grosse). Il repasse « unhealthy » si l'un des trois prend du retard.
 
 ## 4. Ouvrir l'appli au public en HTTPS
 
@@ -162,7 +164,9 @@ dc up -d
 ```
 
 L'état d'avant est gardé dans `/backups/before-restore-….dump`. La restauration refuse de partir
-tant que l'appli est connectée à la base.
+tant que l'appli est connectée à la base. La sauvegarde est d'abord chargée dans une base neuve,
+qui ne remplace l'ancienne qu'une fois complète : si le chargement échoue, rien n'a changé. Au
+redémarrage, l'API rejoue les migrations plus récentes que la sauvegarde.
 
 Sur un nouveau serveur (ou si le disque est perdu) : refaire les étapes 2 et 3 avec le **même**
 `.env.prod`, mais lancer seulement `dc up -d postgres rustfs`, puis :

@@ -3,7 +3,13 @@ import { WifiSlashIcon, XIcon } from "@phosphor-icons/react/ssr";
 import { formatBytes, trackCount, trackSubtitle } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { Marquee } from "@/components/marquee";
-import { type Download, removeDownloads, useDownloads } from "@/features/offline/downloads";
+import {
+  type Download,
+  removeDownloads,
+  useDownloads,
+  useFetching,
+  waitingLabel,
+} from "@/features/offline/downloads";
 import { currentTrack, playTracks, usePlayer } from "@/features/player/player-store";
 import { PlayingWave } from "@/features/player/playing-wave";
 import { useOnline } from "@/lib/use-online";
@@ -60,6 +66,7 @@ function OfflinePage() {
 
 function OfflineList({ items, online }: { items: Download[]; online: boolean }) {
   const playingId = usePlayer((s) => currentTrack(s)?.id ?? null);
+  const fetching = useFetching();
   const playable = items.filter((item) => item.state === "done").map((item) => item.track);
   return (
     <ul className="m-0 flex list-none flex-col p-0">
@@ -72,13 +79,7 @@ function OfflineList({ items, online }: { items: Download[]; online: boolean }) 
               className={`text-sm leading-5 font-medium ${playing ? "text-accent-text" : ""} ${state === "done" ? "" : "text-muted"}`}
             />
             <Marquee
-              text={
-                state === "done"
-                  ? trackSubtitle(track)
-                  : online
-                    ? "Téléchargement en cours"
-                    : "Reprendra au retour du réseau"
-              }
+              text={state === "done" ? trackSubtitle(track) : waitingLabel(online, fetching)}
               className="text-xs leading-4 text-muted"
             />
           </span>

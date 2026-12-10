@@ -12,7 +12,7 @@ import { Marquee } from "@/components/marquee";
 import { quietButton } from "@/components/quiet-button";
 import { PlaylistCover } from "@/features/collection/playlist-cover";
 import { CategoryGrid, GenreGrid } from "@/features/listen/category-art";
-import { Section, seeAll as seeAllLink } from "@/features/listen/section";
+import { Section, sectionTitle, seeAll as seeAllLink } from "@/features/listen/section";
 import { ArtistList, TrackGrid, TrackList } from "@/features/listen/track-list";
 import { currentTrack, setExpanded, togglePlay, usePlayer } from "@/features/player/player-store";
 import { getHome } from "@/server/listen.functions";
@@ -25,7 +25,6 @@ export const Route = createFileRoute("/_app/_listen/")({
 
 const layout = getRouteApi("/_app/_listen");
 
-const sectionTitle = "m-0 text-xl leading-7 font-medium";
 const seeAll = "text-sm leading-5 text-muted no-underline hover:text-text";
 
 /** The last listening, kept on this device: where the person left it. */

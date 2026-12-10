@@ -12,6 +12,8 @@ export function matches(query: string, text: string): boolean {
 /** 3: named exactly that; 2: the name starts with those words; 1: mentions it; 0: unrelated. */
 function closeness(query: string, names: string[]): number {
   const asked = normalize(query);
+  // Only signs typed ("??"): nothing is named that, not even a track without an artist.
+  if (!asked) return 0;
   if (names.some((name) => normalize(name) === asked)) return 3;
   // Whole words: "ninho" does not start "Ninhos Flor".
   if (names.some((name) => `${normalize(name)} `.startsWith(`${asked} `))) return 2;

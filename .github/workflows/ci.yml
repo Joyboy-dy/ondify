@@ -1,17 +1,18 @@
-# Checks every pull request and every push: format, lint, types, tests, project checks, build.
+# Checks every pull request: format, lint, types, tests, project checks, build. A push to main or
+# a release tag runs the same checks from release.yml, which publishes the images only if they pass.
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Called by a release, it runs to the end: cancelling it would drop that commit's images.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:

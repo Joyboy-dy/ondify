@@ -193,10 +193,17 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
   .post("/tracks/bulk", async ({ body, status }) => {
     const parsed = bulkTracksSchema.safeParse(body);
     if (!parsed.success) return status(400, { message: "Cette action n'est pas valide." });
-    const { ids, filter, action } = parsed.data;
+    const { ids, filter, expected, action } = parsed.data;
     const chosen: Prisma.TrackWhereInput = ids
       ? { id: { in: ids } }
       : { AND: [STATE_FILTERS[filter?.etat ?? "tous"], ...narrowedBy(filter ?? {})] };
+    // The whole list: only what the admin saw. An import that just landed, or a filter that
+    // reads differently here, must not add tracks to an action that cannot be undone.
+    if (filter && (await prisma.track.count({ where: chosen })) !== expected) {
+      return status(409, {
+        message: "La liste a changé depuis son affichage. Recharge la page, puis recommence.",
+      });
+    }
     const done = (changed: number, skipped = 0): BulkTracksResponse => ({ changed, skipped });
 
     if (action.type === "show") {

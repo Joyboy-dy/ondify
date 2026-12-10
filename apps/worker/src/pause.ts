@@ -14,3 +14,17 @@ export const nextPause = (pauseMs: number, asked: boolean) =>
 /** True once a job made at `since` has been kept waiting by the platform for over a day. */
 export const waitedTooLong = (since: Date, now = Date.now()) =>
   now - since.getTime() > WAIT_LIMIT_MS;
+
+export const MAX_ATTEMPTS = 5;
+
+/**
+ * Whether a failed try was the last. A hopeless error ends at once. A try the platform turned
+ * away (`waited`) does not count: that job ends only once it has waited over a day. Any other
+ * ends after MAX_ATTEMPTS tries.
+ */
+export const givesUp = (
+  job: { attempts: number; createdAt: Date },
+  hopeless: boolean,
+  waited: boolean,
+  now = Date.now(),
+) => hopeless || (waited ? waitedTooLong(job.createdAt, now) : job.attempts >= MAX_ATTEMPTS);

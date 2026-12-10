@@ -8,7 +8,11 @@ import { ConfirmAction } from "@/components/confirm-action";
 import { IconTip } from "@/components/icon-tip";
 import { menuContent } from "@/components/menu-styles";
 import { NameDialog } from "@/components/name-dialog";
-import { PlaylistChoices, usePlaylistChoices } from "@/features/collection/playlist-choices";
+import {
+  PlaylistChoices,
+  createPlaylist,
+  usePlaylistChoices,
+} from "@/features/collection/playlist-choices";
 import { callApi } from "@/lib/api";
 
 type Target = { id: string; name: string };
@@ -69,7 +73,7 @@ export function SelectionBar({
   };
 
   const create = async (name: string) => {
-    const result = await callApi<Target>("/playlists", { name, trackIds });
+    const result = await createPlaylist(name, trackIds);
     if (!result.ok) return result.message;
     if (creating === "move")
       await takeOut(`${done(count, "déplacé")} vers « ${result.data.name} »`);

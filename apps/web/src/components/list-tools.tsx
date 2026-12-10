@@ -25,6 +25,28 @@ import {
   SelectValue,
 } from "@ui-sdk/react/select";
 
+/**
+ * What is typed in a search field. It is searched 250 ms after the last key, and follows the
+ * address when Back, forward or a link changes the query, unless the person is typing.
+ */
+export function useSearchText(value: string, onSearch: (query: string) => void) {
+  const [text, setText] = useState(value);
+  const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (document.activeElement !== field.current) setText(value);
+  }, [value]);
+
+  useEffect(() => {
+    const wanted = text.trim();
+    if (wanted === value.trim()) return;
+    const timer = setTimeout(() => onSearch(wanted), 250);
+    return () => clearTimeout(timer);
+  }, [text, value, onSearch]);
+
+  return { text, setText, field };
+}
+
 /** Filters a long list as you type. The query lives in the address, so Back and a reload keep it. */
 export function ListSearch({
   value,
@@ -40,20 +62,7 @@ export function ListSearch({
   /** Its width; beside other tools, it can grow and shrink with the room left. */
   size?: string;
 }) {
-  const [text, setText] = useState(value);
-  const field = useRef<HTMLInputElement>(null);
-
-  // Back, forward or a link changed the list: show its query, unless the person is typing.
-  useEffect(() => {
-    if (document.activeElement !== field.current) setText(value);
-  }, [value]);
-
-  useEffect(() => {
-    const wanted = text.trim();
-    if (wanted === value) return;
-    const timer = setTimeout(() => onSearch(wanted), 250);
-    return () => clearTimeout(timer);
-  }, [text, value, onSearch]);
+  const { text, setText, field } = useSearchText(value, onSearch);
 
   return (
     <form

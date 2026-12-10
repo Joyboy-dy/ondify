@@ -16,6 +16,7 @@ import { IconTip } from "@/components/icon-tip";
 import { callApi } from "@/lib/api";
 import { LikedCover } from "./liked-cover";
 import { setLiked, useLiked } from "./likes";
+import { createPlaylist } from "./playlist-choices";
 import { NameDialog } from "@/components/name-dialog";
 
 /** A row's action that waits for the pointer on a computer; it stays in view while focused. */
@@ -111,10 +112,7 @@ export function SaveButton({
   };
 
   const create = async (name: string) => {
-    const result = await callApi<{ id: string; name: string }>("/playlists", {
-      name,
-      trackIds: [track.id],
-    });
+    const result = await createPlaylist(name, [track.id]);
     if (!result.ok) return result.message;
     toast(`Ajouté à « ${result.data.name} »`);
     load();

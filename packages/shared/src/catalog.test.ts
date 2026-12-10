@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { clampPage, libraryQuerySchema, sameRecording, searchFold } from "./catalog";
+import {
+  bulkTracksSchema,
+  clampPage,
+  libraryQuerySchema,
+  sameRecording,
+  searchFold,
+} from "./catalog";
 
 test("clampPage keeps the page inside the list", () => {
   expect(clampPage(1, 0)).toBe(1);
@@ -39,4 +45,13 @@ test("knows one recording from another platform, never another cut or a namesake
   expect(sameRecording(song, { ...song, artist: "Creepy" })).toBe(false);
   // Without an artist, two tracks of the same name may well be two songs.
   expect(sameRecording({ ...song, artist: null }, { ...song, artist: null })).toBe(false);
+});
+
+test("an action on the whole list says how many tracks the list showed", () => {
+  const action = { type: "delete" };
+  expect(bulkTracksSchema.safeParse({ ids: ["a"], action }).success).toBe(true);
+  expect(bulkTracksSchema.safeParse({ filter: {}, expected: 120, action }).success).toBe(true);
+  // Without the count, a list that grew meanwhile would be deleted whole.
+  expect(bulkTracksSchema.safeParse({ filter: {}, action }).success).toBe(false);
+  expect(bulkTracksSchema.safeParse({ ids: ["a"], expected: 1, action }).success).toBe(false);
 });

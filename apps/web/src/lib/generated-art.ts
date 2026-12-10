@@ -24,9 +24,6 @@ export function toneFor(seed: string): string {
   return TONES[hash % TONES.length] ?? "#24434e";
 }
 
-/** The tones in order: a short fixed list (the genres) gets one each, never twice. */
-export const toneAt = (index: number): string => TONES[index % TONES.length] ?? "#24434e";
-
 /** A face for a person's account. */
 export const faceArt = (seed: string) =>
   new Avatar(faceStyle, { seed, backgroundColor: FACE_TONES }).toDataUri();

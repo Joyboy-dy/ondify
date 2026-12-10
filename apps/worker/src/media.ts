@@ -22,6 +22,8 @@ export type Probe = {
   tags: Tags;
   /** Codec of the embedded cover picture, null without one. */
   cover: string | null;
+  /** A moving picture comes with the sound (a clip in MP4): only the sound is wanted. */
+  film: boolean;
 };
 
 type FfprobeStream = {
@@ -75,17 +77,25 @@ export function parseProbe(output: FfprobeOutput): Probe {
     codec: audio?.codec_name ?? null,
     tags,
     cover: picture?.codec_name ?? null,
+    film: streams.some((s) => s.codec_type === "video" && s.disposition?.attached_pic !== 1),
   };
 }
 
-/** MP3, and AAC in M4A or MP4, are kept as they are; everything else (WAV, FLAC, ALAC…) becomes AAC. */
-export const keepsItsAudio = (format: string, codec: string) =>
-  (format === "mp3" && codec === "mp3") ||
-  ((format === "m4a" || format === "mp4") && codec === "aac");
+/**
+ * MP3, and AAC in M4A or MP4, are kept as they are; everything else (WAV, FLAC, ALAC…) becomes
+ * AAC. A film is never kept: its picture would be stored and sent with every listen.
+ */
+export const keepsItsAudio = (format: string, codec: string, film = false) =>
+  !film &&
+  ((format === "mp3" && codec === "mp3") ||
+    ((format === "m4a" || format === "mp4") && codec === "aac"));
 
-/** A bare .aac file only needs an M4A box around its audio: re-encoding it would lose quality. */
-export const rewrapsItsAudio = (format: string, codec: string) =>
-  format === "aac" && codec === "aac";
+/**
+ * A bare .aac file, or the AAC sound of a film, only needs an M4A box around its audio:
+ * re-encoding it would lose quality.
+ */
+export const rewrapsItsAudio = (format: string, codec: string, film = false) =>
+  codec === "aac" && (format === "aac" || film);
 
 /** Percent done from one line of `ffmpeg -progress`, or null when the line says nothing. */
 export function progressFrom(line: string, durationMs: number | null): number | null {

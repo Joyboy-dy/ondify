@@ -7,6 +7,10 @@ import { callApi } from "@/lib/api";
 
 type Playlists = PlaylistRow[] | string | null;
 
+/** Makes a playlist, already holding these tracks when some are given. */
+export const createPlaylist = (name: string, trackIds?: string[]) =>
+  callApi<{ id: string; name: string }>("/playlists", { name, trackIds });
+
 /** The listener's playlists for a menu, read on each opening: one made elsewhere shows at once.
  *  A string is the error. */
 export function usePlaylistChoices() {

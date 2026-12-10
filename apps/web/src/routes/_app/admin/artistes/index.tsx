@@ -36,11 +36,12 @@ function ArtistsPage() {
   const { q = "", tri = "nom", photo } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const change = useCallback(
-    (next: Partial<ArtistsQuery>) =>
-      void navigate({ search: (prev) => ({ ...prev, ...next, page: undefined }) }),
+    (next: Partial<ArtistsQuery>, replace = false) =>
+      void navigate({ search: (prev) => ({ ...prev, ...next, page: undefined }), replace }),
     [navigate],
   );
-  const search = useCallback((query: string) => change({ q: query || undefined }), [change]);
+  // Typing replaces the address: Back leaves the list instead of undoing letter after letter.
+  const search = useCallback((query: string) => change({ q: query || undefined }, true), [change]);
   const goTo = (next: number) => {
     void navigate({ search: (prev) => ({ ...prev, page: next === 1 ? undefined : next }) });
     window.scrollTo({ top: 0 });

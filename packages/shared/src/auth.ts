@@ -42,11 +42,6 @@ export const passwordSchema = z
 
 export const emailSchema = z.email("Cette adresse e-mail n'est pas valide").trim().toLowerCase();
 
-export const signInSchema = z.object({
-  email: emailSchema,
-  password: z.string().min(1, "Le mot de passe est requis"),
-});
-
 /** Form of the Rejoindre and first account pages. */
 export const joinSchema = z.object({
   name: z

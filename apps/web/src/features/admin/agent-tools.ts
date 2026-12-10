@@ -12,7 +12,7 @@ import {
   trackChangeSchema,
   trackSheetSchema,
 } from "@ondify/shared";
-import { type ApiResult, callApi } from "@/lib/api";
+import { type ApiResult, callApi, queryString } from "@/lib/api";
 
 /*
  * The admin's actions, offered to a browser agent through WebMCP. Each tool calls the same API
@@ -35,14 +35,6 @@ const tool = <Input extends z.ZodType>(definition: Tool<Input>) =>
 const id = z.string().min(1);
 const page = z.number().int().min(1).optional();
 const at = (value: string) => encodeURIComponent(value);
-const search = (params: Record<string, string | number | undefined>) => {
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== "") query.set(key, String(value));
-  }
-  const text = query.toString();
-  return text ? `?${text}` : "";
-};
 
 export const ADMIN_TOOLS = [
   tool({
@@ -69,7 +61,7 @@ export const ADMIN_TOOLS = [
     readOnly: true,
     run: (input) =>
       callApi(
-        `/admin/library${search({
+        `/admin/library${queryString({
           etat: input.state,
           q: input.search,
           genre: input.genreId,
@@ -153,7 +145,7 @@ export const ADMIN_TOOLS = [
     }),
     readOnly: true,
     run: ({ kind, id: tileId, name }) =>
-      callApi(`/admin/${kind}/${at(tileId)}/cover-proposals${search({ name })}`),
+      callApi(`/admin/${kind}/${at(tileId)}/cover-proposals${queryString({ name })}`),
   }),
   tool({
     name: "set_tile_image",
@@ -175,7 +167,7 @@ export const ADMIN_TOOLS = [
     readOnly: true,
     run: (input) =>
       callApi(
-        `/admin/artists${search({
+        `/admin/artists${queryString({
           q: input.search,
           tri: input.sort,
           photo: input.withoutPhoto ? "sans" : undefined,
@@ -214,7 +206,7 @@ export const ADMIN_TOOLS = [
     }),
     readOnly: true,
     run: ({ trackId, title, artist }) =>
-      callApi(`/admin/tracks/${at(trackId)}/cover-proposals${search({ title, artist })}`),
+      callApi(`/admin/tracks/${at(trackId)}/cover-proposals${queryString({ title, artist })}`),
   }),
   tool({
     name: "set_track_cover",
@@ -230,7 +222,7 @@ export const ADMIN_TOOLS = [
     input: z.object({ artistId: id, name: z.string().min(1).max(120) }),
     readOnly: true,
     run: ({ artistId, name }) =>
-      callApi(`/admin/artists/${at(artistId)}/photo-proposals${search({ name })}`),
+      callApi(`/admin/artists/${at(artistId)}/photo-proposals${queryString({ name })}`),
   }),
   tool({
     name: "set_artist_photo",

@@ -9,7 +9,7 @@ import { IconTip } from "@/components/icon-tip";
 import { LikedCover } from "@/features/collection/liked-cover";
 import { PlaylistCover } from "@/features/collection/playlist-cover";
 import { NameDialog } from "@/components/name-dialog";
-import { callApi } from "@/lib/api";
+import { createPlaylist } from "@/features/collection/playlist-choices";
 import { CategoryCover, categoryName } from "./category-art";
 
 export const LIBRARY_TABS = [
@@ -97,7 +97,7 @@ export function NewPlaylist({ children }: { children: (open: () => void) => Reac
   const navigate = useNavigate();
   const router = useRouter();
   const create = async (name: string) => {
-    const result = await callApi<{ id: string }>("/playlists", { name });
+    const result = await createPlaylist(name);
     if (!result.ok) return result.message;
     await navigate({ to: "/playlists/$id", params: { id: result.data.id } });
     await router.invalidate();
