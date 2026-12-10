@@ -195,18 +195,22 @@ function FullPlayer() {
           </div>
         </header>
 
-        <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pt-5 pb-6 md:flex-row md:gap-12 md:overflow-hidden md:pt-8 md:pr-6 md:pl-12">
+        <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pt-5 pb-6 md:flex-row md:gap-12 md:overflow-hidden md:pt-8 md:pr-6 md:pl-12 md:[@media(max-height:640px)]:pt-3 md:[@media(max-height:640px)]:pb-3">
           <section
             aria-label="Morceau"
-            className="flex flex-col gap-5 md:w-[min(400px,32vw)] md:flex-none"
+            className="flex flex-col gap-5 md:min-h-0 md:w-[min(400px,32vw)] md:flex-none"
           >
-            <Artwork
-              image={track.cover}
-              kind="cover"
-              seed={track.id}
-              className="aspect-square w-full max-w-[400px] self-center !rounded-2xl shadow-[0_24px_44px_rgb(0_0_0/0.4)] md:self-auto"
-            />
-            <div className="flex items-start gap-1">
+            {/* On a computer the cover takes what the window's height leaves once the title has its
+                place, so a short window shrinks it instead of pushing the title under the bar. */}
+            <div className="flex justify-center md:max-h-[min(400px,32vw)] md:min-h-0 md:flex-1 md:justify-start md:[container-type:size]">
+              <Artwork
+                image={track.cover}
+                kind="cover"
+                seed={track.id}
+                className="aspect-square w-full max-w-[400px] !rounded-2xl shadow-[0_24px_44px_rgb(0_0_0/0.4)] md:w-[min(100cqw,100cqh)] md:max-w-none"
+              />
+            </div>
+            <div className="flex flex-none items-start gap-1">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <DrawerTitle className="m-0 text-2xl leading-8 font-medium md:text-[28px] md:leading-[34px]">
                   <Marquee text={track.title} auto />
@@ -249,7 +253,7 @@ function FullPlayer() {
           )}
         </div>
 
-        <div className="glass relative mx-6 mb-6 hidden flex-col gap-2.5 rounded-[20px] px-6 pt-3.5 pb-4 shadow-[0_20px_60px_rgb(0_0_0/0.35)] md:flex">
+        <div className="glass relative mx-6 mb-6 hidden flex-col gap-2.5 rounded-[20px] px-6 pt-3.5 pb-4 shadow-[0_20px_60px_rgb(0_0_0/0.35)] md:flex [@media(max-height:640px)]:mb-3">
           <SeekBar />
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
             <div className="flex">
