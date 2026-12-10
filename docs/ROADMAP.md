@@ -404,3 +404,7 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - rouverte sur le même morceau, l'immersion reprend la scène qui était à l'écran, y compris celle choisie avec T ; sur un autre morceau, cette scène reste quelques secondes puis laisse place à celle du morceau, comme quand le morceau change pendant l'immersion. La toute première ouverture tire une scène au hasard ;
   - le souvenir dure le temps de la page : un rechargement repart d'une scène au hasard ;
   - vérifié dans Chromium : fermer puis rouvrir sur le même morceau, puis sur le suivant.
+- **2026-12-10 · Immersion : les formes se heurtent au lieu de se traverser.**
+  - chaque forme est remplie de quelques boules invisibles (une chaîne autour d'un anneau, une rangée le long d'une gélule, le centre et les coins d'un cube) : deux formes qui se touchent rebondissent, la plus légère repoussée plus loin, et le choc les fait tourner un peu. Une petite forme peut passer dans le trou d'un anneau. Après un choc, chacune reprend doucement sa dérive ;
+  - les formes se déplacent désormais dans l'espace réel de la scène, ramenées doucement dans le champ si un choc les en écarte ;
+  - vérifié : deux essais unitaires du contact, quatre minutes de scène simulée sans aucun chevauchement restant, 60 images par seconde sur la carte d'un portable, l'aspect à 1536 px et à 375 px en portrait. Pas vérifié : un vrai téléphone, Safari et Firefox.
