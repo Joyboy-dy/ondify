@@ -1,19 +1,23 @@
 // Ondify worker: takes jobs from the `job` table, downloads in one lane and the heavy work
 // (conversions, lyrics) in another, so a long list of links does not hold the conversions back.
 import type { Job } from "@ondify/db";
-import { z } from "zod";
-import { claimJob, failJob, finishJob, heartbeat, housekeeping } from "./jobs";
+import { claimJob, failJob, finishJob, heartbeat, housekeeping, trackPayload } from "./jobs";
 import { MediaError } from "./media";
 import { alignFailed, alignLyrics } from "./align-lyrics";
 import { markTrackFailed, processTrack } from "./process-track";
-import { LinkError, asksToWait, fetchLink, markLinkFailed } from "./fetch-link";
+import {
+  LinkError,
+  asksToWait,
+  fetchLink,
+  markLinkFailed,
+  pauseLinks,
+  resumeLinks,
+} from "./fetch-link";
 import { completeTrack } from "./complete-track";
 import { nextPause } from "./pause";
 
 const IDLE_MS = 2000;
 const HOUSEKEEPING_MS = 60_000;
-
-const trackPayload = z.object({ trackId: z.string() });
 
 /** Each kind of job: what it does, and what the track shows once it gave up for good. */
 const KINDS: Record<
@@ -49,20 +53,21 @@ async function rest(ms: number): Promise<void> {
   }
 }
 
-/** Runs a job; true when it failed because the platform asks to wait. */
-async function run(job: Job): Promise<boolean> {
+/** Runs a job; returns the error when it failed because the platform asks to wait. */
+async function run(job: Job): Promise<unknown> {
   const stop = heartbeat(job);
   try {
     const kind = KINDS[job.kind];
     if (!kind) throw new Error(`Unknown job kind: ${job.kind}`);
     await kind.run(trackPayload.parse(job.payload).trackId);
     await finishJob(job);
-    return false;
+    return null;
   } catch (error) {
     console.error(`Job ${job.id} (${job.kind}) failed, try ${job.attempts}`, error);
     const hopeless = error instanceof MediaError || error instanceof LinkError;
-    if (await failJob(job, error, hopeless)) await afterGivingUp(job, error);
-    return asksToWait(error);
+    const waited = asksToWait(error);
+    if (await failJob(job, error, hopeless, waited)) await afterGivingUp(job, error);
+    return waited ? error : null;
   } finally {
     stop();
   }
@@ -80,12 +85,18 @@ async function lane(kinds: string[]): Promise<void> {
       await Bun.sleep(IDLE_MS);
       continue;
     }
-    pauseMs = nextPause(pauseMs, await run(job));
+    const wait = await run(job);
+    const paused = pauseMs;
+    pauseMs = nextPause(pauseMs, wait !== null);
     if (pauseMs) {
       console.info(
         `The platform asks to wait: ${kinds.join(", ")} paused ${pauseMs / 60_000} min.`,
       );
+      // The queue keeps the pause too: it outlives a restart, and the import list shows it.
+      await pauseLinks(pauseMs, wait).catch((error) => console.error("Pause not saved", error));
       await rest(pauseMs);
+    } else if (paused) {
+      await resumeLinks().catch((error) => console.error("Pause notes not cleared", error));
     }
   }
 }

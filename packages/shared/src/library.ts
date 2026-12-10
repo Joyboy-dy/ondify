@@ -96,6 +96,8 @@ export type ImportRow = {
   isAi: boolean;
   /** The link it was imported from, null for a file sent from the computer. */
   sourceUrl: string | null;
+  /** When a link import held back by a pause on the platform is tried again. */
+  retryAt: string | null;
   createdAt: string;
 };
 

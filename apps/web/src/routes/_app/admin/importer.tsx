@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import {
@@ -99,7 +99,26 @@ function formatText(row: ImportRow): string {
   return `${source}, gardé tel quel`;
 }
 
-function stateText(row: ImportRow): { text: string; tone: string; percent: number | null } {
+const never = () => () => {};
+/** False while the server renders and the page hydrates: a clock time needs the browser's zone. */
+const useInBrowser = () =>
+  useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+
+/** "Reprise vers 1 h 21.", once the browser can say it in its own time zone. */
+function resumeText(retryAt: string | null, inBrowser: boolean): string {
+  if (!retryAt || !inBrowser) return "Reprise bientôt.";
+  const at = new Date(retryAt);
+  return `Reprise vers ${at.getHours()} h ${String(at.getMinutes()).padStart(2, "0")}.`;
+}
+
+function stateText(
+  row: ImportRow,
+  inBrowser: boolean,
+): { text: string; tone: string; percent: number | null } {
   if (row.status === "READY") {
     return { text: wasConverted(row) ? "Converti" : "Prêt", tone: "text-text-2", percent: null };
   }
@@ -107,10 +126,18 @@ function stateText(row: ImportRow): { text: string; tone: string; percent: numbe
     return { text: row.error ?? "L'import a échoué.", tone: "text-danger", percent: null };
   }
   if (row.status === "DOWNLOADING") {
-    return row.progress > 0
-      ? { text: `Téléchargement · ${row.progress} %`, tone: "text-muted", percent: row.progress }
-      : // A platform that asks to wait leaves its note until the next try goes through.
-        { text: row.error ?? "En attente de téléchargement", tone: "text-muted", percent: null };
+    if (row.progress > 0) {
+      return {
+        text: `Téléchargement · ${row.progress} %`,
+        tone: "text-muted",
+        percent: row.progress,
+      };
+    }
+    // A platform that asks to wait: its note says why, until a download goes through again.
+    const text = row.error
+      ? `${row.error} ${resumeText(row.retryAt, inBrowser)}`
+      : "En attente de téléchargement";
+    return { text, tone: "text-muted", percent: null };
   }
   if (row.progress > 0) {
     return {
@@ -256,6 +283,7 @@ function ImportPage() {
   const usageRef = useRef(data.usage);
   const { rows, usage, total, pageSize, failed } = list;
   const [sweeping, setSweeping] = useState(false);
+  const inBrowser = useInBrowser();
 
   // Another page arrived from the loader: show it (React's way to reset state from a prop).
   const [shownData, setShownData] = useState(data);
@@ -542,7 +570,7 @@ function ImportPage() {
             </li>
           ))}
           {rows.map((row) => {
-            const state = stateText(row);
+            const state = stateText(row, inBrowser);
             return (
               <li key={row.id} className={rowGrid}>
                 <span className="flex min-w-0 items-center gap-3">

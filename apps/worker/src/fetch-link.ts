@@ -9,6 +9,7 @@ import {
   type ReclipJob,
 } from "@ondify/shared";
 import { env } from "./env";
+import { trackPayload } from "./jobs";
 import { incomingKey, prisma, s3 } from "./services";
 import { handOver } from "./twins";
 
@@ -26,20 +27,46 @@ const reclip = (path: string, options?: Parameters<typeof callReclip>[3]) =>
 export const asksToWait = (error: unknown) =>
   error instanceof ReclipError && (error.code === "bot_check" || error.code === "rate_limited");
 
-/** Shown in the import list until the next try starts; replaced if it fails for good. */
-const WAIT_NOTE =
-  "La plateforme demande une pause : nouvel essai automatique dans quelques minutes.";
-
 /** Reclip's final errors stop the import; the others are tried again later. */
-async function settle(trackId: string, error: unknown): Promise<unknown> {
-  if (asksToWait(error)) {
-    await prisma.track.updateMany({
-      where: { id: trackId, status: "DOWNLOADING" },
-      data: { error: WAIT_NOTE },
+const settle = (error: unknown): unknown =>
+  error instanceof ReclipError && !error.passing ? new LinkError(error.message) : error;
+
+/**
+ * Why the link imports wait, in the import list; the page adds when they resume. Reclip's bot
+ * check is YouTube's "confirm you're not a bot", where it finds the sound of a Spotify link.
+ */
+const waitNote = (error: unknown) =>
+  error instanceof ReclipError && error.code === "bot_check"
+    ? "YouTube bloque un moment les téléchargements."
+    : "La plateforme freine un moment les téléchargements.";
+
+/** The platform asks to wait: every link import still to try waits `ms` too, and says why. */
+export async function pauseLinks(ms: number, error: unknown): Promise<void> {
+  const until = new Date(Date.now() + ms);
+  const waiting = { kind: "fetch-link", status: "PENDING" as const };
+  await prisma.$transaction(async (tx) => {
+    const jobs = await tx.job.findMany({ where: waiting, select: { payload: true } });
+    await tx.job.updateMany({
+      where: { ...waiting, runAt: { lt: until } },
+      data: { runAt: until },
     });
-  }
-  return error instanceof ReclipError && !error.passing ? new LinkError(error.message) : error;
+    const ids = jobs.flatMap(({ payload }) => {
+      const parsed = trackPayload.safeParse(payload);
+      return parsed.success ? [parsed.data.trackId] : [];
+    });
+    await tx.track.updateMany({
+      where: { id: { in: ids }, status: "DOWNLOADING" },
+      data: { error: waitNote(error) },
+    });
+  });
 }
+
+/** A download went through after a pause: the imports still waiting lose their note. */
+export const resumeLinks = () =>
+  prisma.track.updateMany({
+    where: { status: "DOWNLOADING", error: { not: null } },
+    data: { error: null },
+  });
 
 /** Waits for Reclip's job, showing its progress. Null when the admin removed the track. */
 async function waitForJob(id: string, trackId: string): Promise<ReclipJob | null> {
@@ -140,13 +167,13 @@ export async function fetchLink(trackId: string): Promise<void> {
     };
     job = await readReclip(await reclip("/jobs", { body: request }), reclipJobSchema);
   } catch (error) {
-    throw await settle(trackId, error);
+    throw settle(error);
   }
   try {
     const done = await waitForJob(job.id, trackId);
     if (done) await store(trackId, done);
   } catch (error) {
-    throw await settle(trackId, error);
+    throw settle(error);
   } finally {
     // Reclip keeps files for hours: Ondify has its copy now, or wants none.
     await reclip(`/jobs/${job.id}`, { method: "DELETE" }).catch(() => {});
@@ -158,7 +185,9 @@ export async function markLinkFailed(trackId: string, error: unknown): Promise<v
   const message =
     error instanceof LinkError
       ? error.message
-      : "Le téléchargement a échoué plusieurs fois. Colle le lien à nouveau pour réessayer.";
+      : asksToWait(error)
+        ? "Les téléchargements sont restés bloqués plus d'un jour. Colle le lien à nouveau pour réessayer."
+        : "Le téléchargement a échoué plusieurs fois. Colle le lien à nouveau pour réessayer.";
   const { count } = await prisma.track.updateMany({
     where: { id: trackId, status: "DOWNLOADING" },
     data: { status: "FAILED", error: message, storedBytes: 0n, progress: 0 },

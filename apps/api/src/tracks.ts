@@ -76,6 +76,7 @@ export async function dropInterruptedUploads(): Promise<void> {
 
 export function toImportRow(
   track: Track & { categories: { id: string }[]; cover: Image | null },
+  retryAt: Date | null = null,
 ): ImportRow {
   return {
     id: track.id,
@@ -91,6 +92,7 @@ export function toImportRow(
     error: track.error,
     isAi: track.categories.length > 0,
     sourceUrl: track.sourceUrl,
+    retryAt: retryAt?.toISOString() ?? null,
     createdAt: track.createdAt.toISOString(),
   };
 }

@@ -29,6 +29,14 @@ import { removeTrack, reserveTrack, storeUpload, toImportRow, forImportRow } fro
 import { getUsage } from "../usage";
 import { adminGuard } from "./guard";
 
+/** When each link import held back by the worker's pause (apps/worker/src/fetch-link.ts) resumes. */
+async function resumeTimes(): Promise<Map<string, Date>> {
+  const jobs = await prisma.$queryRaw<{ trackId: string; runAt: Date }[]>`
+    select payload->>'trackId' as "trackId", "runAt" from job
+    where kind = 'fetch-link' and status = 'PENDING' and "runAt" > now()`;
+  return new Map(jobs.map((job) => [job.trackId, job.runAt]));
+}
+
 export const importRoutes = new Elysia({ prefix: "/admin" })
   .use(adminGuard)
 
@@ -45,8 +53,11 @@ export const importRoutes = new Elysia({ prefix: "/admin" })
       include: forImportRow,
     });
     const { RECLIP_URL, RECLIP_API_KEY } = getEnv();
+    const waits = tracks.some((track) => track.status === "DOWNLOADING")
+      ? await resumeTimes()
+      : new Map<string, Date>();
     return {
-      rows: tracks.map(toImportRow),
+      rows: tracks.map((track) => toImportRow(track, waits.get(track.id))),
       total,
       page,
       pageSize: ADMIN_PAGE_SIZE,
