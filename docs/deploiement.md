@@ -10,8 +10,6 @@ proxy HTTPS. Le dépôt n'a pas besoin d'y être cloné.
 - un domaine ou un sous-domaine, par exemple `musique.mondomaine.com`, avec un enregistrement `A`
   vers l'adresse IP du serveur. **Chez Cloudflare, laisser ce domaine en « DNS only » (nuage gris)** :
   le proxy gratuit de Cloudflare refuse les envois de plus de 100 Mo, et un import peut aller à 2 Go ;
-- un jeton GitHub qui ne fait que lire les images (elles sont privées) : GitHub › Settings ›
-  Developer settings › Personal access tokens (classic), case `read:packages` seule ;
 - l'adresse e-mail du compte propriétaire.
 
 ## 1. Choisir la version
@@ -52,7 +50,7 @@ les clés RustFS, les données restent sur le disque mais l'appli ne les ouvre p
 ## 3. Démarrer
 
 ```bash
-echo <jeton-github> | docker login ghcr.io -u <compte-github> --password-stdin
+# Les images sont publiques : aucune connexion à GHCR n'est nécessaire.
 # Raccourci pour la suite (à mettre dans ~/.bashrc pour le garder) :
 alias dc='docker compose -f /opt/ondify/compose.yaml --env-file /opt/ondify/.env.prod'
 dc up -d

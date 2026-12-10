@@ -429,3 +429,8 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - après une déconnexion, le compte suivant sur le même appareil ne garde plus le volume du précédent : le son repart au niveau affiché ;
   - immersion : chaque scène a sa propre finesse de dessin ; une scène lourde qui a dû la baisser ne rend plus les suivantes floues, et la retrouve à son retour ;
   - vérifié : les essais unitaires (dont un nouveau sur la finesse par scène), et dans Chromium le volume d'un compte à l'autre sans recharger la page et cinq scènes d'affilée. Pas vérifié : l'immersion sur un vrai téléphone lent.
+- **2026-12-10 · Préparatifs de déploiement : dépôt public.**
+  - le dépôt GitHub passe en public à la demande du propriétaire, après une relecture de tout l'historique (aucun secret, aucun fichier d'environnement réel) ; sans licence, le code reste tous droits réservés ;
+  - le serveur n'a plus besoin de jeton GitHub pour tirer les images, une fois les cinq paquets passés en public ;
+  - modèle de production : les valeurs d'exemple de Reclip sont vides, sans quoi un champ de lien en panne apparaîtrait ;
+  - vérifié : le Compose de production avec des valeurs d'essai (`docker compose config`). Pas vérifié : un démarrage des images publiées, en local comme sur le serveur.
