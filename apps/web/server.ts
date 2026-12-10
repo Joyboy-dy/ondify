@@ -46,7 +46,14 @@ Bun.serve({
   hostname: "0.0.0.0",
   // Imports stream through /api: Bun's default limit (128 MB) would cut large WAV files.
   maxRequestBodySize: MAX_UPLOAD_BYTES + 1024 * 1024,
-  async fetch(request) {
+  async fetch(request, server) {
+    // Behind Traefik the visitor's address comes in this header. A request straight to the
+    // container (its health check) has none, and Better Auth would then put the session checks it
+    // triggers in one bucket shared with anyone else it cannot place.
+    if (!request.headers.has("x-forwarded-for")) {
+      const address = server.requestIP(request)?.address;
+      if (address) request.headers.set("x-forwarded-for", address);
+    }
     const { pathname } = new URL(request.url);
     if (request.method === "GET" || request.method === "HEAD") {
       const file = await staticFile(pathname);
