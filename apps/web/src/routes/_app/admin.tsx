@@ -7,6 +7,7 @@ import {
   LinkSimpleIcon,
   MicrophoneStageIcon,
   MusicNotesIcon,
+  PackageIcon,
   TagIcon,
   UploadSimpleIcon,
   UsersIcon,
@@ -27,6 +28,7 @@ export const Route = createFileRoute("/_app/admin")({
 const NAV = [
   { to: "/admin/bibliotheque", label: "Bibliothèque", Icon: MusicNotesIcon, ownerOnly: false },
   { to: "/admin/importer", label: "Importer", Icon: UploadSimpleIcon, ownerOnly: false },
+  { to: "/admin/paquets", label: "Paquets", Icon: PackageIcon, ownerOnly: true },
   { to: "/admin/categories", label: "Catégories", Icon: TagIcon, ownerOnly: false },
   { to: "/admin/genres", label: "Genres", Icon: VinylRecordIcon, ownerOnly: false },
   { to: "/admin/artistes", label: "Artistes", Icon: MicrophoneStageIcon, ownerOnly: false },

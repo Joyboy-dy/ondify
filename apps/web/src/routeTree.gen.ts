@@ -30,6 +30,7 @@ import { Route as AppAdminEquipeRouteImport } from './routes/_app/admin/equipe'
 import { Route as AppAdminGenresRouteImport } from './routes/_app/admin/genres'
 import { Route as AppAdminImporterRouteImport } from './routes/_app/admin/importer'
 import { Route as AppAdminInvitationsRouteImport } from './routes/_app/admin/invitations'
+import { Route as AppAdminPaquetsRouteImport } from './routes/_app/admin/paquets'
 import { Route as AppAdminStockageRouteImport } from './routes/_app/admin/stockage'
 import { Route as AppListenArtistesIdRouteImport } from './routes/_app/_listen/artistes.$id'
 import { Route as AppListenCategoriesIdRouteImport } from './routes/_app/_listen/categories.$id'
@@ -145,6 +146,11 @@ const AppAdminInvitationsRoute = AppAdminInvitationsRouteImport.update({
   path: '/invitations',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminPaquetsRoute = AppAdminPaquetsRouteImport.update({
+  id: '/paquets',
+  path: '/paquets',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminStockageRoute = AppAdminStockageRouteImport.update({
   id: '/stockage',
   path: '/stockage',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/admin/genres': typeof AppAdminGenresRoute
   '/admin/importer': typeof AppAdminImporterRoute
   '/admin/invitations': typeof AppAdminInvitationsRoute
+  '/admin/paquets': typeof AppAdminPaquetsRoute
   '/admin/stockage': typeof AppAdminStockageRoute
   '/admin/': typeof AppAdminIndexRoute
   '/artistes/$id': typeof AppListenArtistesIdRoute
@@ -253,6 +260,7 @@ export interface FileRoutesByTo {
   '/admin/genres': typeof AppAdminGenresRoute
   '/admin/importer': typeof AppAdminImporterRoute
   '/admin/invitations': typeof AppAdminInvitationsRoute
+  '/admin/paquets': typeof AppAdminPaquetsRoute
   '/admin/stockage': typeof AppAdminStockageRoute
   '/admin': typeof AppAdminIndexRoute
   '/artistes/$id': typeof AppListenArtistesIdRoute
@@ -287,6 +295,7 @@ export interface FileRoutesById {
   '/_app/admin/genres': typeof AppAdminGenresRoute
   '/_app/admin/importer': typeof AppAdminImporterRoute
   '/_app/admin/invitations': typeof AppAdminInvitationsRoute
+  '/_app/admin/paquets': typeof AppAdminPaquetsRoute
   '/_app/admin/stockage': typeof AppAdminStockageRoute
   '/_app/_listen/': typeof AppListenIndexRoute
   '/_app/admin/': typeof AppAdminIndexRoute
@@ -322,6 +331,7 @@ export interface FileRouteTypes {
     | '/admin/genres'
     | '/admin/importer'
     | '/admin/invitations'
+    | '/admin/paquets'
     | '/admin/stockage'
     | '/admin/'
     | '/artistes/$id'
@@ -353,6 +363,7 @@ export interface FileRouteTypes {
     | '/admin/genres'
     | '/admin/importer'
     | '/admin/invitations'
+    | '/admin/paquets'
     | '/admin/stockage'
     | '/admin'
     | '/artistes/$id'
@@ -386,6 +397,7 @@ export interface FileRouteTypes {
     | '/_app/admin/genres'
     | '/_app/admin/importer'
     | '/_app/admin/invitations'
+    | '/_app/admin/paquets'
     | '/_app/admin/stockage'
     | '/_app/_listen/'
     | '/_app/admin/'
@@ -559,6 +571,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminInvitationsRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/paquets': {
+      id: '/_app/admin/paquets'
+      path: '/paquets'
+      fullPath: '/admin/paquets'
+      preLoaderRoute: typeof AppAdminPaquetsRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/stockage': {
       id: '/_app/admin/stockage'
       path: '/stockage'
@@ -678,6 +697,7 @@ interface AppAdminRouteChildren {
   AppAdminGenresRoute: typeof AppAdminGenresRoute
   AppAdminImporterRoute: typeof AppAdminImporterRoute
   AppAdminInvitationsRoute: typeof AppAdminInvitationsRoute
+  AppAdminPaquetsRoute: typeof AppAdminPaquetsRoute
   AppAdminStockageRoute: typeof AppAdminStockageRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppAdminArtistesIdRoute: typeof AppAdminArtistesIdRoute
@@ -694,6 +714,7 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminGenresRoute: AppAdminGenresRoute,
   AppAdminImporterRoute: AppAdminImporterRoute,
   AppAdminInvitationsRoute: AppAdminInvitationsRoute,
+  AppAdminPaquetsRoute: AppAdminPaquetsRoute,
   AppAdminStockageRoute: AppAdminStockageRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
   AppAdminArtistesIdRoute: AppAdminArtistesIdRoute,

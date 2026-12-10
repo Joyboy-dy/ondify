@@ -28,6 +28,7 @@ import {
 } from "@ondify/shared";
 import { Artwork } from "@/components/artwork";
 import { ConfirmAction } from "@/components/confirm-action";
+import { ProgressLine } from "@/components/progress-line";
 import { FormAlert } from "@/components/form-alert";
 import { IconTip, iconButton } from "@/components/icon-tip";
 import { Pager } from "@/components/list-tools";
@@ -147,14 +148,6 @@ function stateText(
     };
   }
   return { text: "En file d'attente", tone: "text-muted", percent: null };
-}
-
-function ProgressLine({ percent }: { percent: number }) {
-  return (
-    <span aria-hidden="true" className="block h-0.5 rounded-full bg-line">
-      <span className="block h-0.5 rounded-full bg-text" style={{ width: `${percent}%` }} />
-    </span>
-  );
 }
 
 const rowGrid =

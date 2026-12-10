@@ -8,7 +8,8 @@
     "build": "bun build src/index.ts --target bun --outdir dist",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "seed": "bun --env-file=../../.env.local src/seed.ts"
+    "seed": "bun --env-file=../../.env.local src/seed.ts",
+    "package:export": "bun --env-file=../../.env.local src/package-export.ts"
   },
   "dependencies": {
     "@ondify/db": "workspace:*",

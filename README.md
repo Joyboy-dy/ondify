@@ -30,6 +30,7 @@ bun run services:up
 | `bun run test:e2e` | Parcours critiques dans Edge, sur une base de test à part |
 | `bun run build`   | Build de production                                   |
 | `bun run services:up` / `services:down` | Démarre ou arrête les services locaux |
+| `bun run package:export` | Exporte le catalogue local dans un paquet `.ondify`, à importer dans Admin · Paquets |
 
 ## Production
 

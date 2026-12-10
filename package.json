@@ -21,6 +21,7 @@
     "icons:migrate": "bun scripts/icons/migrate-icons.ts",
     "check:icons": "bun scripts/icons/migrate-icons.ts --check",
     "typecheck:scripts": "tsc -p scripts && tsc -p e2e",
+    "package:export": "bun run --cwd apps/api package:export",
     "services:up": "docker compose -f deploy/compose.dev.yaml up -d --wait",
     "services:down": "docker compose -f deploy/compose.dev.yaml down",
     "check": "bun run format:check && bun run lint && bun run typecheck && bun run test && bun run check:docs && bun run check:env && bun run check:icons && bun run typecheck:scripts"

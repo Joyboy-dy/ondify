@@ -443,3 +443,8 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - guide et README réécrits pour Dokploy : création du service, domaine, premier compte par les journaux, commandes dans le terminal du conteneur `backup`, mise à jour après le run « Release images », restauration ;
   - premier déploiement : le web joignait le conteneur `api` d'un autre projet, sur le réseau partagé où Dokploy le place pour son domaine ; l'API d'Ondify y est maintenant joint sous le nom `ondify-api` ;
   - pas vérifié avant ce déploiement : le DNS et le certificat Let's Encrypt.
+- **2026-12-10 · Paquets Ondify : déplacer le catalogue d'un serveur à l'autre.**
+  - `bun run package:export` écrit le catalogue (morceaux prêts, artistes, catégories, genres, images) et ses fichiers dans un `.ondify` ; les comptes, playlists, titres likés et l'historique restent sur place ;
+  - Admin · Paquets (propriétaire seulement) lit le paquet dans le navigateur, vérifie le quota, envoie chaque fichier à part puis ajoute le catalogue en une transaction ; un second import n'ajoute rien ;
+  - vérifié sur la base et le bucket de test : 39 morceaux, 29 artistes, 70 images, paroles, pochettes et genres identiques au local, puis la page dans Edge à 1280 et 390 px ;
+  - pas vérifié : l'import sur la production (au propriétaire, une fois la nouvelle version déployée).

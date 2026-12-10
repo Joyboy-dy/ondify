@@ -10,6 +10,7 @@ import { collectionRoutes } from "./routes/collection";
 import { genreRoutes } from "./routes/genres";
 import { imageRoutes } from "./routes/images";
 import { importRoutes } from "./routes/imports";
+import { packageRoutes } from "./routes/packages";
 import { libraryRoutes } from "./routes/library";
 import { linkRoutes } from "./routes/links";
 import { listenRoutes } from "./routes/listen";
@@ -21,15 +22,23 @@ import { dropInterruptedUploads } from "./tracks";
 
 /**
  * A body read whole into memory, before anyone is identified, is a few lines of JSON: it must
- * state its size, and a small one. Only a file being sent may be large: an import, or a picture
- * (".../file"). Those routes cap it themselves as it arrives.
+ * state its size, and a small one. Only a file being sent may be large: an import, a picture
+ * (".../file") or a file of a package. Those routes cap it themselves as it arrives. A package's
+ * catalogue is JSON too, about 4 kB per track: it gets room for several thousand.
  */
 const SMALL_BODY_BYTES = 1024 * 1024;
-const TAKES_A_FILE = /^\/api\/admin\/imports$|\/file$/;
-const tooBig = (request: Request) =>
-  (request.headers.has("transfer-encoding") ||
-    Number(request.headers.get("content-length") ?? 0) > SMALL_BODY_BYTES) &&
-  !TAKES_A_FILE.test(new URL(request.url).pathname);
+const CATALOGUE_BYTES = 32 * 1024 * 1024;
+const TAKES_A_FILE = /^\/api\/admin\/(imports|packages\/files)$|\/file$/;
+const TAKES_A_CATALOGUE = /^\/api\/admin\/packages\/(plan|apply)$/;
+function tooBig(request: Request) {
+  const path = new URL(request.url).pathname;
+  if (TAKES_A_FILE.test(path)) return false;
+  const limit = TAKES_A_CATALOGUE.test(path) ? CATALOGUE_BYTES : SMALL_BODY_BYTES;
+  return (
+    request.headers.has("transfer-encoding") ||
+    Number(request.headers.get("content-length") ?? 0) > limit
+  );
+}
 
 /** Every API route lives under /api: the web app forwards /api/* here. */
 export const app = new Elysia({ prefix: "/api" })
@@ -49,6 +58,7 @@ export const app = new Elysia({ prefix: "/api" })
   .use(linkRoutes)
   .use(adminRoutes)
   .use(importRoutes)
+  .use(packageRoutes)
   .use(libraryRoutes)
   .use(lyricsRoutes)
   .use(artistRoutes)

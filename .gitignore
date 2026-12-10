@@ -14,3 +14,6 @@ playwright-report/
 
 # Python (service align)
 __pycache__/
+
+# Paquets Ondify: the catalogue and its files, exported to move servers
+*.ondify
