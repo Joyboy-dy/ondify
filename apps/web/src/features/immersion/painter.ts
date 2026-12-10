@@ -147,7 +147,7 @@ export function createPainter(
       scale *= 0.85;
       slow = 0;
     }
-    const ratio = Math.min(size.ratio, 1.5) * scale;
+    const ratio = Math.min(size.ratio, 1.5) * scale * (shot?.detail ?? 1);
     const width = Math.max(1, size.width);
     const height = Math.max(1, size.height);
     if (drawn.width !== width || drawn.height !== height || drawn.ratio !== ratio) {

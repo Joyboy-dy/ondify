@@ -42,7 +42,13 @@ export type Moment = {
 };
 
 /** One scene, ready to be drawn. */
-export type Shot = { scene: Scene; camera: Camera; update: (moment: Moment) => void };
+export type Shot = {
+  scene: Scene;
+  camera: Camera;
+  update: (moment: Moment) => void;
+  /** Share of the usual resolution the scene needs (1 when left out). */
+  detail?: number;
+};
 
 /** What the scenes share: noise for the flat ones, a soft studio light for the solid ones. */
 export type Kit = { noise: DataTexture; environment: () => Texture };

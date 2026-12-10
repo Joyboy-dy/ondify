@@ -16,7 +16,7 @@ const STILL: Feel = { bass: 0, mid: 0, high: 0, beat: 0, energy: 0, bright: 0.5 
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 /** Moves toward a target, quickly on the way up and slowly on the way down (time constants in s). */
-const follow = (value: number, target: number, dt: number, rise: number, fall: number) =>
+export const follow = (value: number, target: number, dt: number, rise: number, fall: number) =>
   value + (target - value) * (1 - Math.exp(-dt / (target > value ? rise : fall)));
 
 /** The shortest gap between two beats: about 240 beats per minute. */
