@@ -22,6 +22,34 @@ const follow = (value: number, target: number, dt: number, rise: number, fall: n
 /** The shortest gap between two beats: about 240 beats per minute. */
 const BEAT_GAP = 0.25;
 
+/** How many bands the scenes see the spectrum in, from the lowest to the highest. */
+export const BANDS = 64;
+
+/**
+ * Folds a spectrum (the analyser's bytes, from 0 Hz to half the sample rate) into bands spaced
+ * the way the ear hears, each the same slice of an octave from 40 Hz to 16 kHz. A band narrower
+ * than a bin (the lows) reads between bins; a wider one keeps its loudest bin. The highs get a
+ * small lift: they carry less energy than they seem to.
+ */
+export function toBands(spectrum: Uint8Array, sampleRate: number, bands: Uint8Array) {
+  const bins = spectrum.length;
+  const binOf = (hz: number) => (hz / (sampleRate / 2)) * bins;
+  const at = (i: number) => spectrum[Math.min(bins - 1, i)] ?? 0;
+  for (let band = 0; band < bands.length; band++) {
+    const from = binOf(40 * 400 ** (band / bands.length));
+    const to = binOf(40 * 400 ** ((band + 1) / bands.length));
+    let level = 0;
+    if (to - from < 1) {
+      const centre = (from + to) / 2;
+      const low = Math.floor(centre);
+      level = at(low) + (at(low + 1) - at(low)) * (centre - low);
+    } else {
+      for (let i = Math.floor(from); i < Math.ceil(to); i++) level = Math.max(level, at(i));
+    }
+    bands[band] = Math.min(255, level * (1 + 0.35 * (band / bands.length)));
+  }
+}
+
 /**
  * Reads a spectrum (the analyser's bytes, from 0 Hz to half the sample rate) frame after frame.
  * A beat is a jump of the bass well above its recent jumps; the mood follows the level and the
@@ -79,12 +107,13 @@ export function createListener(sampleRate: number, bins: number) {
 
 /**
  * Without a way to hear the music (some browsers keep it to themselves), a slow breath: the
- * scene still moves while it plays and settles once it stops.
+ * scene still moves while it plays and settles once it stops. The bands get a soft slope that
+ * swells with it.
  */
 export function createBreath() {
   const feel = { ...STILL };
   let time = 0;
-  return function step(playing: boolean, dt: number): Feel {
+  return function step(playing: boolean, dt: number, bands: Uint8Array): Feel {
     time += dt;
     const on = playing ? 1 : 0;
     const swell = 0.5 + 0.5 * Math.sin(time * 1.3);
@@ -92,6 +121,13 @@ export function createBreath() {
     feel.mid = follow(feel.mid, on * 0.3, dt, 1, 1);
     feel.high = follow(feel.high, on * 0.25 * (0.5 + 0.5 * Math.sin(time * 0.7)), dt, 1, 1);
     feel.energy = follow(feel.energy, on * 0.4, dt, 3, 5);
+    for (let band = 0; band < bands.length; band++) {
+      const x = band / bands.length;
+      const ripple = 0.65 + 0.35 * Math.sin(x * 14 - time * 1.1) * Math.sin(x * 5 + time * 0.4);
+      const level =
+        (0.2 + feel.energy) * Math.exp(-x * 2.2) * ripple + feel.bass * Math.exp(-x * 8);
+      bands[band] = Math.min(255, 255 * level);
+    }
     return { ...feel };
   };
 }

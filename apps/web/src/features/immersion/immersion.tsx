@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ArrowsInIcon, ArrowsOutIcon, WaveformIcon, XIcon } from "@phosphor-icons/react/ssr";
+import {
+  ArrowsInIcon,
+  ArrowsOutIcon,
+  ShapesIcon,
+  WaveformIcon,
+  XIcon,
+} from "@phosphor-icons/react/ssr";
 import { trackSubtitle, type TrackCard } from "@ondify/shared";
 import { Dialog, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
@@ -10,9 +16,10 @@ import { PlayButton, SkipButton } from "@/features/player/controls";
 import { PlayerShortcuts } from "@/features/player/player-shortcuts";
 import { playingElement } from "@/features/player/player-store";
 import { createBreath } from "./analysis";
+import { seedOf } from "./choose";
 import { hear, rest } from "./listen";
 import { paletteFrom, type Palette } from "./palette";
-import { seedOf, startScene, type Scene } from "./scene";
+import { startStage, type Stage } from "./stage";
 
 /** Palettes already read, by picture. */
 const palettes = new Map<string, Palette>();
@@ -66,14 +73,14 @@ export function Immersion({ track }: { track: TrackCard }) {
           initialFocus="content"
           className="!inset-0 !block !h-svh !max-h-none !w-full !translate-none !overflow-hidden !rounded-none !border-0 !bg-black !p-0 !duration-700 outline-none"
         >
-          <Stage track={track} layer={layer} close={() => change(false)} />
+          <View track={track} layer={layer} close={() => change(false)} />
         </DialogContent>
       </Dialog>
     </>
   );
 }
 
-function Stage({
+function View({
   track,
   layer,
   close,
@@ -82,8 +89,11 @@ function Stage({
   layer: RefObject<HTMLDivElement | null>;
   close: () => void;
 }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const scene = useRef<Scene | null>(null);
+  // The whole immersion, for the full screen: the dialog itself cannot have it, being already
+  // shown above the page.
+  const room = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage | null>(null);
   const [drawn, setDrawn] = useState(true);
   const awake = useAwake(layer);
   const picture = track.cover?.url ?? coverArt(track.id);
@@ -93,19 +103,23 @@ function Stage({
   }));
 
   useEffect(() => {
-    const element = canvas.current;
+    const element = host.current;
     if (!element) return;
     const ear = hear(playingElement());
     const breath = createBreath();
-    scene.current = startScene(element, {
-      calm: matchMedia("(prefers-reduced-motion: reduce)").matches,
-      feel: (dt) => ear?.read(dt) ?? breath(playingElement()?.paused === false, dt),
-      look: firstLook,
-    });
-    if (!scene.current) setDrawn(false);
+    stage.current = startStage(
+      element,
+      {
+        calm: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        look: firstLook,
+        listen: (dt, bands) =>
+          ear?.read(dt, bands) ?? breath(playingElement()?.paused === false, dt, bands),
+      },
+      () => setDrawn(false),
+    );
     return () => {
-      scene.current?.stop();
-      scene.current = null;
+      stage.current?.stop();
+      stage.current = null;
     };
   }, [firstLook]);
 
@@ -114,22 +128,25 @@ function Stage({
     readPalette(picture)
       .catch(() => paletteFrom([]))
       .then((palette) => {
-        if (current) scene.current?.look({ palette, seed: seedOf(track.id) });
+        if (current) stage.current?.song({ palette, seed: seedOf(track.id) });
       });
     return () => {
       current = false;
     };
   }, [picture, track.id]);
 
+  const skip = () => stage.current?.skip();
+  useShortcut(drawn ? "t" : null, skip, { description: "Changer de scène", layer });
+
   return (
-    <>
+    <div ref={room} className="absolute inset-0 bg-black">
       <DialogTitle className="sr-only">Immersion, {track.title}</DialogTitle>
       <PlayerShortcuts layer={layer} panels={false} />
       {drawn ? (
-        <canvas
-          ref={canvas}
+        <div
+          ref={host}
           aria-hidden="true"
-          className={`absolute inset-0 size-full ${awake ? "" : "cursor-none"}`}
+          className={`absolute inset-0 ${awake ? "" : "cursor-none"}`}
         />
       ) : (
         <img
@@ -152,7 +169,19 @@ function Stage({
           >
             <XIcon size={22} aria-hidden="true" />
           </IconTip>
-          <FullScreen layer={layer} />
+          <div className="flex gap-2">
+            {drawn && (
+              <IconTip
+                label="Changer de scène"
+                aria-keyshortcuts="T"
+                onClick={skip}
+                className={round}
+              >
+                <ShapesIcon size={22} aria-hidden="true" />
+              </IconTip>
+            )}
+            <FullScreen room={room} layer={layer} />
+          </div>
         </div>
         <div className="flex flex-col items-center gap-5 bg-linear-to-t from-black/55 to-transparent px-6 pt-20 pb-8 md:flex-row md:items-end md:justify-between md:px-10 md:pb-10">
           <div className="flex w-full min-w-0 flex-col gap-1 md:max-w-[min(560px,50%)]">
@@ -170,7 +199,7 @@ function Stage({
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -206,13 +235,20 @@ function useAwake(layer: RefObject<HTMLElement | null>) {
   return awake;
 }
 
-/** The whole screen for the scene, where the browser allows it (F). */
-function FullScreen({ layer }: { layer: RefObject<HTMLElement | null> }) {
+/** The whole screen for the immersion, where the browser allows it (F). */
+function FullScreen({
+  room,
+  layer,
+}: {
+  room: RefObject<HTMLElement | null>;
+  layer: RefObject<HTMLElement | null>;
+}) {
   const [full, setFull] = useState(false);
   const allowed = document.fullscreenEnabled;
   const toggle = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void layer.current?.requestFullscreen().catch(() => {});
+    // Refused without a fresh gesture or by the page's settings: the button then does nothing.
+    else void room.current?.requestFullscreen().catch(() => {});
   };
   useShortcut(allowed ? "f" : null, toggle, { description: "Plein écran", layer });
   useEffect(() => {
