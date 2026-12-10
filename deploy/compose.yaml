@@ -66,6 +66,11 @@ services:
       SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:?Set SUPER_ADMIN_EMAIL}
       RECLIP_URL: ${RECLIP_URL:-}
       RECLIP_API_KEY: ${RECLIP_API_KEY:-}
+    networks:
+      default:
+        # The web app reaches the API by this name: Dokploy also puts `web` on its shared network,
+        # where `api` can be another project's container.
+        aliases: [ondify-api]
     depends_on:
       postgres:
         condition: service_healthy
@@ -106,7 +111,7 @@ services:
     restart: unless-stopped
     environment:
       APP_URL: ${APP_URL:?Set APP_URL to the public address, e.g. https://example.com}
-      API_INTERNAL_URL: http://api:3191
+      API_INTERNAL_URL: http://ondify-api:3191
     # No port on the host: Dokploy's Traefik reaches it on its network.
     expose:
       - "3000"
