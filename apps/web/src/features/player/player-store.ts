@@ -223,11 +223,17 @@ export function initPlayer(userId: string): () => void {
   return () => window.removeEventListener("pagehide", save);
 }
 
-/** On sign-out: silence, and nothing of this person left on screen. */
+/** On sign-out: silence, and nothing of this person left on screen or in the audio. */
 export function stopPlayer() {
   save();
-  audio?.pause();
-  audio?.removeAttribute("src");
+  if (audio) {
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load(); // without it the element keeps downloading the old file
+    // The next account starts at the level the screen shows, not at this person's.
+    audio.volume = initial.volume;
+  }
+  volumeBeforeMute = initial.volume;
   storageKey = null;
   set(initial);
 }

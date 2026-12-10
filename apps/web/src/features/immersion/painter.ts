@@ -1,6 +1,7 @@
 import { ACESFilmicToneMapping, Camera, Scene, Vector2, WebGLRenderer } from "three";
 import type { Feel } from "./analysis";
 import type { SceneName } from "./choose";
+import { createDetail } from "./detail";
 import type { Palette } from "./palette";
 import { shapesShot } from "./scenes/floating";
 import { furShot } from "./scenes/fur";
@@ -116,8 +117,7 @@ export function createPainter(
   let wanted: SceneName | null = null;
   let busy = false;
   let fade = 0;
-  let scale = 0.75;
-  let slow = 0;
+  const detail = createDetail<SceneName>();
   let last = performance.now();
 
   /** Compiles a scene off to the side (in parallel where the driver can): no stall when it comes. */
@@ -140,14 +140,7 @@ export function createPainter(
     const elapsed = (now - last) / 1000;
     last = now;
     const dt = Math.min(0.1, elapsed);
-    // Frames slower than 25 a second for a while: draw fewer pixels. Not 30: some screens and
-    // power savers hold every page at 30, however light.
-    slow = elapsed > 0.04 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 45 && scale > 0.4) {
-      scale *= 0.85;
-      slow = 0;
-    }
-    const ratio = Math.min(size.ratio, 1.5) * scale * (shot?.detail ?? 1);
+    const ratio = Math.min(size.ratio, 1.5) * detail.frame(elapsed) * (shot?.detail ?? 1);
     const width = Math.max(1, size.width);
     const height = Math.max(1, size.height);
     if (drawn.width !== width || drawn.height !== height || drawn.ratio !== ratio) {
@@ -172,9 +165,10 @@ export function createPainter(
     if (coming) {
       fade = Math.min(1, fade + dt / FADE);
       // Halfway, at the darkest, the new scene takes over.
-      if (fade >= 0.5) {
+      if (fade >= 0.5 && shown !== coming.name) {
         shot = coming.shot;
         shown = coming.name;
+        detail.show(shown);
       }
       dip = 1 - Math.abs(fade * 2 - 1);
     }
