@@ -2,7 +2,8 @@ import { ACESFilmicToneMapping, Camera, Scene, Vector2, WebGLRenderer } from "th
 import type { Feel } from "./analysis";
 import type { SceneName } from "./choose";
 import type { Palette } from "./palette";
-import { floatingShot } from "./scenes/floating";
+import { shapesShot } from "./scenes/floating";
+import { furShot } from "./scenes/fur";
 import { cover, createKit, flatShot, type Kit, type Moment, type Shot } from "./scenes/kit";
 import metal from "./scenes/metal.glsl?raw";
 import { snowShot } from "./scenes/snow";
@@ -11,8 +12,8 @@ import waves from "./scenes/waves.glsl?raw";
 const SHOTS: Record<SceneName, (kit: Kit) => Shot> = {
   waves: (kit) => flatShot(kit, waves),
   metal: (kit) => flatShot(kit, metal),
-  plush: (kit) => floatingShot(kit, "plush"),
-  glossy: (kit) => floatingShot(kit, "glossy"),
+  fur: () => furShot(),
+  shapes: (kit) => shapesShot(kit),
   snow: () => snowShot(),
 };
 

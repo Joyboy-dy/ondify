@@ -3,8 +3,8 @@ import { SCENES, createDirector, pickScene } from "./choose";
 
 test("a quiet song gets a calm scene, a loud one a lively scene, never the one on screen", () => {
   for (let seed = 0; seed < 1; seed += 0.05) {
-    expect(["metal", "plush"]).toContain(pickScene(seed, 0.05, null));
-    expect(["snow", "glossy"]).toContain(pickScene(seed, 0.9, null));
+    expect(["metal", "fur"]).toContain(pickScene(seed, 0.05, null));
+    expect(["snow", "shapes"]).toContain(pickScene(seed, 0.9, null));
     expect(pickScene(seed, 0.9, "snow")).not.toBe("snow");
   }
 });

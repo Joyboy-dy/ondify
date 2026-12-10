@@ -1,14 +1,14 @@
 /** The scenes of the immersion, in the order the listener walks through them. */
-export const SCENES = ["waves", "metal", "plush", "glossy", "snow"] as const;
+export const SCENES = ["waves", "metal", "fur", "shapes", "snow"] as const;
 export type SceneName = (typeof SCENES)[number];
 
 /** The moods each scene suits, as a range of energy: calm scenes for quiet songs, and so on. */
 const SUITS: Record<SceneName, readonly [number, number]> = {
   metal: [0, 0.6],
-  plush: [0, 0.5],
+  fur: [0, 0.5],
   waves: [0.1, 0.85],
   snow: [0.2, 1],
-  glossy: [0.45, 1],
+  shapes: [0.45, 1],
 };
 
 /** Seconds of a new song heard before its scene is chosen: long enough for its mood to show. */
