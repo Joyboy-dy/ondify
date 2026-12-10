@@ -130,7 +130,9 @@ services:
     volumes:
       - backups:/backups
     depends_on:
-      postgres:
+      # The API reports healthy once the migrations ran: the first dump then holds the tables,
+      # and the first restore test can pass.
+      api:
         condition: service_healthy
       rustfs:
         condition: service_started

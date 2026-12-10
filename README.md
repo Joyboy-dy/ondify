@@ -33,7 +33,7 @@ bun run services:up
 
 ## Production
 
-Images publiées sur GHCR par `.github/workflows/release.yml` (`api`, `web`, `worker`, `align`),
+Images publiées sur GHCR par `.github/workflows/release.yml` (`api`, `web`, `worker`, `align`, `backup`),
 lancées sur le serveur avec Compose, à côté de PostgreSQL et de RustFS :
 
 ```bash

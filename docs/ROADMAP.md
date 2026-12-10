@@ -433,4 +433,7 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
   - le dépôt GitHub passe en public à la demande du propriétaire, après une relecture de tout l'historique (aucun secret, aucun fichier d'environnement réel) ; sans licence, le code reste tous droits réservés ;
   - le serveur n'a plus besoin de jeton GitHub pour tirer les images, une fois les cinq paquets passés en public ;
   - modèle de production : les valeurs d'exemple de Reclip sont vides, sans quoi un champ de lien en panne apparaîtrait ;
-  - vérifié : le Compose de production avec des valeurs d'essai (`docker compose config`). Pas vérifié : un démarrage des images publiées, en local comme sur le serveur.
+  - essai complet de la production en local, avec les images publiées de `main` et des valeurs d'essai : migrations et bucket au démarrage, lien du premier compte, compte propriétaire, import d'un WAV converti en AAC, lecture du son, pages d'admin, sauvegarde puis restauration avec retour du titre abîmé ; tout a été supprimé ensuite ;
+  - corrigé grâce à cet essai : le service de sauvegarde attend que l'API ait passé les migrations (sinon sa première sauvegarde était vide et son premier test de restauration échouait, « unhealthy » pendant une heure après chaque installation) ; le README cite l'image `backup` ;
+  - à savoir : le serveur web ne connaît l'adresse du visiteur que par le proxy HTTPS (Caddy, Traefik), qui l'ajoute toujours ; sans proxy, tous les visiteurs partageraient la même limite de demandes ;
+  - pas vérifié : le serveur réel, son proxy HTTPS et le calage des paroles (le modèle de 500 Mo n'a pas été téléchargé).
