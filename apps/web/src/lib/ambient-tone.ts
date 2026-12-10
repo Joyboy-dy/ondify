@@ -3,7 +3,7 @@ const BUCKETS = 12;
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 /** Hue, saturation and lightness, each from 0 to 1. */
-function toHsl(r: number, g: number, b: number): [number, number, number] {
+export function toHsl(r: number, g: number, b: number): [number, number, number] {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;

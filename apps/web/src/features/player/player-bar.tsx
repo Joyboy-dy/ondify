@@ -9,83 +9,19 @@ import {
   DrawerContent,
   DrawerTitle,
 } from "@ui-sdk/react/drawer";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { Artwork } from "@/components/artwork";
 import { IconTip } from "@/components/icon-tip";
 import { SaveButton } from "@/features/collection/save-button";
 import { TrackMenu } from "@/features/collection/track-menu";
 import { DownloadTrack } from "@/features/offline/download-buttons";
 import { PanelToggles, PlayButton, SeekBar, SkipButton, Transport, Volume } from "./controls";
-import {
-  changeVolume,
-  closePlayer,
-  currentTrack,
-  seekBy,
-  setExpanded,
-  toggleLyrics,
-  toggleMute,
-  togglePlay,
-  toggleQueue,
-  usePlayer,
-} from "./player-store";
+import { closePlayer, currentTrack, setExpanded, usePlayer } from "./player-store";
+import { PlayerShortcuts } from "./player-shortcuts";
 import { Marquee } from "@/components/marquee";
 import { LyricsPanel } from "./lyrics-panel";
 import { slideToClose } from "./slide-to-close";
 import { QueuePanel } from "./queue-panel";
-
-/** The button the keyboard reached: Space must press it. One just clicked keeps the focus without
- *  the ring, and then Space means play or pause, as in music apps. */
-const PRESSABLE =
-  "button, [role=button], [role=checkbox], [role=switch], [role=radio], [role=tab], [role=menuitem], [role=option], summary";
-const keyboardButton = () =>
-  !!document.activeElement?.closest(PRESSABLE)?.matches(":focus-visible");
-
-/** Play or pause from the keyboard. A button left focused by a click lets go of the focus first,
- *  to its dialog when there is one, so its own Space press does not follow. */
-function spaceToPlay() {
-  const focused = document.activeElement;
-  if (focused instanceof HTMLElement && focused.closest(PRESSABLE)) {
-    const dialog = focused.closest<HTMLElement>("[role=dialog]");
-    if (dialog) dialog.focus({ preventScroll: true });
-    else focused.blur();
-  }
-  togglePlay();
-}
-
-/** Space, ← → ↑ ↓, L, Q and M. Inside the full-screen player they belong to its layer. */
-function PlayerShortcuts({ layer }: { layer?: React.RefObject<HTMLElement | null> }) {
-  const ready = usePlayer((s) => s.queue !== null);
-  const keys = (key: string) => (ready ? key : null);
-  useShortcut(keys("space"), spaceToPlay, {
-    description: "Lecture ou pause",
-    layer,
-    when: () => !keyboardButton(),
-  });
-  useShortcut(keys("arrowleft"), () => seekBy(-5), {
-    description: "Reculer de 5 secondes",
-    repeat: true,
-    layer,
-  });
-  useShortcut(keys("arrowright"), () => seekBy(5), {
-    description: "Avancer de 5 secondes",
-    repeat: true,
-    layer,
-  });
-  useShortcut(keys("arrowup"), () => changeVolume(0.05), {
-    description: "Monter le son",
-    repeat: true,
-    layer,
-  });
-  useShortcut(keys("arrowdown"), () => changeVolume(-0.05), {
-    description: "Baisser le son",
-    repeat: true,
-    layer,
-  });
-  useShortcut(keys("l"), toggleLyrics, { description: "Paroles", layer });
-  useShortcut(keys("q"), toggleQueue, { description: "À suivre", layer });
-  useShortcut(keys("m"), toggleMute, { description: "Couper ou remettre le son", layer });
-  return null;
-}
+import { Immersion } from "@/features/immersion/immersion";
 
 function TrackLines({ track }: { track: TrackCard }) {
   const error = usePlayer((s) => s.error);
@@ -254,7 +190,9 @@ function FullPlayer() {
               {source.label}
             </a>
           </div>
-          <span aria-hidden="true" className="size-10 md:hidden" />
+          <div className="md:ml-auto">
+            <Immersion track={track} />
+          </div>
         </header>
 
         <div className="relative flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pt-5 pb-6 md:flex-row md:gap-12 md:overflow-hidden md:pt-8 md:pr-6 md:pl-12">

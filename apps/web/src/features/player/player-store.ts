@@ -268,6 +268,9 @@ export function playTrackAt(track: TrackCard, source: QueueSource, seconds: numb
 }
 
 /** The position to the millisecond: `position` only moves a few times a second. */
+/** The element playing, for what only listens to it (the immersion). */
+export const playingElement = () => audio;
+
 export const currentTime = (): number =>
   audio?.getAttribute("src") ? audio.currentTime : state.position;
 
