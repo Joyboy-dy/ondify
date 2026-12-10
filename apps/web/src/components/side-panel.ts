@@ -1,5 +1,5 @@
-/** The side panel of the listening space and of the admin space: same width (264px), full
- *  height, never shortened by the player, which starts just after it (12 + 264 + 12 = 288px). */
+/** The side panel of the listening space and of the admin space: same width (288px), full
+ *  height, never shortened by the player, which starts just after it (12 + 288 + 12 = 312px). */
 export const sidePanel = "rounded-2xl border border-line bg-panel";
 
 export const navItem =

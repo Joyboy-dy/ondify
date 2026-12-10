@@ -49,7 +49,7 @@ function AdminLayout() {
       {/* Fixed beside the page on a computer: only the content scrolls. */}
       <aside
         aria-label="Administration"
-        className={`${sidePanel} m-3 flex flex-col gap-3 px-3 pt-4 pb-3 md:sticky md:top-3 md:mr-0 md:h-[calc(100svh-24px)] md:w-[264px] md:flex-none md:gap-6 md:overflow-y-auto md:pt-5`}
+        className={`${sidePanel} m-3 flex flex-col gap-3 px-3 pt-4 pb-3 md:sticky md:top-3 md:mr-0 md:h-[calc(100svh-24px)] md:w-[288px] md:flex-none md:gap-6 md:overflow-y-auto md:pt-5`}
       >
         <div className="flex items-center gap-2.5 pl-3">
           <BrandLogo className="block h-[34px] w-[92px]" />

@@ -82,7 +82,7 @@ function ListenLayout() {
     <div className="relative isolate flex min-h-svh overflow-x-clip">
       <aside
         aria-label="Navigation"
-        className={`${sidePanel} sticky top-3 z-25 m-3 mr-0 hidden h-[calc(100svh-24px)] w-[264px] flex-none flex-col gap-6 px-3 pt-5 pb-3 md:flex`}
+        className={`${sidePanel} sticky top-3 z-25 m-3 mr-0 hidden h-[calc(100svh-24px)] w-[288px] flex-none flex-col gap-6 px-3 pt-5 pb-3 md:flex`}
       >
         <BrandLogo className="ml-3 block h-9 w-[100px]" />
         <nav aria-label="Principale" className="flex flex-col gap-0.5">

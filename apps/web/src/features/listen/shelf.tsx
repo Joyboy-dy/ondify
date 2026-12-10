@@ -153,7 +153,7 @@ export function ShelfList({ shelf }: { shelf: Shelf }) {
           onValueChange={(value: Filter[]) => value[0] && setFilter(value[0])}
           deselectable={false}
           aria-label="Afficher"
-          className="flex w-max gap-4 pt-1 pb-2.5"
+          className="flex w-max gap-2.5 pt-1 pb-2.5"
         >
           {LIBRARY_TABS.map(({ value, label }) => (
             <Toggle key={value} value={value} className={libraryTab}>

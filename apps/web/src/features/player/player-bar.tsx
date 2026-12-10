@@ -81,7 +81,7 @@ export function PlayerBar() {
         ref={slideToClose}
         role="region"
         aria-label="Lecteur"
-        className="group/bar glass fixed touch-none inset-x-2 bottom-[calc(8px+var(--nav-space))] z-30 rounded-xl shadow-[0_16px_48px_rgb(0_0_0/0.35)] md:right-3 md:bottom-3 md:left-[288px] md:rounded-2xl"
+        className="group/bar glass fixed touch-none inset-x-2 bottom-[calc(8px+var(--nav-space))] z-30 rounded-xl shadow-[0_16px_48px_rgb(0_0_0/0.35)] md:right-3 md:bottom-3 md:left-[312px] md:rounded-2xl"
       >
         <PlayerShortcuts />
         <div className="relative flex h-14 items-center gap-1 px-2 lg:hidden">
