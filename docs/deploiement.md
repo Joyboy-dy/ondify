@@ -19,9 +19,11 @@ images et sert l'appli en HTTPS avec son Traefik. Rien à installer sur le serve
   `POSTGRES_PASSWORD` et les clés RustFS, les données restent sur le disque mais l'appli ne les
   ouvre plus.
 
-Le Compose suit le dernier push sur `main`. Pour des versions figées, poser une étiquette depuis
-le PC (`git tag v1.0.0 && git push origin v1.0.0` : images `1.0.0` et `latest` en 15 min environ),
-puis ajouter `VERSION=1.0.0` dans l'onglet Environment.
+La production suit les versions publiées, pas chaque push sur `main` : le Compose prend les images
+`1`, c'est-à-dire la dernière étiquette `v1.x.y`. Publier une version depuis le PC
+(`git tag v1.0.1 && git push origin v1.0.1` : images `1.0.1`, `1.0`, `1` et `latest` en 15 min
+environ), puis **Deploy**. Pour figer une version précise (revenir en arrière), ajouter
+`VERSION=1.0.0` dans l'onglet Environment ; `VERSION=main` suit au contraire chaque push.
 
 ## 1. Créer le service
 
@@ -69,7 +71,8 @@ seul.
 
 ## Mettre à jour
 
-Attendre la fin du run « Release images » sur GitHub (Actions), puis :
+Poser l'étiquette de la nouvelle version, attendre la fin du run « Release images » sur GitHub
+(Actions), puis :
 
 1. Docker Terminal du `backup` : `ondify-backup once` (une sauvegarde juste avant les migrations) ;
 2. **Deploy** : chaque image est retirée de GHCR (`pull_policy: always`).

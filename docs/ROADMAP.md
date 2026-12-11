@@ -169,7 +169,7 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
 ## Phase 12 — Mise en ligne 🚧
 
 - Guide pas à pas pour le KVM Hostinger : `docs/deploiement.md` (images GHCR, `.env.prod`, proxy HTTPS, premier compte, mises à jour). ✅
-- Première version publiée (étiquette `v1.0.0`, images `latest`).
+- Première version publiée (étiquette `v1.0.0`, images `1` et `latest`) ; la production suit les étiquettes `v1.x.y`. ✅
 - Domaine, serveur et premier démarrage, par le propriétaire.
 - Sauvegarde automatique de la base et des morceaux hors du serveur, avec un essai de restauration : service `backup`, procédure dans `docs/deploiement.md`. ✅ Reste au propriétaire : le bucket R2, son jeton et la clé age.
 
