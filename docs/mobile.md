@@ -63,6 +63,22 @@ Play Store. Pour signer avec sa propre clé, gardée hors du dépôt, donner les
 `EXACT_KEYSTORE`, `EXACT_KEYSTORE_PASSWORD`, `EXACT_KEY_ALIAS` et `EXACT_KEY_PASSWORD`. Changer
 de clé oblige à désinstaller l'appli une fois.
 
+La clé de l'appli distribuée est sur l'ordinateur du propriétaire, dans `~/.ondify-android/`
+(`ondify-release.jks`, et ses quatre variables dans `signing.env`) : `set -a;
+. ~/.ondify-android/signing.env; set +a` avant la construction. En garder une copie à part (gestionnaire
+de mots de passe) : sans elle, une mise à jour ne s'installe plus par-dessus et chacun doit
+désinstaller l'appli.
+
+## Partager l'appli
+
+- Envoyer le fichier APK. Sur le téléphone, l'ouvrir et autoriser l'installation depuis cette
+  source ; Play Protect peut avertir d'une appli inconnue (« Installer quand même »).
+- Chaque personne a besoin d'une invitation (Admin, page Auditeurs) : elle crée son compte
+  par le lien, sur le web, puis se connecte dans l'appli.
+- Pas d'iPhone : sur iPhone, le site s'utilise dans le navigateur.
+- Mise à jour : reconstruire avec la même clé, `EXACT_VERSION` et `EXACT_BUILD_NUMBER` augmentés,
+  puis renvoyer le fichier ; il s'installe par-dessus sans rien perdre.
+
 ## Fichiers
 
 - `app.contract` : l'appli (routes, lecteur, feuilles, état) ; `pages.contract` les écrans,
