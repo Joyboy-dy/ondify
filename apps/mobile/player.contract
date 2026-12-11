@@ -105,9 +105,22 @@ component FullPlayer
     scrubbing = false
   derive current = lineAt(lyrics.lines, at * 1000)
   derive pausing = lyrics.timed and inPause(lyrics.lines, current, at * 1000)
+  // The sung line glides on the same slow curve as the full-screen lyrics. Inside the player's scroll,
+  // lines far below the panel stop being measured on Android, so a hidden copy outside it is measured.
+  resource port = exactGeometry("mini-lyrics-port") as shape Placed
+  resource sung = exactGeometry(`mini-ruler-${max(0, current)}`, "node", "mini-ruler") as shape Placed
+  derive portHeight = match port.frame { case some(f) => f.height, case none => 0 }
+  derive portWidth = match port.frame { case some(f) => f.width, case none => 0 }
+  derive sungMiddle = match sung.frame { case some(f) => f.y + f.height / 2, case none => 0 }
   view
     column position="absolute" left=0 right=0 top=0 height=height box-sizing="border-box" background-color="page"
       padding-top=top padding-bottom=bottom testId="full-player"
+      if panel == "lyrics" and lyrics.timed and portWidth > 0
+        column id="mini-ruler" position="absolute" top=0 left=0 width=portWidth gap=14 padding-top=12 opacity=0
+          pointer-events="none" aria-hidden=true
+          for l, i in lyrics.lines key=`${i}-${l.timeMs}`
+            view id=`mini-ruler-${i}`
+              text l.text font-size=22 font-weight=700
       column position="absolute" inset=0 background-image=`linear-gradient(to bottom, color-mix(in srgb, ${t.tone} 75%, #121212), #121212 75%)`
       scroll scrollbar-width="none" flex=1 min-height=0 position="relative" overflow-x="hidden" heightDragFor="player-box" heightrelease=release
         column padding="8px 20px 32px" gap=16
@@ -180,14 +193,18 @@ component FullPlayer
                 for l, i in lyrics.lines key=`${i}`
                   text l.text color="ink" font-size=20 font-weight=600
               else
-                if pausing
-                  row gap=8 padding="4px 0" aria-label="Pause dans les paroles"
-                    for d in [0, 1, 2] key=`${d}`
-                      view width=8 height=8 border-radius=4 background-color="ink" opacity=0.5
-                for l, i in lyrics.lines.slice(max(0, current - 1), max(0, current - 1) + 8) key=`${i}-${l.timeMs}`
-                  button class=Tap press=seekTo(l.timeMs / 1000) appearance="none" text-align="left"
-                    text l.text color=(max(0, current - 1) + i == current ? "ink" : "muted")
-                      font-size=22 font-weight=700
+                row gap=8 height=8 opacity=(pausing ? 1 : 0) transition="opacity 300ms ease" aria-hidden=(not pausing)
+                  aria-label="Pause dans les paroles"
+                  for d in [0, 1, 2] key=`${d}`
+                    view width=8 height=8 border-radius=4 background-color="ink" opacity=0.5
+                view id="mini-lyrics-port" height=300 position="relative" overflow="hidden"
+                  mask-image="linear-gradient(to bottom, transparent 0%, #000 8%, #000 87%, transparent 100%)"
+                  column id="mini-lyrics-col" position="absolute" top=0 left=0 right=0 gap=14 padding="12px 0 120px"
+                    translate=`0px ${min(0, portHeight * 0.3 - sungMiddle)}px` transition="translate 700ms cubic-bezier(0.22, 1, 0.36, 1)"
+                    for l, i in lyrics.lines key=`${i}-${l.timeMs}`
+                      button class=Tap press=seekTo(l.timeMs / 1000) appearance="none" text-align="left"
+                        text l.text font-size=22 font-weight=700 transition="color 450ms ease"
+                          color=(i == current ? "ink" : i < current ? "ink.soft" : "muted")
           else
             column gap=4 testId="queue"
               text "En cours" color="ink" font-size=15 font-weight=700
@@ -314,15 +331,9 @@ component Ambient
   view
     column position="absolute" inset=0 background-color="page" opacity=(shown ? 1 : 0) transition="opacity 420ms ease"
       testId="ambient"
-      if scene == 0
-        canvas surface=shader(src="assets/ambient/waves.wgsl", tone=tone, seed=seed, playing=(paused ? 0 : 1), maxFps=30,
-          renderScale=0.5, playbackRate=(paused ? 0.3 : 1)) position="absolute" top=0 left=0 width=width height=height aria-hidden=true
-      else if scene == 1
-        canvas surface=shader(src="assets/ambient/metal.wgsl", tone=tone, seed=seed, playing=(paused ? 0 : 1), maxFps=30,
-          renderScale=0.4, playbackRate=(paused ? 0.3 : 1)) position="absolute" top=0 left=0 width=width height=height aria-hidden=true
-      else
-        canvas surface=shader(src="assets/ambient/snow.wgsl", tone=tone, seed=seed, playing=(paused ? 0 : 1), maxFps=30,
-          renderScale=0.5, playbackRate=(paused ? 0.3 : 1)) position="absolute" top=0 left=0 width=width height=height aria-hidden=true
+      canvas surface=shader(src="assets/ambient/scenes.wgsl", scene=scene, tone=tone, seed=seed, playing=(paused ? 0 : 1),
+        maxFps=30, renderScale=0.45, playbackRate=(paused ? 0.3 : 1)) position="absolute" top=0 left=0 width=width height=height
+        aria-hidden=true
       // Between two scenes the picture fades through black, as on the web.
       view position="absolute" inset=0 background-color="black" opacity=(veil ? 1 : 0) transition="opacity 450ms ease"
         pointer-events="none"

@@ -56,12 +56,14 @@ fn isItem(name: string): bool = name.endsWith("Item")
 fn isAll(name: string): bool = name.endsWith("All")
 fn tabLabel(name: string): string = (name == "home" ? "Accueil" : name == "search" ? "Rechercher" : name == "explore" ? "Explorer" : name == "library" ? "Bibliothèque" : "Hors ligne")
 fn tabIcon(name: string, on: bool): string = (name == "home" ? (on ? "house-fill" : "house") : name == "search" ? "magnifying-glass-bold" : name == "explore" ? (on ? "compass-fill" : "compass") : name == "library" ? (on ? "books-fill" : "books") : "download-simple-bold")
+// A track kept on the phone shows its saved copy, cover included, so the player keeps its pictures without network.
+fn onPhone(t: Track, kept: Kept): Track = match kept.tracks.filter(k => k.id == t.id).at(0) { case some(k) => k, case none => t }
 fn audioSrc(me: Me, t: Track, kept: string[]): string = (kept.includes(t.id) ? `app:/data/offline/${t.id}.audio` : `${me.audio}/api/tracks/${t.id}/audio?ticket=${me.ticket}`)
 fn tones(): string[] = ["#24434e", "#a04e33", "#7a5c3c", "#4b3b5c", "#3e5a48", "#2f4a6b", "#6b3a3a", "#5a5048"]
 fn toneName(tone: string): string = (tone == "#24434e" ? "Sarcelle" : tone == "#a04e33" ? "Rouille" : tone == "#7a5c3c" ? "Sable" : tone == "#4b3b5c" ? "Prune" : tone == "#3e5a48" ? "Mousse" : tone == "#2f4a6b" ? "Encre" : tone == "#6b3a3a" ? "Lie-de-vin" : "Pierre")
 fn moved(xs: Track[], from: number, to: number): Track[] = (from == to ? xs : range(xs.length).map(i => (i == to ? from : (from < to ? (i >= from and i < to ? i + 1 : i) : (i > to and i <= from ? i - 1 : i)))).map(i => (match xs.at(i) { case some(x) => x, case none => noTrack() })))
-// Each track gets one of the three ambient scenes from its length; `shift` moves along.
-fn sceneOf(t: Track, shift: number): number = (floor(t.durationMs / 7) + shift) - floor((floor(t.durationMs / 7) + shift) / 3) * 3
+// Each track gets one of the five ambient scenes from its length; `shift` moves along.
+fn sceneOf(t: Track, shift: number): number = (floor(t.durationMs / 7) + shift) - floor((floor(t.durationMs / 7) + shift) / 5) * 5
 fn seedOf(t: Track): number = t.durationMs / 997 - floor(t.durationMs / 997)
 fn showcaseTone(slot: number): string = (slot == 0 ? "linear-gradient(140deg, #3a6270, #24434e 52%, #10202a)" : slot == 1 ? "linear-gradient(140deg, #c88a6a, #a04e33 52%, #3d1d13)" : "linear-gradient(140deg, #e0c9a6, #d4b48c 40%, #7a5c3c)")
 
@@ -98,6 +100,8 @@ component Ondify
   state paused = true
   state at = 0
   state seek = 0
+  state held = 0
+  state heldFor = ""
   state shuffle = false
   state repeat = "off"
   state source = ""
@@ -118,7 +122,7 @@ component Ondify
   state toneNow = ""
   state veil = false
   derive sceneWant = sceneOf(now, sceneShift)
-  derive now = match queue.at(qi) { case some(t) => t, case none => noTrack() }
+  derive now = match queue.at(qi) { case some(t) => onPhone(t, keptRes), case none => noTrack() }
   resource lyrics = lyrics(now.id) when expanded and (panel == "lyrics" or stage == "lyrics") as shape Lyrics else empty()
   mutation dealt as shape Deal then afterDeal
 
@@ -143,6 +147,10 @@ component Ondify
   // Naming a new playlist takes the whole screen, as on Spotify: the keyboard has room under it.
   state naming = false
   state nameIds: string[] = []
+  // The playlist being renamed in the naming screen, empty when it creates one.
+  state renaming = ""
+  state renameFrom = ""
+  derive nameReady = nameDraft.trim() != "" and not pending(made) and (renaming == "" or nameDraft.trim() != renameFrom)
   state options = Collection(kind="", id="", label="", name="", detail="", bio="", links=[], art="", mosaic=[], tone="", chosenTone="", round=false, mine=false, shared=false, saved=false, gone=false, tracks=[])
   state removeIds: string[] = []
   state removeFrom = ""
@@ -270,13 +278,12 @@ component Ondify
       seek = 0
   action prev
     if at > 3 or qi == 0
-      seek = 0
-      at = 0
-      fastSeek("player", 0)
+      seekTo(0)
     else
       qi = qi - 1
       at = 0
       seek = 0
+  // The player reports a pause just before the end, as a browser does: the next track plays anyway.
   action ended
     if repeat == "one"
       fastSeek("player", 0)
@@ -285,25 +292,38 @@ component Ondify
       qi = qi + 1
       at = 0
       seek = 0
+      paused = false
     else if repeat == "all" and queue.length > 0
       qi = 0
       at = 0
       seek = 0
+      paused = false
     else
       paused = true
       at = 0
       fastSeek("player", 0)
   // The time moves the whole app: off the full player, once a second is enough for the bars.
+  // After a seek the player still reports where it was for a moment: the bar keeps the chosen time
+  // until the player is there, instead of jumping back and forward again.
   action ticked(t: number)
-    if expanded or t < at or t - at >= 1
-      at = t
+    if heldFor == now.id and max(t - held, held - t) > 0.75
+      heldFor = heldFor
+    else
+      heldFor = ""
+      if expanded or t < at or t - at >= 1
+        at = t
   action seekTo(s: number)
+    held = s
+    heldFor = now.id
     at = s
     seek = s
     fastSeek("player", s)
+  task letGo when heldFor != "" key=`${heldFor}-${held}`
+    after(2500, release)
+  action release
+    heldFor = ""
   action seekAt(d: MediaSessionActionDetails)
-    at = d.seekTime
-    fastSeek("player", d.seekTime)
+    seekTo(d.seekTime)
   action hostPaused
     paused = true
   action hostPlaying
@@ -467,10 +487,12 @@ component Ondify
   action newPlaylist
     nameDraft = ""
     nameIds = []
+    renaming = ""
     naming = true
   action newPlaylistWith
     nameDraft = ""
     nameIds = chooseIds.length > 0 ? chooseIds : [sheetTrack.id]
+    renaming = ""
     closeSheet()
     naming = true
   action stopNaming
@@ -478,7 +500,11 @@ component Ondify
   action typeName(v: string)
     nameDraft = v
   action createPlaylist
-    if nameDraft.trim() != ""
+    if renaming != ""
+      if nameDraft.trim() != "" and nameDraft.trim() != renameFrom
+        naming = false
+        send changed = renamePlaylist(renaming, nameDraft.trim())
+    else if nameDraft.trim() != ""
       naming = false
       send made = createPlaylist(nameDraft, nameIds)
   action afterMade
@@ -495,7 +521,11 @@ component Ondify
     options = c
     showSheet("playlist")
   action rename(id: string, name: string)
-    send changed = renamePlaylist(id, name)
+    renaming = id
+    renameFrom = name
+    nameDraft = name
+    nameIds = []
+    naming = true
   action keep(id: string, on: bool)
     toast = on ? "Ajoutée à ta bibliothèque" : "Retirée de ta bibliothèque"
     send changed = savePlaylist(id, on)
@@ -587,10 +617,12 @@ component Ondify
         scroll scrollbar-width="none" flex=1 min-height=0
           column padding="48px 24px" gap=20 max-width=440 margin="0 auto" width="100%" box-sizing="border-box"
             image "assets/brand/ondify-logo-primary-white.svg" alt="Ondify" width=110 height=40
-            row gap=10 margin-top=8
+            // The web's shelf: three covers overlapping, each one over the one before.
+            view position="relative" height=112 margin-top=20 aria-hidden=true
               for slot in [0, 1, 2] key=slot
-                view width=64 height=64 border-radius=12 overflow="hidden" background-image=showcaseTone(slot)
-                  image `${me.api}/api/showcase/${slot}` alt="" width=64 height=64 object-fit="cover"
+                view position="absolute" top=0 left=(slot * 84) width=112 height=112 border-radius=12 overflow="hidden"
+                  background-image=showcaseTone(slot) box-shadow="0 12px 32px rgba(0, 0, 0, 0.45)"
+                  image `${me.api}/api/showcase/${slot}` alt="" width=112 height=112 object-fit="cover"
             column gap=6
               text "Ta musique, et rien d'autre" role="heading" aria-level=1 color="ink" font-size=28 font-weight=600
               text "Connecte-toi pour la retrouver, même hors ligne." color="muted" font-size=15
@@ -676,7 +708,7 @@ component Ondify
         if expanded and now.id != ""
           column id="player-box" position="absolute" left=0 right=0 bottom=0 height=playerPx box-sizing="border-box"
             max-height=screen.height overflow="hidden" transition="height -exact-spring(260, 30, 1)" testId="player-box"
-            FullPlayer(me=me, t=now, queue=queue, index=qi, paused=paused, at=at, liked=likeIds.includes(now.id),
+            FullPlayer(me=me, t=now, queue=queue.map(q => onPhone(q, keptRes)), index=qi, paused=paused, at=at, liked=likeIds.includes(now.id),
               kept=kept.includes(now.id), shuffle=shuffle, repeat=repeat, source=source, panel=panel, lyrics=lyrics,
               lyricsLoading=not current(lyrics), lyricsFailed=failed(lyrics), collapse=collapse, toggle=toggle, next=next,
               prev=prev, seekTo=seekTo, flipShuffle=flipShuffle, cycleRepeat=cycleRepeat, save=save(now),
@@ -810,7 +842,7 @@ component Ondify
         column position="absolute" inset=0 box-sizing="border-box" padding-top=safeTop padding-bottom=safeBottom
           background-image="linear-gradient(to bottom, #3a3632, #121212 70%)" animation="appear 220ms ease-out both" testId="naming"
           column flex=1 justify-content="center" padding="24px" gap=28
-            text "Donne un nom à ta playlist" color="ink" font-size=22 font-weight=700 text-align="center"
+            text (renaming != "" ? "Renommer la playlist" : "Donne un nom à ta playlist") color="ink" font-size=22 font-weight=700 text-align="center"
             column
               input value=nameDraft input=typeName submit=createPlaylist maxlength=60 placeholder="Ma playlist"
                 aria-label="Nom de la playlist" autofocus=true appearance="none" border="none" background-color="transparent"
@@ -819,9 +851,8 @@ component Ondify
             row gap=12 justify-content="center"
               button press=stopNaming class=Outlined testId="cancel-playlist"
                 text "Annuler"
-              button press=createPlaylist class=Filled disabled=(nameDraft.trim() == "" or pending(made))
-                opacity=(nameDraft.trim() == "" or pending(made) ? 0.5 : 1) testId="create-playlist"
-                text (nameIds.length > 0 ? "Créer et ajouter" : "Créer")
+              button press=createPlaylist class=Filled disabled=(not nameReady) opacity=(nameReady ? 1 : 0.5) testId="create-playlist"
+                text (renaming != "" ? "Enregistrer" : nameIds.length > 0 ? "Créer et ajouter" : "Créer")
       dialog id="confirm-delete" role="alertdialog" aria-label=`Supprimer « ${options.name} » ?`
         text "La playlist disparaît. Ses morceaux restent dans la bibliothèque."
         button press=deletePlaylist destructive=true commandfor="confirm-delete" command="close" testId="confirm-delete"

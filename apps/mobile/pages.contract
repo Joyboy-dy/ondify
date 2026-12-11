@@ -381,8 +381,6 @@ component CollectionScreen
   resource page = collection(kind, id, rev) as shape Collection else empty()
   state selecting = false
   state picked = []
-  state draft = ""
-  state editing = false
   derive here = now.id != "" and page.tracks.filter(t => t.id == now.id).length > 0
   derive allKept = page.tracks.length > 0 and page.tracks.filter(t => not kept.includes(t.id)).length == 0
   action startSelect(t: Track)
@@ -393,15 +391,6 @@ component CollectionScreen
   action stopSelect
     selecting = false
     picked = []
-  action edit(v: string)
-    draft = v
-  action beginEdit
-    draft = page.name
-    editing = true
-  action endEdit(v: string)
-    editing = false
-    if draft.trim() != "" and draft.trim() != page.name
-      rename(page.id, draft.trim())
   action retry
     refresh page
   // Past the cover, a bar in the page's colour comes up behind the back button, with the name.
@@ -423,12 +412,14 @@ component CollectionScreen
             liked=(page.kind == "liked"))
           column width="100%" gap=6
             text page.label color="ink.soft" font-size=12 font-weight=600
-            if page.mine and page.kind == "playlist"
-              input value=(editing ? draft : page.name) input=edit focus=beginEdit change=endEdit maxlength=60
-                border="none" background-color="transparent" color="ink" font-size=30 font-weight=700 padding=0
-                aria-label="Renommer" testId="playlist-name"
-            else
-              text page.name role="heading" aria-level=1 color="ink" font-size=30 font-weight=700
+            // On a touch screen a tap on the name is often by chance: renaming goes through the pencil.
+            row align-items="center" gap=4
+              text page.name role="heading" aria-level=1 color="ink" font-size=30 font-weight=700 flex=1 min-width=0
+                testId="playlist-name"
+              if page.mine and page.kind == "playlist"
+                button class=Tap press=rename(page.id, page.name) appearance="none" padding=10 margin="-4px -10px 0 0"
+                  color="ink.soft" aria-label="Renommer la playlist" testId="playlist-rename"
+                  Icon(name="pencil-simple", size=22)
             text page.detail color="ink.soft" font-size=13
             if page.bio != ""
               text page.bio color="ink.soft" font-size=14 margin-top=6

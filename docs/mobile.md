@@ -34,9 +34,14 @@ Pour juger la fluidité, construire avec `--release` (`"$BUN" exact.mjs android 
 `.env.local` en place) : la construction ordinaire n'est pas optimisée et saccade au défilement.
 
 Le mode ambiance du web tourne dans le navigateur (WebGL, Three.js). L'appli dessine les siennes
-avec `@exact/shader` : trois scènes en WGSL (`assets/ambient/` : vagues, métal liquide, neige),
-aux couleurs du morceau. Le téléphone n'entend pas ce qu'il joue (Exact ne mesure que le micro),
-donc la scène respire doucement pendant la lecture au lieu de suivre le son.
+avec `@exact/shader` : les cinq scènes du web en WGSL dans un seul shader (`assets/ambient/scenes.wgsl` :
+vagues, métal liquide, neige, fourrure, formes), aux couleurs du morceau. Changer de scène change une valeur du shader :
+le canevas n'est jamais recréé, donc l'animation ne repart pas de zéro. Le téléphone n'entend pas ce qu'il joue (Exact ne mesure que le micro),
+donc la scène respire doucement pendant la lecture au lieu de suivre le son. La puce graphique du
+téléphone (Mali) est lente avec les listes indexées dans une boucle et le hasard en nombres entiers :
+les formes y tombaient à 15 images par seconde, d'où des variables par couloir et un hasard en
+nombres flottants. Mesurer une scène sur le téléphone : filmer l'écran (`adb shell screenrecord`)
+et compter les images qui changent.
 
 L'interface reprend celle du web avec les éléments natifs d'Exact : UI SDK est une bibliothèque
 pour le navigateur (React), elle ne tourne pas dans l'appli. Les styles partagés (`Field`,
