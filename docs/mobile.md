@@ -30,6 +30,14 @@ la connexion, la bibliothèque et les comptes restent sur l'ordinateur.
 2. `ngrok http 3192`, puis l'adresse donnée dans `.env.local` : `AUDIO_BASE_URL=https://….ngrok-free.dev`.
 3. Reconstruire l'APK. Sans `AUDIO_BASE_URL`, l'audio vient de `API_BASE_URL`, comme en production.
 
+Pour juger la fluidité, construire avec `--release` (`"$BUN" exact.mjs android --release`, avec
+`.env.local` en place) : la construction ordinaire n'est pas optimisée et saccade au défilement.
+
+Le mode ambiance du web tourne dans le navigateur (WebGL, Three.js). L'appli dessine les siennes
+avec `@exact/shader` : trois scènes en WGSL (`assets/ambient/` : vagues, métal liquide, neige),
+aux couleurs du morceau. Le téléphone n'entend pas ce qu'il joue (Exact ne mesure que le micro),
+donc la scène respire doucement pendant la lecture au lieu de suivre le son.
+
 L'interface reprend celle du web avec les éléments natifs d'Exact : UI SDK est une bibliothèque
 pour le navigateur (React), elle ne tourne pas dans l'appli. Les styles partagés (`Field`,
 `Filled`, `Outlined`, `MenuRow`) sont dans `parts.contract`.

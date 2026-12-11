@@ -48,7 +48,7 @@ component HomeScreen
   action retry
     refresh home
   view
-    scroll id="home-scroll" flex=1 min-height=0 overflow-x="hidden"
+    scroll scrollbar-width="none" id="home-scroll" flex=1 min-height=0 overflow-x="hidden"
       TopBar(me=me, account=account)
       column padding="0 16px 24px"
         if failed(home) and home.recent.length == 0
@@ -76,7 +76,7 @@ component HomeScreen
                 aria-label=(paused ? "Reprendre" : "Pause") testId="resume-toggle"
                 Icon(name=(paused ? "play-fill" : "pause-fill"), size=22)
           SectionTitle(title="Ajoutés récemment", more=false, open=seeAll("categories"))
-          scroll flex="none" overflow-x="auto" overflow-y="hidden" scrollbar-width="none" margin="0 -16px"
+          scroll scrollbar-width="none" flex="none" overflow-x="auto" overflow-y="hidden" margin="0 -16px"
             row gap=12 padding="0 16px"
               for t, i in home.recent key=t.id
                 button class=Tap press=play(home.recent, i, "Ajoutés récemment", "", "") appearance="none" display="flex"
@@ -87,7 +87,7 @@ component HomeScreen
                     text t.subtitle color="muted" font-size=12 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
           if home.shared.length > 0
             SectionTitle(title="Partagées par tes proches", more=false, open=seeAll("playlists"))
-            scroll flex="none" overflow-x="auto" overflow-y="hidden" scrollbar-width="none" margin="0 -16px"
+            scroll scrollbar-width="none" flex="none" overflow-x="auto" overflow-y="hidden" margin="0 -16px"
               row gap=12 padding="0 16px"
                 for p in home.shared key=p.id
                   TileCard(tile=p, me=me, open=open("playlist", p.id))
@@ -148,7 +148,7 @@ component SearchScreen
   action show(k: string)
     kind = k
   view
-    scroll id="search-scroll" flex=1 min-height=0 overflow-x="hidden"
+    scroll scrollbar-width="none" id="search-scroll" flex=1 min-height=0 overflow-x="hidden"
       TopBar(me=me, account=account)
       column padding="8px 16px 24px" gap=12
         text "Que veux-tu écouter ?" role="heading" aria-level=1 color="ink" font-size=28 font-weight=500 margin-top=8
@@ -174,7 +174,7 @@ component SearchScreen
           text `Résultats pour « ${query.trim()} »` color="ink" font-size=18 font-weight=600 margin-top=8
           if found.bestKind == ""
             text "Aucun artiste ni morceau ne porte exactement ce nom : voici ce qui s'en approche." color="muted" font-size=13
-          scroll flex="none" overflow-x="auto" overflow-y="hidden" scrollbar-width="none" margin="0 -16px"
+          scroll scrollbar-width="none" flex="none" overflow-x="auto" overflow-y="hidden" margin="0 -16px"
             row role="tablist" gap=8 padding="0 16px"
               for k in ["all", "tracks", "artists", "categories", "genres"].filter(k => k == "all" or (k == "tracks" ? found.tracks.length > 0 : k == "artists" ? found.artists.length > 0 : k == "categories" ? found.categories.length > 0 : found.genres.length > 0)) key=k
                 button class=Tap role="tab" aria-selected=(kind == k) press=show(k) appearance="none" padding="6px 14px"
@@ -228,7 +228,7 @@ component ExploreScreen
   action retry
     refresh ex
   view
-    scroll id="explore-scroll" flex=1 min-height=0 overflow-x="hidden"
+    scroll scrollbar-width="none" id="explore-scroll" flex=1 min-height=0 overflow-x="hidden"
       TopBar(me=me, account=account)
       column padding="8px 16px 24px"
         text "Explorer" role="heading" aria-level=1 color="ink" font-size=28 font-weight=500 margin-top=8
@@ -312,14 +312,14 @@ component LibraryScreen
   action show(k: string)
     kind = k
   view
-    scroll id="library-scroll" flex=1 min-height=0 overflow-x="hidden"
+    scroll scrollbar-width="none" id="library-scroll" flex=1 min-height=0 overflow-x="hidden"
       TopBar(me=me, account=account)
       column padding="8px 16px 24px" gap=12
         row align-items="center" justify-content="space-between" margin-top=8
           text "Bibliothèque" role="heading" aria-level=1 color="ink" font-size=28 font-weight=500
           button class=Tap press=create appearance="none" padding=8 color="ink" aria-label="Nouvelle playlist" testId="new-playlist"
             Icon(name="plus", size=24)
-        scroll flex="none" overflow-x="auto" overflow-y="hidden" scrollbar-width="none" margin="0 -16px"
+        scroll scrollbar-width="none" flex="none" overflow-x="auto" overflow-y="hidden" margin="0 -16px"
           row role="tablist" gap=8 padding="0 16px"
             for k in ["all", "playlists", "categories", "artists"] key=k
               button class=Tap role="tab" aria-selected=(kind == k) press=show(k) appearance="none" padding="6px 14px" border-radius=16
@@ -351,7 +351,7 @@ component AllScreen
         button class=Tap press=back appearance="none" padding=8 color="ink" aria-label="Retour" testId="back"
           Icon(name="caret-left", size=24)
         text kindLabel(kind) role="heading" aria-level=1 color="ink" font-size=22 font-weight=600
-      scroll flex=1 min-height=0 overflow-x="hidden"
+      scroll scrollbar-width="none" flex=1 min-height=0 overflow-x="hidden"
         column padding="0 16px 24px"
           BrowseList(me=me, rev=rev, kind=kind, open=open)
 
@@ -404,6 +404,11 @@ component CollectionScreen
       rename(page.id, draft.trim())
   action retry
     refresh page
+  // Past the cover, a bar in the page's colour comes up behind the back button, with the name.
+  state solid = false
+  action scrolled(x: number, y: number)
+    if (y > 140) != solid
+      solid = y > 140
   action playAll
     if here
       toggle()
@@ -411,7 +416,7 @@ component CollectionScreen
       play(page.tracks, 0, page.name, page.kind, page.id)
   view
     column flex=1 min-height=0 position="relative"
-      scroll flex=1 min-height=0 overflow-x="hidden"
+      scroll scrollbar-width="none" flex=1 min-height=0 overflow-x="hidden" scroll=scrolled
         column background-image=(page.kind == "liked" ? ambient("#8a4a32") : ambient(page.tone)) padding="56px 16px 20px" gap=14
           align-items="center"
           Art(src=media(me, page.art), mosaic=page.mosaic.map(m => media(me, m)), tone=page.tone, size=200, round=page.round,
@@ -469,10 +474,15 @@ component CollectionScreen
               TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=kept.includes(t.id),
                 selecting=selecting, selected=picked.includes(t.id), play=play(page.tracks, i, page.name, page.kind, page.id),
                 save=save(t), more=more(t, (page.mine ? page.id : ""), page.mine, i, page.tracks.length), pick=pick(t.id), hold=startSelect(t))
-      row position="absolute" top=0 left=0 right=0 padding="8px 8px" align-items="center" gap=8
-        button class=Tap press=back appearance="none" width=40 height=40 border-radius=20 background-color="shade" color="ink"
+      row position="absolute" top=0 left=0 right=0 padding="8px 8px" align-items="center" gap=8 testId="collection-bar"
+        view position="absolute" inset=0 opacity=(solid ? 1 : 0) transition="opacity 200ms ease" pointer-events="none"
+          background-color=`color-mix(in srgb, ${page.kind == "liked" ? "#8a4a32" : page.tone} 55%, #121212)`
+        button class=Tap press=back appearance="none" position="relative" width=40 height=40 border-radius=20 color="ink"
+          background-color=(solid ? "transparent" : "shade") transition="background-color 200ms ease"
           display="flex" align-items="center" justify-content="center" aria-label="Retour" testId="back"
           Icon(name="caret-left", size=22)
+        text page.name position="relative" color="ink" font-size=16 font-weight=700 flex=1 min-width=0 white-space="nowrap" overflow="hidden"
+          text-overflow="ellipsis" opacity=(solid ? 1 : 0) transition="opacity 200ms ease" aria-hidden=(not solid)
       if selecting
         row position="absolute" left=12 right=12 bottom=12 align-items="center" gap=6 padding="8px 10px" border-radius=12
           background-color="glass" testId="selection-bar"
@@ -501,7 +511,7 @@ component OfflineScreen
     more: action
     remove: action
   view
-    scroll id="offline-scroll" flex=1 min-height=0 overflow-x="hidden"
+    scroll scrollbar-width="none" id="offline-scroll" flex=1 min-height=0 overflow-x="hidden"
       TopBar(me=me, account=account)
       column padding="8px 16px 24px" gap=8
         text "Hors ligne" role="heading" aria-level=1 color="ink" font-size=28 font-weight=500 margin-top=8
