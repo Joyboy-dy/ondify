@@ -28,6 +28,27 @@ component PageError
       button press=retry class=Outlined testId="retry"
         text "Réessayer"
 
+// Square covers in a row that scrolls sideways, as on the web's home page.
+component TrackCards
+  props
+    me: Me
+    tracks: Track[]
+    nowId: string
+    label: string
+    kind: string
+    id: string
+    play: action
+  view
+    scroll scrollbar-width="none" flex="none" overflow-x="auto" overflow-y="hidden" margin="0 -16px"
+      row gap=12 padding="0 16px"
+        for t, i in tracks key=t.id
+          button class=Tap press=play(tracks, i, label, kind, id) appearance="none" display="flex"
+            flex-direction="column" gap=8 width=140 flex-shrink=0 text-align="left" testId=`card-${t.id}`
+            Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=140, round=false, liked=false)
+            column gap=2 width="100%"
+              text t.title color=(nowId == t.id ? "sable" : "ink") font-size=14 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+              text t.subtitle color="muted" font-size=12 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+
 component HomeScreen
   props
     me: Me
@@ -36,6 +57,7 @@ component HomeScreen
     paused: bool
     likes: string[]
     kept: string[]
+    offline: bool
     account: action
     play: action
     open: action
@@ -75,16 +97,11 @@ component HomeScreen
                 display="flex" align-items="center" justify-content="center" flex-shrink=0
                 aria-label=(paused ? "Reprendre" : "Pause") testId="resume-toggle"
                 Icon(name=(paused ? "play-fill" : "pause-fill"), size=22)
+          if home.picksId != ""
+            SectionTitle(title=home.picksName, more=true, open=open("category", home.picksId))
+            TrackCards(me=me, tracks=home.picksTracks, nowId=now.id, label=home.picksName, kind="category", id=home.picksId, play=play)
           SectionTitle(title="Ajoutés récemment", more=false, open=seeAll("categories"))
-          scroll scrollbar-width="none" flex="none" overflow-x="auto" overflow-y="hidden" margin="0 -16px"
-            row gap=12 padding="0 16px"
-              for t, i in home.recent key=t.id
-                button class=Tap press=play(home.recent, i, "Ajoutés récemment", "", "") appearance="none" display="flex"
-                  flex-direction="column" gap=8 width=140 flex-shrink=0 text-align="left" testId=`recent-${t.id}`
-                  Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=140, round=false, liked=false)
-                  column gap=2 width="100%"
-                    text t.title color=(now.id == t.id ? "sable" : "ink") font-size=14 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
-                    text t.subtitle color="muted" font-size=12 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+          TrackCards(me=me, tracks=home.recent, nowId=now.id, label="Ajoutés récemment", kind="", id="", play=play)
           if home.shared.length > 0
             SectionTitle(title="Partagées par tes proches", more=false, open=seeAll("playlists"))
             scroll scrollbar-width="none" flex="none" overflow-x="auto" overflow-y="hidden" margin="0 -16px"
@@ -105,7 +122,7 @@ component HomeScreen
             SectionTitle(title=`Catégorie IA · ${countText(home.aiCount)}`, more=true, open=open("category", home.aiId))
             column
               for t, i in home.aiTracks key=t.id
-                TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=kept.includes(t.id),
+                TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=kept.includes(t.id), away=(offline and not kept.includes(t.id)),
                   selecting=false, selected=false, play=play(home.aiTracks, i, "Catégorie IA", "category", home.aiId),
                   save=save(t), more=more(t, "", false, i, home.aiTracks.length), pick=play(home.aiTracks, i, "Catégorie IA", "category", home.aiId),
                   hold=more(t, "", false, i, home.aiTracks.length))
@@ -122,6 +139,7 @@ component SearchScreen
     now: Track
     likes: string[]
     kept: string[]
+    offline: bool
     account: action
     play: action
     open: action
@@ -199,7 +217,7 @@ component SearchScreen
           if (kind == "all" or kind == "tracks") and found.tracks.length > 0
             SectionTitle(title="Morceaux", more=(kind == "all" and found.tracks.length > (found.bestKind == "" ? 5 : 4)), open=show("tracks"))
             for t, i in (kind == "all" ? found.tracks.slice(0, found.bestKind == "" ? 5 : 4) : found.tracks) key=t.id
-              TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=kept.includes(t.id),
+              TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=kept.includes(t.id), away=(offline and not kept.includes(t.id)),
                 selecting=false, selected=false, play=play(found.tracks, i, label, "", ""), save=save(t),
                 more=more(t, "", false, i, found.tracks.length), pick=play(found.tracks, i, label, "", ""), hold=more(t, "", false, i, found.tracks.length))
           if (kind == "all" or kind == "artists") and found.artists.length > 0
@@ -365,6 +383,7 @@ component CollectionScreen
     paused: bool
     likes: string[]
     kept: string[]
+    offline: bool
     back: action
     play: action
     shuffle: action
@@ -462,7 +481,7 @@ component CollectionScreen
               text (page.kind == "liked" ? "Aucun titre liké pour l'instant. Le + d'un morceau, ou son menu, l'ajoute ici." : page.kind == "playlist" ? (page.mine ? "Cette playlist est vide. Ajoute des morceaux depuis leur menu, avec « Ajouter à une playlist »." : "Cette playlist est vide pour l'instant.") : page.kind == "artist" ? "Rien à écouter de cet artiste pour l'instant." : page.kind == "genre" ? "Rien à écouter dans ce genre pour l'instant." : "Rien à écouter dans cette catégorie pour l'instant.")
                 color="muted" padding="16px 0"
             for t, i in page.tracks key=t.id
-              TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=kept.includes(t.id),
+              TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=kept.includes(t.id), away=(offline and not kept.includes(t.id)),
                 selecting=selecting, selected=picked.includes(t.id), play=play(page.tracks, i, page.name, page.kind, page.id),
                 save=save(t), more=more(t, (page.mine ? page.id : ""), page.mine, i, page.tracks.length), pick=pick(t.id), hold=startSelect(t))
       row position="absolute" top=0 left=0 right=0 padding="8px 8px" align-items="center" gap=8 testId="collection-bar"
@@ -514,7 +533,7 @@ component OfflineScreen
         for t, i in kept.tracks key=t.id
           row align-items="center" gap=8
             view flex=1 min-width=0
-              TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=true, selecting=false,
+              TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=true, away=false, selecting=false,
                 selected=false, play=play(kept.tracks, i, "Hors ligne", "", ""), save=save(t), more=more(t, "", false, i, kept.tracks.length),
                 pick=play(kept.tracks, i, "Hors ligne", "", ""), hold=more(t, "", false, i, kept.tracks.length))
             button class=Tap press=remove(t.id) appearance="none" padding=8 color="muted" aria-label=`Retirer ${t.title} de l'appareil`

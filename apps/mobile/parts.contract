@@ -8,7 +8,6 @@ shape Me
   email: string
   role: string
   api: string
-  audio: string
   ticket: string
 
 shape Reply
@@ -51,6 +50,9 @@ shape Shelf
 
 shape Home
   recent: Track[]
+  picksId: string
+  picksName: string
+  picksTracks: Track[]
   aiId: string
   aiCount: number
   aiTracks: Track[]
@@ -239,7 +241,8 @@ component TileCard
         text tile.name color="ink" font-size=14 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
         text tile.detail color="muted" font-size=12 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
 
-// A category or genre tile: its tone, two covers leaning in the corner.
+// A category or genre tile: its tone, a cover leaning in the corner, the name over it on two
+// lines at most (a longer one ends in an ellipsis, as music apps cut their browse tiles).
 component GenreTile
   props
     tile: Tile
@@ -247,15 +250,16 @@ component GenreTile
     open: action
   view
     button class=Tap press=open appearance="none" position="relative" overflow="hidden" border-radius=10
-      height=88 flex="1 1 40%" min-width=140 background-color=tile.tone text-align="left"
+      height=92 flex="1 1 40%" min-width=140 background-color=tile.tone text-align="left"
       testId=`genre-${tile.kind}-${tile.id}`
-      text tile.name position="absolute" top=12 left=12 right=56 color="ink" font-size=16 font-weight=600
       if tile.art != ""
-        image media(me, tile.art) alt="" width=64 height=64 object-fit="cover" border-radius=6
-          position="absolute" right=-10 bottom=-6 transform="rotate(25deg)"
+        image media(me, tile.art) alt="" width=60 height=60 object-fit="cover" border-radius=6
+          position="absolute" right=-8 bottom=-16 transform="rotate(25deg)"
       else if tile.mosaic.length > 0
-        image media(me, firstOr(tile.mosaic)) alt="" width=64 height=64 object-fit="cover" border-radius=6
-          position="absolute" right=-10 bottom=-6 transform="rotate(25deg)"
+        image media(me, firstOr(tile.mosaic)) alt="" width=60 height=60 object-fit="cover" border-radius=6
+          position="absolute" right=-8 bottom=-16 transform="rotate(25deg)"
+      text tile.name position="absolute" top=12 left=12 right=12 color="ink" font-size=15 font-weight=600
+        line-height="19px" line-clamp=2 overflow-wrap="break-word"
 
 // A track in a list. The playing one shows a bar in place of its number.
 component TrackRow
@@ -266,6 +270,8 @@ component TrackRow
     current: bool
     liked: bool
     kept: bool
+    // Offline and not on the phone: shown faded, since it cannot play.
+    away: bool
     selecting: bool
     selected: bool
     play: action
@@ -282,6 +288,7 @@ component TrackRow
     row align-items="center" gap=12 padding="6px 0" testId=`track-${t.id}`
       button class=Tap press=tap contextmenu=hold appearance="none" display="flex" flex-direction="row"
         align-items="center" gap=12 flex=1 min-width=0 text-align="left" aria-label=t.title
+        opacity=(away ? 0.4 : 1) transition="opacity 200ms ease"
         if selecting
           view color=(selected ? "sable" : "muted")
             Icon(name=(selected ? "check-square-fill" : "square"), size=22)

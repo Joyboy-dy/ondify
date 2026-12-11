@@ -2,7 +2,7 @@
 // whatever the account's role. app.ts answers every read and write from the Ondify API.
 use Me, Reply, Made, Added, Track, Tile, Collection, Choice, Lyrics, Deal, Kept, Icon, Art, Face, Field, MenuRow, Filled, Outlined, media, noTrack, countText, roleLabel, Tap from "./parts.contract"
 use HomeScreen, SearchScreen, ExploreScreen, LibraryScreen, AllScreen, CollectionScreen, OfflineScreen from "./pages.contract"
-use MiniBar, FullPlayer, LyricsScreen, Ambient from "./player.contract"
+use MiniBar, FullPlayer, LyricsScreen from "./player.contract"
 
 font "Manrope" = "assets/fonts/Manrope-variable.ttf"
 
@@ -38,6 +38,7 @@ shape Insets
 // The page's own facts: whether the phone has a network.
 shape PageFacts
   onLine: bool
+  visibilityState: string
 shape Observed
   safeArea: option<Insets>
 shape Place
@@ -58,13 +59,14 @@ fn tabLabel(name: string): string = (name == "home" ? "Accueil" : name == "searc
 fn tabIcon(name: string, on: bool): string = (name == "home" ? (on ? "house-fill" : "house") : name == "search" ? "magnifying-glass-bold" : name == "explore" ? (on ? "compass-fill" : "compass") : name == "library" ? (on ? "books-fill" : "books") : "download-simple-bold")
 // A track kept on the phone shows its saved copy, cover included, so the player keeps its pictures without network.
 fn onPhone(t: Track, kept: Kept): Track = match kept.tracks.filter(k => k.id == t.id).at(0) { case some(k) => k, case none => t }
-fn audioSrc(me: Me, t: Track, kept: string[]): string = (kept.includes(t.id) ? `app:/data/offline/${t.id}.audio` : `${me.audio}/api/tracks/${t.id}/audio?ticket=${me.ticket}`)
+fn audioSrc(me: Me, t: Track, kept: string[]): string = (kept.includes(t.id) ? `app:/data/offline/${t.id}.audio` : `${me.api}/api/tracks/${t.id}/audio?ticket=${me.ticket}`)
+// Offline, the queue moves only between the tracks on the phone: the nearest one after `from`
+// (`step` 1) or before it (-1), else -1. `wrap` starts again from the top, as "repeat all" does.
+fn keptStep(q: Track[], kept: string[], from: number, step: number): number = match range(q.length).map(k => from + step * (k + 1)).filter(i => i >= 0 and i < q.length and kept.includes(match q.at(i) { case some(t) => t.id, case none => "" })).at(0) { case some(i) => i, case none => -1 }
+fn keptNext(q: Track[], kept: string[], from: number, wrap: bool): number = (keptStep(q, kept, from, 1) >= 0 ? keptStep(q, kept, from, 1) : (wrap ? keptStep(q, kept, -1, 1) : -1))
 fn tones(): string[] = ["#24434e", "#a04e33", "#7a5c3c", "#4b3b5c", "#3e5a48", "#2f4a6b", "#6b3a3a", "#5a5048"]
 fn toneName(tone: string): string = (tone == "#24434e" ? "Sarcelle" : tone == "#a04e33" ? "Rouille" : tone == "#7a5c3c" ? "Sable" : tone == "#4b3b5c" ? "Prune" : tone == "#3e5a48" ? "Mousse" : tone == "#2f4a6b" ? "Encre" : tone == "#6b3a3a" ? "Lie-de-vin" : "Pierre")
 fn moved(xs: Track[], from: number, to: number): Track[] = (from == to ? xs : range(xs.length).map(i => (i == to ? from : (from < to ? (i >= from and i < to ? i + 1 : i) : (i > to and i <= from ? i - 1 : i)))).map(i => (match xs.at(i) { case some(x) => x, case none => noTrack() })))
-// Each track gets one of the five ambient scenes from its length; `shift` moves along.
-fn sceneOf(t: Track, shift: number): number = (floor(t.durationMs / 7) + shift) - floor((floor(t.durationMs / 7) + shift) / 5) * 5
-fn seedOf(t: Track): number = t.durationMs / 997 - floor(t.durationMs / 997)
 fn showcaseTone(slot: number): string = (slot == 0 ? "linear-gradient(140deg, #3a6270, #24434e 52%, #10202a)" : slot == 1 ? "linear-gradient(140deg, #c88a6a, #a04e33 52%, #3d1d13)" : "linear-gradient(140deg, #e0c9a6, #d4b48c 40%, #7a5c3c)")
 
 component Ondify
@@ -84,6 +86,23 @@ component Ondify
   resource likeIds = likeIds(rev) when me.signedIn as shape string[] else empty()
   resource keptRes = offline(lastUser, rev) as shape Kept else empty()
   derive kept = keptRes.tracks.map(t => t.id)
+  // Exact tells the app nothing about the network on Android: the app asks the server itself, every
+  // few seconds while it is shown, sooner while there is no answer. A track that fails to load says so too.
+  state online = true
+  state netTick = 0
+  mutation pinged as shape Reply then afterPing
+  derive offline = not online or not pageFacts.onLine
+  task ping when pageFacts.visibilityState == "visible" key=netTick
+    after(netTick == 0 ? 1500 : (online ? 12000 : 4000), sendPing)
+  action sendPing
+    send pinged = reach()
+  action afterPing
+    match pinged
+      case some(r)
+        online = r.ok
+      case none
+        online = online
+    netTick = netTick + 1
   resource time = exactTime() as shape Time
   resource screen = exactViewport() as shape Screen
   resource rootBox = exactGeometry("app-root") as shape Place
@@ -102,28 +121,27 @@ component Ondify
   state seek = 0
   state held = 0
   state heldFor = ""
+  // Set when a hidden app moves on before the end: the old track's last ticks are ignored until the new one starts.
+  state lead = false
   state shuffle = false
   state repeat = "off"
   state source = ""
   state sourceKind = ""
   state sourceId = ""
   state expanded = false
-  // The full player is a sheet as tall as the screen: it rises from 0, and a drag down lowers it.
-  state playerPx = 0
+  // The full player slides in and out (a translation, which the phone draws cheaply). A drag down scrolls it away
+  // instead (player.contract), with the phone's own glide; it then hides at once, already out of sight.
+  state playerUp = false
+  state playerDropped = false
   state playerClosing = false
   state panel = "lyrics"
-  // Over the full player: "lyrics" for the lyrics on the whole screen, "ambient" for the ambience.
+  // Over the full player: "lyrics" for the lyrics on the whole screen.
   state stage = ""
   state stageShown = false
   state stageClosing = false
-  state sceneShift = 0
-  // The scene and colour on screen follow the wanted ones through a short fade to black.
-  state sceneNow = 0
-  state toneNow = ""
-  state veil = false
-  derive sceneWant = sceneOf(now, sceneShift)
   derive now = match queue.at(qi) { case some(t) => onPhone(t, keptRes), case none => noTrack() }
-  resource lyrics = lyrics(now.id) when expanded and (panel == "lyrics" or stage == "lyrics") as shape Lyrics else empty()
+  // Fetched with the track, not when the player opens: arriving mid-slide, they would cost a frame.
+  resource lyrics = lyrics(now.id) when now.id != "" and (panel == "lyrics" or stage == "lyrics") as shape Lyrics else empty()
   mutation dealt as shape Deal then afterDeal
 
   // Sheets and dialogs over the page. A sheet opens at its content's height (at most 60 % of the
@@ -194,6 +212,13 @@ component Ondify
     lastUser = me.id
 
   // --- Navigation ---
+  // A screen rises in once. Its animation then goes: kept, it held the screen in a layer, and a page
+  // in a layer is painted again on every frame of its scroll instead of sliding (30 images a second).
+  state settled = []
+  task settle when not settled.includes(top(nav).id) key=top(nav).id
+    after(300, markSettled)
+  action markSettled
+    settled = settled.concat([top(nav).id]).slice(-64)
   action pickTab(name: string)
     nav = select(nav, name)
   // Android's Back key comes here as the page below: an open sheet or the full player closes first.
@@ -209,8 +234,8 @@ component Ondify
     else
       nav = go(nav, url)
   action open(kind: string, id: string)
-    expanded = false
-    playerPx = 0
+    if expanded and not playerClosing
+      collapse()
     sheet = ""
     sheetShown = false
     sheetDrag = 0
@@ -226,24 +251,31 @@ component Ondify
       nav = back(nav)
 
   // --- The queue ---
+  // Offline, only what is on the phone plays: the queue keeps the downloaded tracks of the list.
   action play(tracks: Track[], i: number, label: string, kind: string, id: string)
-    queue = tracks
-    unshuffled = tracks
-    qi = i
-    at = 0
-    seek = 0
-    paused = false
-    shuffle = false
-    source = label
-    sourceKind = kind
-    sourceId = id
+    if offline and not kept.includes(match tracks.at(i) { case some(t) => t.id, case none => "" })
+      toast = "Ce morceau n'est pas téléchargé : il s'écoute de retour en ligne."
+    else
+      queue = offline ? tracks.filter(t => kept.includes(t.id)) : tracks
+      unshuffled = offline ? tracks.filter(t => kept.includes(t.id)) : tracks
+      qi = offline ? tracks.slice(0, i).filter(t => kept.includes(t.id)).length : i
+      at = 0
+      seek = 0
+      paused = false
+      shuffle = false
+      source = label
+      sourceKind = kind
+      sourceId = id
   action shuffleAll(tracks: Track[], label: string, kind: string, id: string)
-    source = label
-    sourceKind = kind
-    sourceId = id
-    unshuffled = tracks
-    shuffle = true
-    send dealt = shuffle(tracks, "", time.seed + performanceNow())
+    if offline and tracks.filter(t => kept.includes(t.id)).length == 0
+      toast = "Aucun de ces morceaux n'est téléchargé : ils s'écoutent de retour en ligne."
+    else
+      source = label
+      sourceKind = kind
+      sourceId = id
+      unshuffled = offline ? tracks.filter(t => kept.includes(t.id)) : tracks
+      shuffle = true
+      send dealt = shuffle(offline ? tracks.filter(t => kept.includes(t.id)) : tracks, "", time.seed + performanceNow())
   action afterDeal
     match dealt
       case some(d)
@@ -265,10 +297,24 @@ component Ondify
       send dealt = shuffle(queue, now.id, time.seed + performanceNow())
   action cycleRepeat
     repeat = repeat == "off" ? "all" : repeat == "all" ? "one" : "off"
+  // Offline, a track that is not on the phone never starts: Android's player would wait in silence.
   action toggle
-    paused = not paused
+    if paused and offline and not kept.includes(now.id)
+      toast = "Ce morceau n'est pas téléchargé : il s'écoute de retour en ligne."
+    else
+      paused = not paused
+  action goKept(i: number, stay: bool)
+    if i < 0
+      toast = "Plus aucun morceau téléchargé dans cette file."
+    else
+      qi = i
+      at = 0
+      seek = 0
+      paused = stay
   action next
-    if qi + 1 < queue.length
+    if offline
+      goKept(keptNext(queue, kept, qi, repeat != "off"), paused)
+    else if qi + 1 < queue.length
       qi = qi + 1
       at = 0
       seek = 0
@@ -277,17 +323,22 @@ component Ondify
       at = 0
       seek = 0
   action prev
-    if at > 3 or qi == 0
+    if at > 3 or qi == 0 or (offline and keptStep(queue, kept, qi, -1) < 0)
       seekTo(0)
+    else if offline
+      goKept(keptStep(queue, kept, qi, -1), paused)
     else
       qi = qi - 1
       at = 0
       seek = 0
   // The player reports a pause just before the end, as a browser does: the next track plays anyway.
   action ended
-    if repeat == "one"
+    if offline and keptNext(queue, kept, qi, repeat == "all") >= 0
+      goKept(keptNext(queue, kept, qi, repeat == "all"), false)
+    else if offline
+      paused = true
+      at = 0
       fastSeek("player", 0)
-      paused = false
     else if qi + 1 < queue.length
       qi = qi + 1
       at = 0
@@ -305,14 +356,24 @@ component Ondify
   // The time moves the whole app: off the full player, once a second is enough for the bars.
   // After a seek the player still reports where it was for a moment: the bar keeps the chosen time
   // until the player is there, instead of jumping back and forward again.
+  // Hidden, the app hears no end in time: Android releases the player as soon as a track ends in
+  // the background, before the next one is set. So the next track takes over half a second before.
   action ticked(t: number)
-    if heldFor == now.id and max(t - held, held - t) > 0.75
+    if lead and t > 2
+      lead = true
+    else if pageFacts.visibilityState == "hidden" and repeat != "one" and now.durationMs > 0 and t * 1000 >= now.durationMs - 500 and (qi + 1 < queue.length or repeat == "all")
+      lead = true
+      ended()
+    else if heldFor == now.id and max(t - held, held - t) > 0.75
+      lead = false
       heldFor = heldFor
     else
+      lead = false
       heldFor = ""
       if expanded or t < at or t - at >= 1
         at = t
   action seekTo(s: number)
+    lead = false
     held = s
     heldFor = now.id
     at = s
@@ -329,39 +390,42 @@ component Ondify
   action hostPlaying
     paused = false
   action jump(i: number)
-    qi = i
-    at = 0
-    seek = 0
-    paused = false
+    if offline and not kept.includes(match queue.at(i) { case some(t) => t.id, case none => "" })
+      toast = "Ce morceau n'est pas téléchargé : il s'écoute de retour en ligne."
+    else
+      qi = i
+      at = 0
+      seek = 0
+      paused = false
   action moveUp(i: number)
     queue = moved(queue, i, i - 1)
   action moveDown(i: number)
     queue = moved(queue, i, i + 1)
   action expand
     playerClosing = false
+    playerDropped = false
     expanded = true
+    playerUp = true
+    scrollIntoView("player-sheet")
   action expandLyrics
     panel = "lyrics"
     expand()
-  task raise when expanded and playerPx == 0 and not playerClosing key=`${expanded}`
-    after(16, raisePlayer)
-  action raisePlayer
-    playerPx = screen.height
   action collapse
-    playerPx = 0
     playerClosing = true
+    playerUp = false
   task lower when playerClosing key=`${playerClosing}`
-    after(300, hidePlayer)
+    after(330, hidePlayer)
   action hidePlayer
     stage = ""
     stageClosing = false
     expanded = false
+    playerUp = false
     playerClosing = false
-  action releasePlayer(height: number, velocity: number)
-    if velocity <= -300 or height < screen.height * 0.85
-      collapse()
-    else
-      playerPx = screen.height
+    // Out of sight, the player goes back to rest on its sheet for the next opening.
+    scrollIntoView("player-sheet")
+  action dropPlayer
+    playerDropped = true
+    hidePlayer()
   // Pulled down, the bar stops the music and leaves, as on the web.
   action stopPlayer
     paused = true
@@ -372,14 +436,13 @@ component Ondify
     seek = 0
   action playFailed(code: string)
     paused = true
+    if code == "network"
+      online = false
     toast = code == "network" ? "Ce morceau ne se charge pas. Vérifie ta connexion." : "Ce morceau ne se lit pas pour l'instant."
   action openStage(s: string)
     stage = s
     stageShown = false
     stageClosing = false
-    sceneNow = sceneWant
-    toneNow = now.tone
-    veil = false
   task showStage when stage != "" and not stageShown and not stageClosing key=stage
     after(16, raiseStage)
   action raiseStage
@@ -393,18 +456,6 @@ component Ondify
   action endStage
     stageClosing = false
     stage = ""
-  action nextScene
-    sceneShift = sceneShift + 1
-  task turnScene when stage == "ambient" and not veil and (sceneWant != sceneNow or now.tone != toneNow) key=`${sceneWant}-${now.tone}`
-    after(1, dim)
-  action dim
-    veil = true
-  task swapAfter when veil key=`${veil}`
-    after(480, swapScene)
-  action swapScene
-    sceneNow = sceneWant
-    toneNow = now.tone
-    veil = false
   action showPanel(p: string)
     panel = p
   action openSource
@@ -551,12 +602,17 @@ component Ondify
   action downloadOne
     if kept.includes(now.id)
       showModal("confirm-unkeep")
+    else if offline
+      toast = "Le téléchargement demande une connexion."
     else
       toast = "Téléchargement…"
       send fetched = download(me.id, [now], me.api, me.ticket)
   action downloadAll(tracks: Track[])
-    toast = `Téléchargement de ${countText(tracks.filter(t => not kept.includes(t.id)).length)}…`
-    send fetched = download(me.id, tracks.filter(t => not kept.includes(t.id)), me.api, me.ticket)
+    if offline
+      toast = "Le téléchargement demande une connexion."
+    else
+      toast = `Téléchargement de ${countText(tracks.filter(t => not kept.includes(t.id)).length)}…`
+      send fetched = download(me.id, tracks.filter(t => not kept.includes(t.id)), me.api, me.ticket)
   action unkeepNow
     send fetched = removeDownload(now.id)
   action removeKept(id: string)
@@ -652,14 +708,14 @@ component Ondify
                 font-size=13 flex=1
       else
         // No network: a quiet band says so and leads to what still plays.
-        column height=(pageFacts.onLine ? 0 : 56) overflow="hidden" flex-shrink=0 transition="height 260ms ease"
+        column height=(offline ? 56 : 0) overflow="hidden" flex-shrink=0 transition="height 260ms ease"
           role="status" testId="offline-banner"
           row flex=1 align-items="center" gap=12 padding="0 8px 0 16px" background-color="slate"
             view color="muted"
               Icon(name="wifi-slash", size=20)
             column flex=1 min-width=0
               text "Pas de réseau" color="ink" font-size=14 font-weight=600
-              text "Tes morceaux téléchargés se lisent toujours." color="muted" font-size=12 white-space="nowrap" overflow="hidden"
+              text "Tes téléchargements se lisent toujours." color="muted" font-size=12 white-space="nowrap" overflow="hidden"
                 text-overflow="ellipsis"
             if nav.tab != "offline"
               button class=Tap press=pickTab("offline") appearance="none" padding="8px 10px" color="sable" font-size=14
@@ -670,12 +726,12 @@ component Ondify
             column role="tabpanel" id=`panel-${t.name}` position="absolute" inset=0
               for e in t.stack key=e.id
                 column navigationKey=`${e.id}` position="absolute" inset=0 display="flex" flex-direction="column" background-color="page"
-                  animation="appear 220ms ease-out both"
+                  animation=(settled.includes(e.id) ? "none" : "appear 220ms ease-out both")
                   if e.name == "home"
-                    HomeScreen(me=me, rev=rev, now=now, paused=paused, likes=likeIds, kept=kept, account=account, play=play,
+                    HomeScreen(me=me, rev=rev, now=now, paused=paused, likes=likeIds, kept=kept, offline=offline, account=account, play=play,
                       open=open, seeAll=seeAll, save=save, more=more, toggle=toggle, lyrics=expandLyrics)
                   else if e.name == "search"
-                    SearchScreen(me=me, rev=rev, now=now, likes=likeIds, kept=kept, account=account, play=play, open=open,
+                    SearchScreen(me=me, rev=rev, now=now, likes=likeIds, kept=kept, offline=offline, account=account, play=play, open=open,
                       seeAll=seeAll, save=save, more=more)
                   else if e.name == "explore"
                     ExploreScreen(me=me, rev=rev, account=account, open=open, seeAll=seeAll)
@@ -688,11 +744,11 @@ component Ondify
                     AllScreen(me=me, rev=rev, kind=e.params.kind, back=goBack, open=open)
                   else
                     CollectionScreen(me=me, rev=rev, kind=e.params.kind, id=e.params.id, now=now, paused=paused, likes=likeIds,
-                      kept=kept, back=goBack, play=play, shuffle=shuffleAll, toggle=toggle, save=save, more=more,
+                      kept=kept, offline=offline, back=goBack, play=play, shuffle=shuffleAll, toggle=toggle, save=save, more=more,
                       options=playlistOptions, rename=rename, keep=keep, addMany=addMany, moveMany=moveMany,
                       removeMany=askRemove, download=downloadAll)
         if now.id != ""
-          audio id="player" src=audioSrc(me, now, kept) paused=paused currentTime=seek timeupdate=ticked ended=ended
+          audio id="player" src=audioSrc(me, now, kept) paused=paused currentTime=seek loop=(repeat == "one") timeupdate=ticked ended=ended
             metadata=MediaMetadata(title=now.title, artist=now.subtitle, album=source, artwork=media(me, now.art))
             seekto=seekAt previoustrack=prev nexttrack=next pause=hostPaused playing=hostPlaying error=playFailed
           MiniBar(me=me, t=now, paused=paused, liked=likeIds.includes(now.id), at=at, expand=expand, toggle=toggle, next=next,
@@ -705,23 +761,21 @@ component Ondify
               Icon(name=tabIcon(t.name, nav.tab == t.name), size=24)
               text tabLabel(t.name) font-size=11 font-weight=500
 
-        if expanded and now.id != ""
-          column id="player-box" position="absolute" left=0 right=0 bottom=0 height=playerPx box-sizing="border-box"
-            max-height=screen.height overflow="hidden" transition="height -exact-spring(260, 30, 1)" testId="player-box"
+        // Built as soon as a track is loaded and kept below the screen, unpainted (`visibility`): opening only slides it.
+        if now.id != ""
+          column id="player-box" position="absolute" inset=0 translate=`0px ${playerUp ? 0 : screen.height}px`
+            visibility=(playerUp ? "visible" : "hidden")
+            transition=(playerDropped ? "none" : "translate 320ms cubic-bezier(0.32, 0.72, 0, 1), visibility 320ms") testId="player-box"
             FullPlayer(me=me, t=now, queue=queue.map(q => onPhone(q, keptRes)), index=qi, paused=paused, at=at, liked=likeIds.includes(now.id),
               kept=kept.includes(now.id), shuffle=shuffle, repeat=repeat, source=source, panel=panel, lyrics=lyrics,
               lyricsLoading=not current(lyrics), lyricsFailed=failed(lyrics), collapse=collapse, toggle=toggle, next=next,
               prev=prev, seekTo=seekTo, flipShuffle=flipShuffle, cycleRepeat=cycleRepeat, save=save(now),
               more=more(now, "", false, qi, queue.length), download=downloadOne, showPanel=showPanel, jump=jump,
-              moveUp=moveUp, moveDown=moveDown, openSource=openSource, openLyrics=openStage("lyrics"), openAmbient=openStage("ambient"),
-              height=screen.height, top=safeTop, bottom=safeBottom, release=releasePlayer)
+              moveUp=moveUp, moveDown=moveDown, openSource=openSource, openLyrics=openStage("lyrics"),
+              height=screen.height, top=safeTop, bottom=safeBottom, gone=dropPlayer)
         if expanded and now.id != "" and stage == "lyrics"
           LyricsScreen(t=now, at=at, paused=paused, lyrics=lyrics, lyricsLoading=not current(lyrics), lyricsFailed=failed(lyrics),
             top=safeTop, bottom=safeBottom, close=closeStage, toggle=toggle, seekTo=seekTo, shown=stageShown, drop=screen.height)
-        if expanded and now.id != "" and stage == "ambient"
-          Ambient(t=now, tone=(toneNow == "" ? now.tone : toneNow), paused=paused, scene=sceneNow, seed=seedOf(now), shown=stageShown,
-            veil=veil, width=screen.width, height=screen.height, top=safeTop, bottom=safeBottom, close=closeStage, toggle=toggle,
-            shift=nextScene)
 
       if sheet != ""
         column position="absolute" inset=0 justify-content="flex-end" testId="sheet"

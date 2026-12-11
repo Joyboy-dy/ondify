@@ -1,7 +1,6 @@
 // The player's faces: the bar above the tabs and the full screen. The queue itself, the audio
 // element and the lock screen live in the app's root.
 use Me, Track, Lyrics, Line, Icon, Art, media, clock, Tap from "./parts.contract"
-use ShaderState from "@exact/shader"
 
 // The line sung at `ms`: the last one that started, or -1 before the first.
 fn lineAt(lines: Line[], ms: number): number = lines.filter(l => l.timeMs >= 0 and l.timeMs <= ms).length - 1
@@ -89,11 +88,21 @@ component FullPlayer
     moveDown: action
     openSource: action
     openLyrics: action
-    openAmbient: action
     height: number
     top: number
     bottom: number
-    release: action
+    gone: action
+  // The player sits under a clear gap as tall as the screen, in one scroll: pulling it down scrolls, with the
+  // phone's own glide, and coming to rest on the gap closes it. A changing height or a translation fed by the finger
+  // would lay out the whole screen again on every frame.
+  state low = false
+  state inside = false
+  action scrolled(left: number, top: number)
+    low = top < height * 0.5
+    inside = top > height + 1
+  action rested
+    if low
+      gone()
   // While the thumb drags the bar, the bar shows the thumb, not the playing time.
   state scrubbing = false
   state scrubAt = 0
@@ -113,121 +122,130 @@ component FullPlayer
   derive portWidth = match port.frame { case some(f) => f.width, case none => 0 }
   derive sungMiddle = match sung.frame { case some(f) => f.y + f.height / 2, case none => 0 }
   view
-    column position="absolute" left=0 right=0 top=0 height=height box-sizing="border-box" background-color="page"
-      padding-top=top padding-bottom=bottom testId="full-player"
+    column position="absolute" left=0 right=0 top=0 height=height testId="full-player"
       if panel == "lyrics" and lyrics.timed and portWidth > 0
         column id="mini-ruler" position="absolute" top=0 left=0 width=portWidth gap=14 padding-top=12 opacity=0
           pointer-events="none" aria-hidden=true
           for l, i in lyrics.lines key=`${i}-${l.timeMs}`
             view id=`mini-ruler-${i}`
               text l.text font-size=22 font-weight=700
-      column position="absolute" inset=0 background-image=`linear-gradient(to bottom, color-mix(in srgb, ${t.tone} 75%, #121212), #121212 75%)`
-      scroll scrollbar-width="none" flex=1 min-height=0 position="relative" overflow-x="hidden" heightDragFor="player-box" heightrelease=release
-        column padding="8px 20px 32px" gap=16
-          row align-items="center" gap=8
-            button class=Tap press=collapse appearance="none" padding=8 color="ink" aria-label="Réduire le lecteur" testId="collapse"
-              Icon(name="caret-down", size=26)
-            button class=Tap press=openSource appearance="none" flex=1 min-width=0 display="flex" flex-direction="column" align-items="center"
-              text "Lecture depuis" color="ink.soft" font-size=11 font-weight=600
-              text source color="ink" font-size=13 font-weight=600 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
-            button class=Tap press=more appearance="none" padding=8 color="ink" aria-label="Plus d'options" testId="player-more"
-              Icon(name="dots-three-vertical-bold", size=24)
-          row justify-content="center" margin-top=12
-            Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=300, round=false, liked=false)
-          row align-items="center" gap=12 margin-top=12
-            column flex=1 min-width=0 gap=4
-              text t.title color="ink" font-size=22 font-weight=700 white-space="nowrap" overflow="hidden" text-overflow="ellipsis" testId="player-title"
-              text t.subtitle color="ink.soft" font-size=15 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
-            button class=Tap press=save appearance="none" padding=8 color=(liked ? "sable" : "ink")
-              aria-label=(liked ? "Enregistrer dans une playlist" : "Ajouter aux titres likés") testId="player-save"
-              Icon(name=(liked ? "check-circle-fill" : "plus"), size=26)
-          column gap=4
-            input type="range" min=0 max=max(1, t.durationMs / 1000) step=0.25 value=(scrubbing ? scrubAt : at) input=scrub
-              change=seekDone aria-label="Position dans le morceau" width="100%" testId="seek"
-            row justify-content="space-between"
-              text clock((scrubbing ? scrubAt : at) * 1000) color="ink.soft" font-size=12 font-variant-numeric="tabular-nums"
-              text `−${clock(max(0, t.durationMs - (scrubbing ? scrubAt : at) * 1000))}` color="ink.soft" font-size=12 font-variant-numeric="tabular-nums"
-          row align-items="center" justify-content="space-between"
-            button class=Tap press=flipShuffle appearance="none" padding=8 color=(shuffle ? "sable" : "ink")
-              aria-label=(shuffle ? "Désactiver la lecture aléatoire" : "Lecture aléatoire") testId="shuffle"
-              Icon(name="shuffle", size=26)
-            button class=Tap press=prev appearance="none" padding=8 color="ink" aria-label="Morceau précédent" testId="prev"
-              Icon(name="skip-back-fill", size=32)
-            button press=toggle appearance="none" width=68 height=68 border-radius=34 background-color="ink" color="page"
-              display="flex" align-items="center" justify-content="center" aria-label=(paused ? "Lecture" : "Pause") testId="toggle"
-              Icon(name=(paused ? "play-fill" : "pause-fill"), size=32)
-            button class=Tap press=next appearance="none" padding=8 color="ink" aria-label="Morceau suivant" testId="next"
-              Icon(name="skip-forward-fill", size=32)
-            button class=Tap press=cycleRepeat appearance="none" padding=8 color=(repeat == "off" ? "ink" : "sable")
-              aria-label=(repeat == "off" ? "Répéter" : repeat == "all" ? "Répéter ce morceau" : "Ne plus répéter") testId="repeat"
-              Icon(name=(repeat == "one" ? "repeat-once" : "repeat"), size=26)
-          row align-items="center" justify-content="space-between"
-            row gap=4
-              button class=Tap press=download appearance="none" padding=8 color=(kept ? "sable" : "ink")
-                aria-label=(kept ? "Sur cet appareil, retirer" : "Télécharger ce morceau") testId="download"
-                Icon(name=(kept ? "arrow-circle-down-fill" : "download-simple"), size=24)
-              button class=Tap press=openAmbient appearance="none" padding=8 color="ink" aria-label="Mode ambiance" testId="open-ambient"
-                Icon(name="waveform", size=24)
-            row gap=4
-              button class=Tap press=showPanel("lyrics") appearance="none" padding=8 color=(panel == "lyrics" ? "sable" : "ink")
-                aria-label="Paroles" testId="panel-lyrics"
-                Icon(name="quotes", size=24)
-              button class=Tap press=showPanel("queue") appearance="none" padding=8 color=(panel == "queue" ? "sable" : "ink")
-                aria-label="À suivre" testId="panel-queue"
-                Icon(name="queue", size=24)
-          if panel == "lyrics"
-            column padding=20 border-radius=14 background-color=`color-mix(in srgb, ${t.tone} 60%, #121212)` gap=14 testId="lyrics"
+      scroll id="player-port" scrollbar-width="none" position="absolute" inset=0 overflow-x="hidden" overscroll-behavior="contain"
+        scroll-snap-type="y mandatory" scroll=scrolled scrollend=rested
+        column
+          // A tap on the gap closes too, should the player ever rest there without closing.
+          view id="player-gap" height=height flex-shrink=0 scroll-snap-align="start" press=gone
+          column id="player-sheet" position="relative" min-height=height box-sizing="border-box" flex-shrink=0
+            padding-top=top padding-bottom=bottom background-color="page" scroll-snap-align="start" scroll-snap-stop="always"
+            column position="absolute" left=0 right=0 top=0 height=height
+              background-image=`linear-gradient(to bottom, color-mix(in srgb, ${t.tone} 75%, #121212), #121212 75%)`
+            // Positioned, so it paints above the gradient (an absolute box paints over the boxes in flow).
+            column position="relative" padding="8px 20px 32px" gap=16
+              row align-items="center" gap=8
+                button class=Tap press=collapse appearance="none" padding=8 color="ink" aria-label="Réduire le lecteur" testId="collapse"
+                  Icon(name="caret-down", size=26)
+                button class=Tap press=openSource appearance="none" flex=1 min-width=0 display="flex" flex-direction="column" align-items="center"
+                  text "Lecture depuis" color="ink.soft" font-size=11 font-weight=600
+                  text source color="ink" font-size=13 font-weight=600 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                button class=Tap press=more appearance="none" padding=8 color="ink" aria-label="Plus d'options" testId="player-more"
+                  Icon(name="dots-three-vertical-bold", size=24)
+              row justify-content="center" margin-top=12
+                Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=300, round=false, liked=false)
+              row align-items="center" gap=12 margin-top=12
+                column flex=1 min-width=0 gap=4
+                  text t.title color="ink" font-size=22 font-weight=700 white-space="nowrap" overflow="hidden" text-overflow="ellipsis" testId="player-title"
+                  text t.subtitle color="ink.soft" font-size=15 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                button class=Tap press=save appearance="none" padding=8 color=(liked ? "sable" : "ink")
+                  aria-label=(liked ? "Enregistrer dans une playlist" : "Ajouter aux titres likés") testId="player-save"
+                  Icon(name=(liked ? "check-circle-fill" : "plus"), size=26)
+              column gap=4
+                input type="range" min=0 max=max(1, t.durationMs / 1000) step=0.25 value=(scrubbing ? scrubAt : at) input=scrub
+                  change=seekDone aria-label="Position dans le morceau" width="100%" testId="seek"
+                row justify-content="space-between"
+                  text clock((scrubbing ? scrubAt : at) * 1000) color="ink.soft" font-size=12 font-variant-numeric="tabular-nums"
+                  text `−${clock(max(0, t.durationMs - (scrubbing ? scrubAt : at) * 1000))}` color="ink.soft" font-size=12 font-variant-numeric="tabular-nums"
               row align-items="center" justify-content="space-between"
-                text "Paroles" color="ink" font-size=15 font-weight=700
-                if lyrics.lines.length > 0
-                  button class=Tap press=openLyrics appearance="none" padding=6 margin="-6px" color="ink"
-                    aria-label="Afficher les paroles en plein écran" testId="lyrics-full"
-                    Icon(name="arrows-out-simple", size=20)
-              if lyricsFailed and lyrics.lines.length == 0
-                text "Les paroles ne se chargent pas pour l'instant." color="ink.soft"
-              else if lyricsLoading and lyrics.lines.length == 0
-                progress aria-label="Chargement…"
-              else if lyrics.lines.length == 0
-                text "Pas encore de paroles pour ce morceau." color="ink.soft"
-              else if not lyrics.timed
-                for l, i in lyrics.lines key=`${i}`
-                  text l.text color="ink" font-size=20 font-weight=600
+                button class=Tap press=flipShuffle appearance="none" padding=8 color=(shuffle ? "sable" : "ink")
+                  aria-label=(shuffle ? "Désactiver la lecture aléatoire" : "Lecture aléatoire") testId="shuffle"
+                  Icon(name="shuffle", size=26)
+                button class=Tap press=prev appearance="none" padding=8 color="ink" aria-label="Morceau précédent" testId="prev"
+                  Icon(name="skip-back-fill", size=32)
+                button press=toggle appearance="none" width=68 height=68 border-radius=34 background-color="ink" color="page"
+                  display="flex" align-items="center" justify-content="center" aria-label=(paused ? "Lecture" : "Pause") testId="toggle"
+                  Icon(name=(paused ? "play-fill" : "pause-fill"), size=32)
+                button class=Tap press=next appearance="none" padding=8 color="ink" aria-label="Morceau suivant" testId="next"
+                  Icon(name="skip-forward-fill", size=32)
+                button class=Tap press=cycleRepeat appearance="none" padding=8 color=(repeat == "off" ? "ink" : "sable")
+                  aria-label=(repeat == "off" ? "Répéter" : repeat == "all" ? "Répéter ce morceau" : "Ne plus répéter") testId="repeat"
+                  Icon(name=(repeat == "one" ? "repeat-once" : "repeat"), size=26)
+              row align-items="center" justify-content="space-between"
+                row gap=4
+                  button class=Tap press=download appearance="none" padding=8 color=(kept ? "sable" : "ink")
+                    aria-label=(kept ? "Sur cet appareil, retirer" : "Télécharger ce morceau") testId="download"
+                    Icon(name=(kept ? "arrow-circle-down-fill" : "download-simple"), size=24)
+                row gap=4
+                  button class=Tap press=showPanel("lyrics") appearance="none" padding=8 color=(panel == "lyrics" ? "sable" : "ink")
+                    aria-label="Paroles" testId="panel-lyrics"
+                    Icon(name="quotes", size=24)
+                  button class=Tap press=showPanel("queue") appearance="none" padding=8 color=(panel == "queue" ? "sable" : "ink")
+                    aria-label="À suivre" testId="panel-queue"
+                    Icon(name="queue", size=24)
+              if panel == "lyrics"
+                column padding=20 border-radius=14 background-color=`color-mix(in srgb, ${t.tone} 60%, #121212)` gap=14 testId="lyrics"
+                  row align-items="center" justify-content="space-between"
+                    text "Paroles" color="ink" font-size=15 font-weight=700
+                    if lyrics.lines.length > 0
+                      button class=Tap press=openLyrics appearance="none" padding=6 margin="-6px" color="ink"
+                        aria-label="Afficher les paroles en plein écran" testId="lyrics-full"
+                        Icon(name="arrows-out-simple", size=20)
+                  if lyricsFailed and lyrics.lines.length == 0
+                    text "Les paroles ne se chargent pas pour l'instant." color="ink.soft"
+                  else if lyricsLoading and lyrics.lines.length == 0
+                    progress aria-label="Chargement…"
+                  else if lyrics.lines.length == 0
+                    text "Pas encore de paroles pour ce morceau." color="ink.soft"
+                  else if not lyrics.timed
+                    for l, i in lyrics.lines key=`${i}`
+                      text l.text color="ink" font-size=20 font-weight=600
+                  else
+                    row gap=8 height=8 opacity=(pausing ? 1 : 0) transition="opacity 300ms ease" aria-hidden=(not pausing)
+                      aria-label="Pause dans les paroles"
+                      for d in [0, 1, 2] key=`${d}`
+                        view width=8 height=8 border-radius=4 background-color="ink" opacity=0.5
+                    view id="mini-lyrics-port" height=300 position="relative" overflow="hidden"
+                      mask-image="linear-gradient(to bottom, transparent 0%, #000 8%, #000 87%, transparent 100%)"
+                      column id="mini-lyrics-col" position="absolute" top=0 left=0 right=0 gap=14 padding="12px 0 120px"
+                        translate=`0px ${min(0, portHeight * 0.3 - sungMiddle)}px` transition="translate 700ms cubic-bezier(0.22, 1, 0.36, 1)"
+                        for l, i in lyrics.lines key=`${i}-${l.timeMs}`
+                          button class=Tap press=seekTo(l.timeMs / 1000) appearance="none" text-align="left"
+                            text l.text font-size=22 font-weight=700 transition="color 450ms ease"
+                              color=(i == current ? "ink" : i < current ? "ink.soft" : "muted")
               else
-                row gap=8 height=8 opacity=(pausing ? 1 : 0) transition="opacity 300ms ease" aria-hidden=(not pausing)
-                  aria-label="Pause dans les paroles"
-                  for d in [0, 1, 2] key=`${d}`
-                    view width=8 height=8 border-radius=4 background-color="ink" opacity=0.5
-                view id="mini-lyrics-port" height=300 position="relative" overflow="hidden"
-                  mask-image="linear-gradient(to bottom, transparent 0%, #000 8%, #000 87%, transparent 100%)"
-                  column id="mini-lyrics-col" position="absolute" top=0 left=0 right=0 gap=14 padding="12px 0 120px"
-                    translate=`0px ${min(0, portHeight * 0.3 - sungMiddle)}px` transition="translate 700ms cubic-bezier(0.22, 1, 0.36, 1)"
-                    for l, i in lyrics.lines key=`${i}-${l.timeMs}`
-                      button class=Tap press=seekTo(l.timeMs / 1000) appearance="none" text-align="left"
-                        text l.text font-size=22 font-weight=700 transition="color 450ms ease"
-                          color=(i == current ? "ink" : i < current ? "ink.soft" : "muted")
-          else
-            column gap=4 testId="queue"
-              text "En cours" color="ink" font-size=15 font-weight=700
-              row align-items="center" gap=12 padding="6px 0"
-                Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=44, round=false, liked=false)
-                column flex=1 min-width=0
-                  text t.title color="sable" font-size=15 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
-                  text `depuis ${source}` color="muted" font-size=13 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
-              if queue.length > index + 1
-                text "Ensuite" color="ink" font-size=15 font-weight=700 margin-top=12
-              for q, i in queue.slice(index + 1) key=`${q.id}-${i}`
-                row align-items="center" gap=8 padding="4px 0"
-                  button class=Tap press=jump(index + 1 + i) appearance="none" display="flex" flex-direction="row" align-items="center" gap=12
-                    flex=1 min-width=0 text-align="left"
-                    Art(src=media(me, q.art), mosaic=[], tone=q.tone, size=40, round=false, liked=false)
+                column gap=4 testId="queue"
+                  text "En cours" color="ink" font-size=15 font-weight=700
+                  row align-items="center" gap=12 padding="6px 0"
+                    Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=44, round=false, liked=false)
                     column flex=1 min-width=0
-                      text q.title color="ink" font-size=14 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
-                      text q.subtitle color="muted" font-size=12 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
-                  button class=Tap press=moveUp(index + 1 + i) disabled=(i == 0) appearance="none" padding=6 color="muted" aria-label="Monter"
-                    Icon(name="arrow-up", size=18)
-                  button class=Tap press=moveDown(index + 1 + i) disabled=(index + 1 + i >= queue.length - 1) appearance="none" padding=6
-                    color="muted" aria-label="Descendre"
-                    Icon(name="arrow-down", size=18)
+                      text t.title color="sable" font-size=15 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                      text `depuis ${source}` color="muted" font-size=13 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                  if queue.length > index + 1
+                    text "Ensuite" color="ink" font-size=15 font-weight=700 margin-top=12
+                  for q, i in queue.slice(index + 1) key=`${q.id}-${i}`
+                    row align-items="center" gap=8 padding="4px 0"
+                      button class=Tap press=jump(index + 1 + i) appearance="none" display="flex" flex-direction="row" align-items="center" gap=12
+                        flex=1 min-width=0 text-align="left"
+                        Art(src=media(me, q.art), mosaic=[], tone=q.tone, size=40, round=false, liked=false)
+                        column flex=1 min-width=0
+                          text q.title color="ink" font-size=14 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                          text q.subtitle color="muted" font-size=12 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                      button class=Tap press=moveUp(index + 1 + i) disabled=(i == 0) appearance="none" padding=6 color="muted" aria-label="Monter"
+                        Icon(name="arrow-up", size=18)
+                      button class=Tap press=moveDown(index + 1 + i) disabled=(index + 1 + i >= queue.length - 1) appearance="none" padding=6
+                        color="muted" aria-label="Descendre"
+                        Icon(name="arrow-down", size=18)
+      // The status bar keeps the player's colour once the player scrolls under it; the phone's buttons, the page's.
+      view position="absolute" left=0 right=0 top=0 height=top pointer-events="none" opacity=(inside ? 1 : 0)
+        background-color=`color-mix(in srgb, ${t.tone} 75%, #121212)`
+      view position="absolute" left=0 right=0 bottom=0 height=bottom pointer-events="none" background-color="page"
 
 // A box as the layout placed it, read to glide the sung line to its place.
 shape Frame
@@ -308,48 +326,3 @@ component LyricsScreen
             Icon(name=(paused ? "play-fill" : "pause-fill"), size=28)
           text `−${clock(max(0, t.durationMs - (scrubbing ? scrubAt : at) * 1000))}` color="ink.soft" font-size=12
             font-variant-numeric="tabular-nums" width=48 text-align="right"
-
-// The ambience: a scene drawn on the phone's graphics card in the track's colours. The phone can't
-// hear what it plays, so the scene breathes slowly while the music plays and rests when it pauses.
-component Ambient
-  props
-    t: Track
-    tone: string
-    paused: bool
-    scene: number
-    seed: number
-    shown: bool
-    veil: bool
-    width: number
-    height: number
-    top: number
-    bottom: number
-    close: action
-    toggle: action
-    shift: action
-  resource fx = exactSurface("shader") as shape ShaderState
-  view
-    column position="absolute" inset=0 background-color="page" opacity=(shown ? 1 : 0) transition="opacity 420ms ease"
-      testId="ambient"
-      canvas surface=shader(src="assets/ambient/scenes.wgsl", scene=scene, tone=tone, seed=seed, playing=(paused ? 0 : 1),
-        maxFps=30, renderScale=0.45, playbackRate=(paused ? 0.3 : 1)) position="absolute" top=0 left=0 width=width height=height
-        aria-hidden=true
-      // Between two scenes the picture fades through black, as on the web.
-      view position="absolute" inset=0 background-color="black" opacity=(veil ? 1 : 0) transition="opacity 450ms ease"
-        pointer-events="none"
-      column position="absolute" inset=0 box-sizing="border-box" padding-top=top padding-bottom=bottom justify-content="space-between"
-        row align-items="center" justify-content="space-between" padding="8px 12px"
-          button class=Tap press=close appearance="none" padding=8 color="ink" aria-label="Quitter le mode ambiance" testId="ambient-close"
-            Icon(name="caret-down", size=26)
-          button class=Tap press=shift appearance="none" padding=8 color="ink" aria-label="Changer de scène" testId="ambient-scene"
-            Icon(name="shapes", size=24)
-        column gap=16 padding="48px 24px 20px" background-image="linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.55))"
-          if fx.error != ""
-            text "Cette ambiance ne s'affiche pas sur ce téléphone." color="ink.soft" font-size=13 role="alert"
-          row align-items="center" gap=16
-            column flex=1 min-width=0 gap=2
-              text t.title color="ink" font-size=20 font-weight=700 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
-              text t.subtitle color="ink.soft" font-size=15 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
-            button press=toggle appearance="none" width=56 height=56 border-radius=28 background-color="ink" color="page"
-              display="flex" align-items="center" justify-content="center" aria-label=(paused ? "Lecture" : "Pause") testId="ambient-toggle"
-              Icon(name=(paused ? "play-fill" : "pause-fill"), size=28)

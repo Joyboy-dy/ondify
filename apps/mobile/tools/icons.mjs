@@ -11,7 +11,7 @@ const want = {
   Trash: ['regular'], PencilSimple: ['regular'], LinkSimple: ['regular'], Users: ['regular'], User: ['regular'], SignOut: ['regular'],
   MusicNotesSimple: ['regular'], Eye: ['regular'], EyeSlash: ['regular'], LockSimple: ['regular'], ArrowUp: ['regular'], ArrowDown: ['regular'],
   ImageSquare: ['regular'], Copy: ['regular'], SpeakerHigh: ['regular'], SpeakerSlash: ['regular'], CheckSquare: ['fill'], Square: ['regular'],
-  ListChecks: ['regular'], ShareNetwork: ['regular'], Minus: ['regular'], Waveform: ['regular'], Shapes: ['regular'],
+  ListChecks: ['regular'], ShareNetwork: ['regular'], Minus: ['regular'],
   ArrowsOutSimple: ['regular'], ArrowCircleDown: ['fill'],
 };
 const lines = ['// Phosphor icons (MIT, phosphoricons.com), the ones the web uses; generated, viewBox 0 0 256 256.', 'fn iconPath(name: string): string = match name {'];

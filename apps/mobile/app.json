@@ -10,13 +10,16 @@
   "background_color": "#121212",
   "theme_color": "#121212",
   "env": [
-    "API_BASE_URL",
-    "AUDIO_BASE_URL"
+    "API_BASE_URL"
   ],
   "icons": [
     {
       "src": "assets/icon-1024.png",
       "purpose": "any maskable"
+    },
+    {
+      "src": "assets/brand/ondify-symbol-white-square.png",
+      "purpose": "monochrome"
     }
   ],
   "app": {

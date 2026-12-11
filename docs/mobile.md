@@ -13,35 +13,61 @@ choix : `docs/decisions/0002-mobile.md`. Elle n'a aucune partie d'administration
   dit ce qui manque.
 - Le téléphone branché en mode débogage, déverrouillé pour les essais pilotés.
 
-## Essayer contre le serveur de dev
+## Essayer sur le téléphone
 
-1. `bun run dev` à la racine (API sur le port 3191).
-2. `apps/mobile/.env.local` contient `API_BASE_URL=http://127.0.0.1:3191`.
-3. `adb reverse tcp:3191 tcp:3191` : le téléphone joint l'API de l'ordinateur.
-4. `"$BUN" exact.mjs android` construit et installe l'APK, ou `"$BUN" exact.mjs dev --android`
-   pour recharger l'appli à chaque enregistrement.
-5. Se connecter avec un compte de seed (`auditeur@ondify.test`).
+Toutes les constructions parlent au serveur en ligne (`https://ondify.obaxel.com`) : pas d'adresse
+à changer entre un essai et la version à partager, et on se connecte avec son vrai compte.
 
-Le lecteur d'Android refuse les adresses en `http://`. Pour écouter en dev, les morceaux passent
-par un tunnel en `https://` vers un petit relais qui ne laisse passer que l'audio, avec son ticket :
-la connexion, la bibliothèque et les comptes restent sur l'ordinateur.
+1. Charger la clé de signature (plus bas) et construire en `--release`, signé comme la version
+   partagée : `adb install -r` remplace alors l'appli sans effacer la session ni les téléchargements.
+   Une construction de dev porte une autre signature : Android refuse de l'installer par-dessus,
+   et la désinstallation efface tout.
+2. `"$BUN" exact.mjs android --release --no-install`, puis `adb install -r` de l'APK.
 
-1. `bun tools/audio-relay.mjs` (relais sur le port 3192).
-2. `ngrok http 3192`, puis l'adresse donnée dans `.env.local` : `AUDIO_BASE_URL=https://….ngrok-free.dev`.
-3. Reconstruire l'APK. Sans `AUDIO_BASE_URL`, l'audio vient de `API_BASE_URL`, comme en production.
+Seule exception : essayer une route de l'API pas encore déployée. `apps/mobile/.env.local` reçoit
+alors `API_BASE_URL=http://127.0.0.1:3191` (`bun run dev` à la racine, puis
+`adb reverse tcp:3191 tcp:3191`) ; le lecteur d'Android refuse l'audio en `http://`, donc rien ne
+se joue. Supprimer `.env.local` ensuite.
 
-Pour juger la fluidité, construire avec `--release` (`"$BUN" exact.mjs android --release`, avec
-`.env.local` en place) : la construction ordinaire n'est pas optimisée et saccade au défilement.
+La construction de dev n'est pas optimisée et saccade au défilement : la fluidité se juge sur
+une construction `--release`.
 
-Le mode ambiance du web tourne dans le navigateur (WebGL, Three.js). L'appli dessine les siennes
-avec `@exact/shader` : les cinq scènes du web en WGSL dans un seul shader (`assets/ambient/scenes.wgsl` :
-vagues, métal liquide, neige, fourrure, formes), aux couleurs du morceau. Changer de scène change une valeur du shader :
-le canevas n'est jamais recréé, donc l'animation ne repart pas de zéro. Le téléphone n'entend pas ce qu'il joue (Exact ne mesure que le micro),
-donc la scène respire doucement pendant la lecture au lieu de suivre le son. La puce graphique du
-téléphone (Mali) est lente avec les listes indexées dans une boucle et le hasard en nombres entiers :
-les formes y tombaient à 15 images par seconde, d'où des variables par couloir et un hasard en
-nombres flottants. Mesurer une scène sur le téléphone : filmer l'écran (`adb shell screenrecord`)
-et compter les images qui changent.
+## Ce que l'appli fait d'elle-même
+
+- **Réseau.** Exact ne dit rien du réseau sur Android (`onLine` reste vrai en mode avion) :
+  l'appli demande `/api/health` au serveur toutes les 12 s tant qu'elle est affichée, toutes les
+  4 s quand il ne répond plus, et un morceau qui ne charge pas faute de réseau compte aussi. Sans
+  réponse : bande « Pas de réseau », morceaux non téléchargés grisés, lecture et téléchargement
+  limités à ce qui est sur le téléphone.
+- **Arrière-plan.** Android libère le lecteur dès qu'un morceau finit quand l'appli est cachée,
+  avant qu'elle ait pu donner le suivant : cachée, elle passe donc au suivant une demi-seconde
+  avant la fin. « Répéter le morceau » passe par la boucle du lecteur.
+- **Défilement.** Une page qui défile glisse sans être redessinée tant qu'aucun calque ne
+  l'entoure (animation restée posée, opacité ou transformation sur un parent). Sinon chaque image
+  attend le moteur : 30 images par seconde au lieu de 60. L'animation d'entrée d'un écran est donc
+  retirée dès qu'elle a joué.
+- **Lecteur plein écran.** Il est construit dès qu'un morceau est chargé et attend sous l'écran,
+  non dessiné (`visibility`). Un toucher (mini-barre, flèche) le fait glisser : une translation, que
+  le téléphone dessine sans recalculer l'écran. Le doigt, lui, fait défiler sa propre zone, posée sous
+  un vide transparent de la hauteur de l'écran : le téléphone suit le doigt (59 images par seconde
+  mesurées) et l'aimant (`scroll-snap`) le repose sur le lecteur ou sur le vide, qui le ferme.
+  Changer sa hauteur à chaque image recalculait tout l'écran (10 à 15 images par seconde au doigt),
+  et `scrollIntoView(…, behavior="smooth")` plafonne à 30. Au toucher, l'ouverture et la fermeture
+  commencent par deux images plus lentes (33 ms chacune, le temps qu'Exact recalcule l'écran), puis
+  tournent à 60 images par seconde. Son fond dégradé est en position absolue : le contenu doit être positionné aussi
+  (`position="relative"`), sinon le fond se peint par-dessus, comme en CSS.
+- **Notification de lecture.** Exact ne montre que lecture et pause. `tools/android-media-controls.mjs`
+  ajoute précédent et suivant, l'artiste et l'album au code Android d'Exact le temps du build :
+  `apply` avant, `revert` après (voir plus bas). Le symbole blanc de la barre d'état vient de
+  l'icône `monochrome` d'`app.json`, qui doit être carrée : Exact ignore sans rien dire une image
+  qui ne l'est pas (d'où `ondify-symbol-white-square.png`, le symbole officiel avec une marge).
+- **Mesurer.** Images affichées : `adb shell dumpsys SurfaceFlinger --frametimeline -all` (calque
+  `com.obaxel.ondify`) après un `adb shell input swipe`. Temps de calcul : `adb shell simpleperf
+  record --app com.obaxel.ondify --duration 3` (l'APK accepte le profilage), puis
+  `simpleperf report --sort comm,dso`.
+
+Le mode ambiance reste sur le web : l'appli ne l'a pas (trop lourd pour un téléphone, qui
+n'entend pas non plus ce qu'il joue).
 
 L'interface reprend celle du web avec les éléments natifs d'Exact : UI SDK est une bibliothèque
 pour le navigateur (React), elle ne tourne pas dans l'appli. Les styles partagés (`Field`,
@@ -49,13 +75,18 @@ pour le navigateur (React), elle ne tourne pas dans l'appli. Les styles partagé
 
 ## Construire l'APK de production
 
-Sans `.env.local` (le renommer le temps de la construction), l'appli joint
-`https://ondify.obaxel.com` :
+Sans `apps/mobile/.env.local`, l'appli joint `https://ondify.obaxel.com`. Chaque version partagée
+augmente `EXACT_BUILD_NUMBER` (sinon Android refuse la mise à jour) :
 
 ```bash
-EXACT_VERSION=1.0.0 EXACT_BUILD_NUMBER=1 EXACT_UPDATE_TRUST=production \
+"$BUN" tools/android-media-controls.mjs apply
+EXACT_VERSION=1.0.1 EXACT_BUILD_NUMBER=7 EXACT_UPDATE_TRUST=production \
   "$BUN" exact.mjs android --release --no-install --json
+"$BUN" tools/android-media-controls.mjs revert
 ```
+
+`revert` remet le code d'Exact tel quel, même après un build raté : le lancer à chaque fois
+(`git -C .exact/checkout status --short` ne doit plus rien lister).
 
 L'APK sort dans `target/android/app/outputs/apk/release/app-release.apk`. Sans clé, il est signé
 avec la clé de débogage d'Android : il s'installe à la main (`adb install -r <apk>`), pas sur le

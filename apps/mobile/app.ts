@@ -2,11 +2,9 @@
 // Every answer is flattened into the view's shapes: no null, "" or -1 when a value is missing.
 import type { Answer, Result, Sources, Storage, Store } from './app.contract.d.ts';
 
-// The Ondify server, fixed at build: .env.local names the dev one.
+// Every build talks to the production server; API_BASE_URL in .env.local only to try an API route
+// before it is deployed (docs/mobile.md).
 const API = import.meta.env.API_BASE_URL ?? 'https://ondify.obaxel.com';
-// Android's player refuses http://, so a dev build streams through an https relay (docs/mobile.md).
-const AUDIO_SET = import.meta.env.AUDIO_BASE_URL ?? '';
-const AUDIO = AUDIO_SET.trim() || API;
 const SESSION = 'session';
 const OFFLINE_DIR = 'app:/data/offline';
 const INDEX = `${OFFLINE_DIR}/index.json`;
@@ -191,7 +189,7 @@ async function clearOffline(storage: Storage) {
 
 const sources: Sources = {
   me: async (_args, store) => {
-    const none = { signedIn: false, id: '', name: '', email: '', role: '', api: API, audio: AUDIO, ticket: '' };
+    const none = { signedIn: false, id: '', name: '', email: '', role: '', api: API, ticket: '' };
     if (!store.get(SESSION)) return none;
     const session = await call<{ user: { id: string; name: string; email: string; role: string } } | null>(
       store,
@@ -203,7 +201,7 @@ const sources: Sources = {
     if (!session?.user) return none;
     const { ticket } = await call<{ ticket: string }>(store, '/media-ticket');
     const u = session.user;
-    return { signedIn: true, id: u.id, name: u.name, email: u.email, role: u.role ?? '', api: API, audio: AUDIO, ticket };
+    return { signedIn: true, id: u.id, name: u.name, email: u.email, role: u.role ?? '', api: API, ticket };
   },
 
   signIn: async ([email, password], store) => {
@@ -251,6 +249,7 @@ const sources: Sources = {
   home: async (_args, store) => {
     const h = await call<{
       recent: ApiTrack[];
+      picks: { id: string; name: string; tracks: ApiTrack[] } | null;
       ai: { id: string; trackCount: number; tracks: ApiTrack[] } | null;
       categories: ApiCategory[];
       genres: ApiGenre[];
@@ -259,6 +258,9 @@ const sources: Sources = {
     }>(store, '/home');
     return {
       recent: h.recent.map(track),
+      picksId: h.picks?.id ?? '',
+      picksName: h.picks?.name ?? '',
+      picksTracks: (h.picks?.tracks ?? []).map(track),
       aiId: h.ai?.id ?? '',
       aiCount: h.ai?.trackCount ?? 0,
       aiTracks: (h.ai?.tracks ?? []).map(track),
@@ -476,6 +478,16 @@ const sources: Sources = {
       .sort((p, q) => p[0] - q[0])
       .map(([, t]) => t);
     return { tracks: [...head, ...rest] };
+  },
+
+  /** Whether the server answers: Android gives the app no network state, so the app asks. */
+  reach: async () => {
+    try {
+      const res = await fetch(`${API}/api/health`, { exactTimeout: 5000 });
+      return { ok: res.ok, error: '' };
+    } catch {
+      return { ok: false, error: '' };
+    }
   },
 
   offline: async ([user], _store, storage) => {
