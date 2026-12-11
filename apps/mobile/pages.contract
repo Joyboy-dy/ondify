@@ -1,0 +1,523 @@
+// The listening screens. Each owns its reads; what changes the player, the library or the
+// route goes up through its actions, so one place keeps them in step.
+use Me, Track, Tile, Home, Explore, Found, Page, Collection, Kept, Icon, Art, Face, Field, TileRow, TileCard, GenreTile, TrackRow, SectionTitle, media, clock, countText, ambient, Shelf, Outlined, Tap from "./parts.contract"
+
+fn kindLabel(kind: string): string = (kind == "playlists" ? "Playlists" : kind == "categories" ? "Catégories" : kind == "artists" ? "Artistes" : "Genres")
+fn emptyKind(kind: string): string = (kind == "playlists" ? "Aucune playlist pour l'instant." : kind == "categories" ? "Aucune catégorie pour l'instant." : kind == "artists" ? "Aucun artiste pour l'instant." : "Aucun genre pour l'instant.")
+fn pageRange(page: number, size: number, total: number): string = `${(page - 1) * size + 1}–${min(page * size, total)} sur ${total}`
+fn megabytes(bytes: number): string = `${round(bytes / 100000) / 10} Mo`
+
+// The logo and the account button, at the top of each tab.
+component TopBar
+  props
+    me: Me
+    account: action
+  view
+    row align-items="center" justify-content="space-between" padding="12px 16px 4px"
+      image "assets/brand/ondify-logo-primary-white.svg" alt="Ondify" width=77 height=28
+      button class=Tap press=account appearance="none" width=36 height=36 border-radius=18 aria-label="Mon compte" testId="account"
+        Face(me=me, size=36)
+
+component PageError
+  props
+    retry: action
+  view
+    column align-items="center" gap=12 padding="48px 24px" text-align="center"
+      text "Cette page ne s'affiche pas" color="ink" font-size=17 font-weight=600
+      text "Vérifie ta connexion. Les morceaux téléchargés se lisent quand même, dans Hors ligne." color="muted" font-size=14
+      button press=retry class=Outlined testId="retry"
+        text "Réessayer"
+
+component HomeScreen
+  props
+    me: Me
+    rev: number
+    now: Track
+    paused: bool
+    likes: string[]
+    kept: string[]
+    account: action
+    play: action
+    open: action
+    seeAll: action
+    save: action
+    more: action
+    toggle: action
+    lyrics: action
+  resource home = home(rev) as shape Home else empty()
+  action retry
+    refresh home
+  view
+    scroll id="home-scroll" flex=1 min-height=0 overflow-x="hidden"
+      TopBar(me=me, account=account)
+      column padding="0 16px 24px"
+        if failed(home) and home.recent.length == 0
+          PageError(retry=retry)
+        else if not current(home) and home.recent.length == 0
+          column padding=48 align-items="center"
+            progress aria-label="Chargement…"
+        else if home.recent.length == 0
+          column gap=8 padding="32px 0"
+            text "Accueil" role="heading" aria-level=1 color="ink" font-size=28 font-weight=500
+            text "Rien à écouter pour l'instant. Les morceaux apparaîtront ici dès qu'ils seront ajoutés." color="muted"
+        else
+          if now.id != ""
+            row gap=12 align-items="center" margin-top=16 padding=10 border-radius=12 background-color="slate" testId="resume"
+              Art(src=media(me, now.art), mosaic=[], tone=now.tone, size=64, round=false, liked=false)
+              column flex=1 min-width=0 gap=2
+                text (paused ? "Reprendre" : "En cours") color="sable" font-size=12 font-weight=600
+                text now.title color="ink" font-size=15 font-weight=600 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                text `${now.subtitle} · ${clock(now.durationMs)}` color="muted" font-size=13 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+              button class=Tap press=lyrics appearance="none" width=40 height=40 border-radius=20 color="ink" display="flex"
+                align-items="center" justify-content="center" flex-shrink=0 aria-label="Lire les paroles" testId="resume-lyrics"
+                Icon(name="quotes", size=22)
+              button press=toggle appearance="none" width=44 height=44 border-radius=22 background-color="sable" color="on-sable"
+                display="flex" align-items="center" justify-content="center" flex-shrink=0
+                aria-label=(paused ? "Reprendre" : "Pause") testId="resume-toggle"
+                Icon(name=(paused ? "play-fill" : "pause-fill"), size=22)
+          SectionTitle(title="Ajoutés récemment", more=false, open=seeAll("categories"))
+          scroll flex="none" overflow-x="auto" overflow-y="hidden" scrollbar-width="none" margin="0 -16px"
+            row gap=12 padding="0 16px"
+              for t, i in home.recent key=t.id
+                button class=Tap press=play(home.recent, i, "Ajoutés récemment", "", "") appearance="none" display="flex"
+                  flex-direction="column" gap=8 width=140 flex-shrink=0 text-align="left" testId=`recent-${t.id}`
+                  Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=140, round=false, liked=false)
+                  column gap=2 width="100%"
+                    text t.title color=(now.id == t.id ? "sable" : "ink") font-size=14 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                    text t.subtitle color="muted" font-size=12 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+          if home.shared.length > 0
+            SectionTitle(title="Partagées par tes proches", more=false, open=seeAll("playlists"))
+            scroll flex="none" overflow-x="auto" overflow-y="hidden" scrollbar-width="none" margin="0 -16px"
+              row gap=12 padding="0 16px"
+                for p in home.shared key=p.id
+                  TileCard(tile=p, me=me, open=open("playlist", p.id))
+          if home.categories.length > 0
+            SectionTitle(title="Catégories", more=true, open=seeAll("categories"))
+            row flex-wrap="wrap" gap=10
+              for c in home.categories key=c.id
+                GenreTile(tile=c, me=me, open=open("category", c.id))
+          if home.genres.length > 0
+            SectionTitle(title="Genres", more=true, open=seeAll("genres"))
+            row flex-wrap="wrap" gap=10
+              for g in home.genres key=g.id
+                GenreTile(tile=g, me=me, open=open("genre", g.id))
+          if home.aiId != ""
+            SectionTitle(title=`Catégorie IA · ${countText(home.aiCount)}`, more=true, open=open("category", home.aiId))
+            column
+              for t, i in home.aiTracks key=t.id
+                TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=kept.includes(t.id),
+                  selecting=false, selected=false, play=play(home.aiTracks, i, "Catégorie IA", "category", home.aiId),
+                  save=save(t), more=more(t, "", false, i, home.aiTracks.length), pick=play(home.aiTracks, i, "Catégorie IA", "category", home.aiId),
+                  hold=more(t, "", false, i, home.aiTracks.length))
+          if home.artists.length > 0
+            SectionTitle(title="Artistes", more=true, open=seeAll("artists"))
+            column
+              for a in home.artists key=a.id
+                TileRow(tile=a, me=me, open=open("artist", a.id))
+
+component SearchScreen
+  props
+    me: Me
+    rev: number
+    now: Track
+    likes: string[]
+    kept: string[]
+    account: action
+    play: action
+    open: action
+    seeAll: action
+    save: action
+    more: action
+  state draft = ""
+  state query = ""
+  state kind = "all"
+  resource found = search(query) as shape Found else empty()
+  resource browse = explore(rev) as shape Explore else empty()
+  derive label = `Recherche « ${query.trim()} »`
+  derive nothing = found.tracks.length == 0 and found.artists.length == 0 and found.categories.length == 0 and found.genres.length == 0
+  action type(v: string)
+    draft = v
+  task settle when draft != query key=draft
+    after(250, commit)
+  action commit
+    query = draft
+    kind = "all"
+  action clear
+    draft = ""
+    query = ""
+  action show(k: string)
+    kind = k
+  view
+    scroll id="search-scroll" flex=1 min-height=0 overflow-x="hidden"
+      TopBar(me=me, account=account)
+      column padding="8px 16px 24px" gap=12
+        text "Que veux-tu écouter ?" role="heading" aria-level=1 color="ink" font-size=28 font-weight=500 margin-top=8
+        row align-items="center" gap=8 padding="0 12px" height=48 border-radius=10 background-color="ink" color="page"
+          Icon(name="magnifying-glass-bold", size=20)
+          input type="search" value=draft input=type submit=commit placeholder="Un titre, un artiste, un genre"
+            aria-label="Rechercher" border="none" flex=1 min-width=0 color="page" background-color="ink" font-size=16
+            enterkeyhint="search" testId="search-field"
+          if draft != ""
+            button class=Tap press=clear appearance="none" padding=6 aria-label="Effacer" color="page"
+              Icon(name="x-bold", size=18)
+        if query.trim() == ""
+          SectionTitle(title="Parcourir les genres", more=true, open=seeAll("genres"))
+          row flex-wrap="wrap" gap=10
+            for g in browse.genres.slice(0, 8) key=g.id
+              GenreTile(tile=g, me=me, open=open("genre", g.id))
+        else if not current(found)
+          column padding=32 align-items="center"
+            progress aria-label="Chargement…"
+        else if nothing
+          text "Rien trouvé. Vérifie l'orthographe ou essaie un autre mot." color="muted" margin-top=16 testId="search-empty"
+        else
+          text `Résultats pour « ${query.trim()} »` color="ink" font-size=18 font-weight=600 margin-top=8
+          if found.bestKind == ""
+            text "Aucun artiste ni morceau ne porte exactement ce nom : voici ce qui s'en approche." color="muted" font-size=13
+          scroll flex="none" overflow-x="auto" overflow-y="hidden" scrollbar-width="none" margin="0 -16px"
+            row role="tablist" gap=8 padding="0 16px"
+              for k in ["all", "tracks", "artists", "categories", "genres"].filter(k => k == "all" or (k == "tracks" ? found.tracks.length > 0 : k == "artists" ? found.artists.length > 0 : k == "categories" ? found.categories.length > 0 : found.genres.length > 0)) key=k
+                button class=Tap role="tab" aria-selected=(kind == k) press=show(k) appearance="none" padding="6px 14px"
+                  border-radius=16 background-color=(kind == k ? "ink" : "slate") color=(kind == k ? "page" : "ink")
+                  font-size=13 font-weight=500 flex-shrink=0 testId=`kind-${k}`
+                  text (k == "all" ? "Tout" : k == "tracks" ? "Morceaux" : k == "artists" ? "Artistes" : k == "categories" ? "Catégories" : "Genres")
+          if kind == "all"
+            for a in found.bestArtist key=a.id
+              SectionTitle(title="Meilleur résultat", more=false, open=show("all"))
+              button class=Tap press=open("artist", a.id) appearance="none" display="flex" flex-direction="column" gap=10 padding=16
+                border-radius=12 background-color="slate" align-items="flex-start" testId="best"
+                Art(src=media(me, a.art), mosaic=[], tone=a.tone, size=88, round=true, liked=false)
+                text a.name color="ink" font-size=22 font-weight=600
+                text "Artiste" color="muted" font-size=13
+            for t in found.bestTrack key=t.id
+              SectionTitle(title="Meilleur résultat", more=false, open=show("all"))
+              button class=Tap press=play(found.bestTrack, 0, label, "", "") appearance="none" display="flex" flex-direction="column"
+                gap=10 padding=16 border-radius=12 background-color="slate" align-items="flex-start" aria-label=`Écouter « ${t.title} »` testId="best"
+                Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=88, round=false, liked=false)
+                text t.title color="ink" font-size=22 font-weight=600
+                text `Morceau · ${t.subtitle}` color="muted" font-size=13
+          if (kind == "all" or kind == "tracks") and found.tracks.length > 0
+            SectionTitle(title="Morceaux", more=(kind == "all" and found.tracks.length > (found.bestKind == "" ? 5 : 4)), open=show("tracks"))
+            for t, i in (kind == "all" ? found.tracks.slice(0, found.bestKind == "" ? 5 : 4) : found.tracks) key=t.id
+              TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=kept.includes(t.id),
+                selecting=false, selected=false, play=play(found.tracks, i, label, "", ""), save=save(t),
+                more=more(t, "", false, i, found.tracks.length), pick=play(found.tracks, i, label, "", ""), hold=more(t, "", false, i, found.tracks.length))
+          if (kind == "all" or kind == "artists") and found.artists.length > 0
+            SectionTitle(title="Artistes", more=(kind == "all" and found.artists.length > 6), open=show("artists"))
+            for a in (kind == "all" ? found.artists.slice(0, 6) : found.artists) key=a.id
+              TileRow(tile=a, me=me, open=open("artist", a.id))
+          if (kind == "all" or kind == "categories") and found.categories.length > 0
+            SectionTitle(title="Catégories", more=(kind == "all" and found.categories.length > 4), open=show("categories"))
+            row flex-wrap="wrap" gap=10
+              for c in (kind == "all" ? found.categories.slice(0, 4) : found.categories) key=c.id
+                GenreTile(tile=c, me=me, open=open("category", c.id))
+          if (kind == "all" or kind == "genres") and found.genres.length > 0
+            SectionTitle(title="Genres", more=(kind == "all" and found.genres.length > 4), open=show("genres"))
+            row flex-wrap="wrap" gap=10
+              for g in (kind == "all" ? found.genres.slice(0, 4) : found.genres) key=g.id
+                GenreTile(tile=g, me=me, open=open("genre", g.id))
+
+component ExploreScreen
+  props
+    me: Me
+    rev: number
+    account: action
+    open: action
+    seeAll: action
+  resource ex = explore(rev) as shape Explore else empty()
+  action retry
+    refresh ex
+  view
+    scroll id="explore-scroll" flex=1 min-height=0 overflow-x="hidden"
+      TopBar(me=me, account=account)
+      column padding="8px 16px 24px"
+        text "Explorer" role="heading" aria-level=1 color="ink" font-size=28 font-weight=500 margin-top=8
+        text "Les genres, les catégories et les artistes de la bibliothèque." color="muted" font-size=14 margin-top=4
+        if failed(ex) and ex.genres.length == 0 and ex.categories.length == 0
+          PageError(retry=retry)
+        else if not current(ex) and ex.genres.length == 0
+          column padding=48 align-items="center"
+            progress aria-label="Chargement…"
+        else if ex.genres.length == 0 and ex.categories.length == 0 and ex.artists.length == 0
+          text "Rien à explorer pour l'instant : les genres, catégories et artistes apparaîtront ici avec les premiers morceaux." color="muted" margin-top=24
+        else
+          if ex.genres.length > 0
+            SectionTitle(title="Genres", more=(ex.genreTotal > ex.genres.length), open=seeAll("genres"))
+            row flex-wrap="wrap" gap=10
+              for g in ex.genres key=g.id
+                GenreTile(tile=g, me=me, open=open("genre", g.id))
+          if ex.categories.length > 0
+            SectionTitle(title="Catégories", more=(ex.categoryTotal > ex.categories.length), open=seeAll("categories"))
+            row flex-wrap="wrap" gap=10
+              for c in ex.categories key=c.id
+                GenreTile(tile=c, me=me, open=open("category", c.id))
+          if ex.artists.length > 0
+            SectionTitle(title="Artistes", more=(ex.artistTotal > ex.artists.length), open=seeAll("artists"))
+            for a in ex.artists key=a.id
+              TileRow(tile=a, me=me, open=open("artist", a.id))
+
+// One kind, paged and searchable: the library's tabs and every "Tout voir".
+component BrowseList
+  props
+    me: Me
+    rev: number
+    kind: string
+    open: action
+  state draft = ""
+  state q = ""
+  state page = 1
+  resource list = browse(kind, q, page, rev) as shape Page else empty()
+  action type(v: string)
+    draft = v
+  task settle when draft != q key=draft
+    after(250, commit)
+  action commit
+    q = draft
+    page = 1
+  action go(p: number)
+    page = p
+  view
+    column gap=8
+      input class=Field type="search" value=draft input=type submit=commit placeholder="Chercher par nom" aria-label="Chercher par nom"
+        height=44 testId=`browse-${kind}-field`
+      if not current(list) and list.rows.length == 0
+        column padding=32 align-items="center"
+          progress aria-label="Chargement…"
+      else if list.rows.length == 0
+        text (q.trim() == "" ? emptyKind(kind) : `Rien ne correspond à « ${q.trim()} ».`) color="muted" padding="16px 0"
+      else if kind == "genres"
+        row flex-wrap="wrap" gap=10 margin-top=8
+          for g in list.rows key=g.id
+            GenreTile(tile=g, me=me, open=open("genre", g.id))
+      else
+        for r in list.rows key=`${r.kind}-${r.id}`
+          TileRow(tile=r, me=me, open=open(r.kind, r.id))
+      if list.total > list.pageSize
+        row align-items="center" justify-content="space-between" padding="12px 0"
+          button class=Tap press=go(page - 1) disabled=(page <= 1) appearance="none" padding=10 color="ink" aria-label="Page précédente"
+            Icon(name="caret-left", size=18)
+          text pageRange(page, list.pageSize, list.total) color="muted" font-size=13
+          button class=Tap press=go(page + 1) disabled=(page * list.pageSize >= list.total) appearance="none" padding=10 color="ink" aria-label="Page suivante"
+            Icon(name="caret-right", size=18)
+
+component LibraryScreen
+  props
+    me: Me
+    rev: number
+    account: action
+    open: action
+    create: action
+  state kind = "all"
+  resource shelf = shelf(rev) as shape Shelf else empty()
+  action show(k: string)
+    kind = k
+  view
+    scroll id="library-scroll" flex=1 min-height=0 overflow-x="hidden"
+      TopBar(me=me, account=account)
+      column padding="8px 16px 24px" gap=12
+        row align-items="center" justify-content="space-between" margin-top=8
+          text "Bibliothèque" role="heading" aria-level=1 color="ink" font-size=28 font-weight=500
+          button class=Tap press=create appearance="none" padding=8 color="ink" aria-label="Nouvelle playlist" testId="new-playlist"
+            Icon(name="plus", size=24)
+        scroll flex="none" overflow-x="auto" overflow-y="hidden" scrollbar-width="none" margin="0 -16px"
+          row role="tablist" gap=8 padding="0 16px"
+            for k in ["all", "playlists", "categories", "artists"] key=k
+              button class=Tap role="tab" aria-selected=(kind == k) press=show(k) appearance="none" padding="6px 14px" border-radius=16
+                background-color=(kind == k ? "ink" : "slate") color=(kind == k ? "page" : "ink") font-size=13 font-weight=500
+                flex-shrink=0 testId=`library-${k}`
+                text (k == "all" ? "Tout" : kindLabel(k))
+        if kind == "all"
+          if not current(shelf) and shelf.items.length == 0
+            column padding=32 align-items="center"
+              progress aria-label="Chargement…"
+          else
+            for t in shelf.items key=`${t.kind}-${t.id}`
+              TileRow(tile=t, me=me, open=open(t.kind, t.id))
+            if shelf.items.length <= 1
+              text "Les catégories et les artistes apparaîtront ici avec les premiers morceaux." color="muted" font-size=14
+        else
+          BrowseList(me=me, rev=rev, kind=kind, open=open)
+
+component AllScreen
+  props
+    me: Me
+    rev: number
+    kind: string
+    back: action
+    open: action
+  view
+    column flex=1 min-height=0
+      row align-items="center" gap=8 padding="8px 8px"
+        button class=Tap press=back appearance="none" padding=8 color="ink" aria-label="Retour" testId="back"
+          Icon(name="caret-left", size=24)
+        text kindLabel(kind) role="heading" aria-level=1 color="ink" font-size=22 font-weight=600
+      scroll flex=1 min-height=0 overflow-x="hidden"
+        column padding="0 16px 24px"
+          BrowseList(me=me, rev=rev, kind=kind, open=open)
+
+component CollectionScreen
+  props
+    me: Me
+    rev: number
+    kind: string
+    id: string
+    now: Track
+    paused: bool
+    likes: string[]
+    kept: string[]
+    back: action
+    play: action
+    shuffle: action
+    toggle: action
+    save: action
+    more: action
+    options: action
+    rename: action
+    keep: action
+    addMany: action
+    moveMany: action
+    removeMany: action
+    download: action
+  resource page = collection(kind, id, rev) as shape Collection else empty()
+  state selecting = false
+  state picked = []
+  state draft = ""
+  state editing = false
+  derive here = now.id != "" and page.tracks.filter(t => t.id == now.id).length > 0
+  derive allKept = page.tracks.length > 0 and page.tracks.filter(t => not kept.includes(t.id)).length == 0
+  action startSelect(t: Track)
+    selecting = true
+    picked = [t.id]
+  action pick(id: string)
+    picked = picked.includes(id) ? picked.filter(p => p != id) : picked.concat([id])
+  action stopSelect
+    selecting = false
+    picked = []
+  action edit(v: string)
+    draft = v
+  action beginEdit
+    draft = page.name
+    editing = true
+  action endEdit(v: string)
+    editing = false
+    if draft.trim() != "" and draft.trim() != page.name
+      rename(page.id, draft.trim())
+  action retry
+    refresh page
+  action playAll
+    if here
+      toggle()
+    else
+      play(page.tracks, 0, page.name, page.kind, page.id)
+  view
+    column flex=1 min-height=0 position="relative"
+      scroll flex=1 min-height=0 overflow-x="hidden"
+        column background-image=(page.kind == "liked" ? ambient("#8a4a32") : ambient(page.tone)) padding="56px 16px 20px" gap=14
+          align-items="center"
+          Art(src=media(me, page.art), mosaic=page.mosaic.map(m => media(me, m)), tone=page.tone, size=200, round=page.round,
+            liked=(page.kind == "liked"))
+          column width="100%" gap=6
+            text page.label color="ink.soft" font-size=12 font-weight=600
+            if page.mine and page.kind == "playlist"
+              input value=(editing ? draft : page.name) input=edit focus=beginEdit change=endEdit maxlength=60
+                border="none" background-color="transparent" color="ink" font-size=30 font-weight=700 padding=0
+                aria-label="Renommer" testId="playlist-name"
+            else
+              text page.name role="heading" aria-level=1 color="ink" font-size=30 font-weight=700
+            text page.detail color="ink.soft" font-size=13
+            if page.bio != ""
+              text page.bio color="ink.soft" font-size=14 margin-top=6
+            if page.links.length > 0
+              text page.links.join(" · ") color="muted" font-size=12
+        column padding="8px 16px 24px"
+          if page.gone
+            column gap=8 padding="32px 0"
+              text "Introuvable" color="ink" font-size=20 font-weight=600
+              text (page.kind == "playlist" ? "Cette playlist a été supprimée, ou elle n'est plus partagée." : page.kind == "artist" ? "Cet artiste a été supprimé." : page.kind == "genre" ? "Ce genre a été supprimé." : "Cette catégorie a été supprimée.") color="muted"
+          else if failed(page) and page.name == ""
+            PageError(retry=retry)
+          else if not current(page) and page.name == ""
+            column padding=48 align-items="center"
+              progress aria-label="Chargement…"
+          else
+            row align-items="center" gap=12 padding="8px 0"
+              if page.tracks.length > 0
+                button press=playAll appearance="none" width=52 height=52
+                  border-radius=26 background-color="sable" color="on-sable" display="flex" align-items="center" justify-content="center"
+                  aria-label=(here ? (paused ? "Reprendre" : "Pause") : "Tout lire") testId="play-all"
+                  Icon(name=(here and not paused ? "pause-fill" : "play-fill"), size=24)
+              if page.tracks.length > 1
+                button class=Tap press=shuffle(page.tracks, page.name, page.kind, page.id) appearance="none" padding=8 color="ink"
+                  aria-label="Lecture aléatoire" testId="shuffle-all"
+                  Icon(name="shuffle", size=24)
+              if page.tracks.length > 0
+                button class=Tap press=download(page.tracks) appearance="none" padding=8 color=(allKept ? "sable" : "ink")
+                  aria-label=(allKept ? "Sur cet appareil" : "Télécharger") disabled=allKept testId="download-all"
+                  Icon(name=(allKept ? "check-circle-fill" : "download-simple"), size=24)
+              if page.kind == "playlist" and not page.mine
+                button class=Tap press=keep(page.id, not page.saved) appearance="none" padding=8 color=(page.saved ? "sable" : "ink")
+                  aria-label=(page.saved ? "Retirer de ta bibliothèque" : "Ajouter à ta bibliothèque") testId="keep"
+                  Icon(name=(page.saved ? "check-circle-fill" : "plus"), size=24)
+              view flex=1
+              if page.kind == "playlist" and page.mine
+                button class=Tap press=options(page) appearance="none" padding=8 color="ink" aria-label="Plus d'options" testId="playlist-more"
+                  Icon(name="dots-three-vertical-bold", size=24)
+            if page.tracks.length == 0
+              text (page.kind == "liked" ? "Aucun titre liké pour l'instant. Le + d'un morceau, ou son menu, l'ajoute ici." : page.kind == "playlist" ? (page.mine ? "Cette playlist est vide. Ajoute des morceaux depuis leur menu, avec « Ajouter à une playlist »." : "Cette playlist est vide pour l'instant.") : page.kind == "artist" ? "Rien à écouter de cet artiste pour l'instant." : page.kind == "genre" ? "Rien à écouter dans ce genre pour l'instant." : "Rien à écouter dans cette catégorie pour l'instant.")
+                color="muted" padding="16px 0"
+            for t, i in page.tracks key=t.id
+              TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=kept.includes(t.id),
+                selecting=selecting, selected=picked.includes(t.id), play=play(page.tracks, i, page.name, page.kind, page.id),
+                save=save(t), more=more(t, (page.mine ? page.id : ""), page.mine, i, page.tracks.length), pick=pick(t.id), hold=startSelect(t))
+      row position="absolute" top=0 left=0 right=0 padding="8px 8px" align-items="center" gap=8
+        button class=Tap press=back appearance="none" width=40 height=40 border-radius=20 background-color="shade" color="ink"
+          display="flex" align-items="center" justify-content="center" aria-label="Retour" testId="back"
+          Icon(name="caret-left", size=22)
+      if selecting
+        row position="absolute" left=12 right=12 bottom=12 align-items="center" gap=6 padding="8px 10px" border-radius=12
+          background-color="glass" testId="selection-bar"
+          button class=Tap press=stopSelect appearance="none" padding=6 color="ink" aria-label="Annuler la sélection"
+            Icon(name="x-bold", size=20)
+          text `${picked.length}` aria-label=countText(picked.length) color="ink" font-size=16 font-weight=600 flex=1 min-width=0 white-space="nowrap"
+            overflow="hidden" text-overflow="ellipsis"
+          button press=addMany(picked) disabled=(picked.length == 0) class=Outlined height=36 padding="0 12px" flex-shrink=0 opacity=(picked.length == 0 ? 0.4 : 1) testId="bulk-add"
+            text "Ajouter"
+          if page.mine and page.kind == "playlist"
+            button press=moveMany(picked, page.id) disabled=(picked.length == 0) class=Outlined height=36 padding="0 12px" flex-shrink=0 opacity=(picked.length == 0 ? 0.4 : 1) testId="bulk-move"
+              text "Déplacer"
+            button class=Tap press=removeMany(picked, page.id, page.name) disabled=(picked.length == 0) appearance="none" padding=6
+              flex-shrink=0 color="danger" aria-label="Retirer de cette playlist" testId="bulk-remove"
+              Icon(name="trash", size=20)
+
+component OfflineScreen
+  props
+    me: Me
+    kept: Kept
+    now: Track
+    likes: string[]
+    account: action
+    play: action
+    save: action
+    more: action
+    remove: action
+  view
+    scroll id="offline-scroll" flex=1 min-height=0 overflow-x="hidden"
+      TopBar(me=me, account=account)
+      column padding="8px 16px 24px" gap=8
+        text "Hors ligne" role="heading" aria-level=1 color="ink" font-size=28 font-weight=500 margin-top=8
+        text (kept.tracks.length == 0 ? "Rien sur cet appareil pour l'instant." : `${countText(kept.tracks.length)} · ${megabytes(kept.bytes)} sur cet appareil`)
+          color="muted" font-size=14 testId="offline-summary"
+        if kept.tracks.length == 0
+          text "Télécharge le morceau qui joue depuis le lecteur, ou une catégorie entière depuis sa page : tu l'écouteras ici, même sans réseau."
+            color="muted" font-size=14 margin-top=16
+        for t, i in kept.tracks key=t.id
+          row align-items="center" gap=8
+            view flex=1 min-width=0
+              TrackRow(t=t, n=i + 1, me=me, current=(now.id == t.id), liked=likes.includes(t.id), kept=true, selecting=false,
+                selected=false, play=play(kept.tracks, i, "Hors ligne", "", ""), save=save(t), more=more(t, "", false, i, kept.tracks.length),
+                pick=play(kept.tracks, i, "Hors ligne", "", ""), hold=more(t, "", false, i, kept.tracks.length))
+            button class=Tap press=remove(t.id) appearance="none" padding=8 color="muted" aria-label=`Retirer ${t.title} de l'appareil`
+              Icon(name="x", size=18)
+        if kept.tracks.length > 0
+          text "Ces morceaux restent sur cet appareil jusqu'à ce que tu les retires ou que tu te déconnectes." color="muted"
+            font-size=12 margin-top=16

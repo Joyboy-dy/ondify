@@ -1,17 +1,13 @@
-// DiceBear styles, both CC0 1.0: Waves (DiceBear) and Notionists Neutral (Zoish).
+// DiceBear's Waves style, CC0 1.0. Faces come from the API (`/api/faces/:id`).
 // The lite core skips schema checks: the definitions and options are ours, never a visitor's.
 import { Avatar, Style } from "@dicebear/core/lite";
-import faces from "@dicebear/styles/notionists-neutral.json";
 import waves from "@dicebear/styles/waves.json";
 import { BRAND_TONES } from "@ondify/shared";
 
 /** Waves draws lighter bands of the tone it picks, so each cover keeps a single colour. */
 const TONES = [...BRAND_TONES];
-/** Lin, Sable and a stone grey: the ink faces read on all three. */
-const FACE_TONES = ["#edebe6", "#d4b48c", "#c9c6c0"];
 
 const coverStyle = new Style(waves);
-const faceStyle = new Style(faces);
 
 /** A cover for what has none (a track, an artist): the same seed always draws the same waves. */
 export const coverArt = (seed: string) =>
@@ -23,7 +19,3 @@ export function toneFor(seed: string): string {
   for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return TONES[hash % TONES.length] ?? "#24434e";
 }
-
-/** A face for a person's account. */
-export const faceArt = (seed: string) =>
-  new Avatar(faceStyle, { seed, backgroundColor: FACE_TONES }).toDataUri();

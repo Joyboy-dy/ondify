@@ -19,6 +19,13 @@ export const Route = createFileRoute("/connexion")({
   component: SignInPage,
 });
 
+/** The latest covers of the catalogue, over the colours shown while there are none. */
+const SHOWCASE = [
+  { tone: "c1", left: "left-0" },
+  { tone: "c4", left: "left-21" },
+  { tone: "c2", left: "left-42" },
+];
+
 function SignInPage() {
   const { redirect: next } = Route.useSearch();
   const navigate = useNavigate();
@@ -33,9 +40,15 @@ function SignInPage() {
     <AuthShell>
       <BrandLogo className="block h-10 w-[110px]" />
       <div aria-hidden="true" className="relative mt-10 h-28">
-        <div className="cv c1 absolute top-0 left-0 size-28 rounded-xl shadow-[0_12px_32px_rgb(0_0_0/0.45)]" />
-        <div className="cv c4 absolute top-0 left-21 size-28 rounded-xl shadow-[0_12px_32px_rgb(0_0_0/0.45)]" />
-        <div className="cv c2 absolute top-0 left-42 size-28 rounded-xl shadow-[0_12px_32px_rgb(0_0_0/0.45)]" />
+        {SHOWCASE.map(({ tone, left }, slot) => (
+          <div
+            key={slot}
+            className={`cv ${tone} absolute top-0 ${left} size-28 overflow-hidden rounded-xl shadow-[0_12px_32px_rgb(0_0_0/0.45)]`}
+          >
+            {/* Without a cover in this slot the image stays empty (no alt) and the colour shows. */}
+            <img src={`/api/showcase/${slot}`} alt="" className="size-full object-cover" />
+          </div>
+        ))}
       </div>
       <div className="mt-8 flex flex-col gap-2">
         <h1 className="m-0 text-[28px] leading-[34px] font-medium">Ta musique, et rien d'autre</h1>

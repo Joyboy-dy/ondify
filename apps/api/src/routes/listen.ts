@@ -27,7 +27,9 @@ import {
 } from "@ondify/shared";
 import { CARD, PUBLISHED, audibleBy, toCard } from "../cards";
 import { prisma } from "../db";
+import { getEnv } from "../env";
 import { imageView } from "../images";
+import { issueMediaTicket } from "../media-ticket";
 import { parseRange } from "../range";
 import { bestResult, matches, rankArtists, rankTracks } from "../ranking";
 import { s3 } from "../storage";
@@ -361,6 +363,9 @@ export const listenRoutes = new Elysia()
     if (!track) return status(404, { message: "Ce morceau n'est plus disponible." });
     return { lines: parseLyrics(track.lyrics ?? "") } satisfies TrackLyrics;
   })
+
+  // The phone app's player and images cannot send its token: they add this ticket instead.
+  .get("/media-ticket", ({ actor }) => issueMediaTicket(actor.id, getEnv().BETTER_AUTH_SECRET))
 
   // Browsers ask for the audio in ranges, to start fast and to seek.
   .get("/tracks/:id/audio", async ({ actor, params, request, status }) => {

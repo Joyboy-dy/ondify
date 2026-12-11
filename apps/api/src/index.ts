@@ -9,6 +9,8 @@ import { artistRoutes } from "./routes/artists";
 import { collectionRoutes } from "./routes/collection";
 import { genreRoutes } from "./routes/genres";
 import { imageRoutes } from "./routes/images";
+import { showcaseRoutes } from "./routes/showcase";
+import { faceRoutes } from "./routes/faces";
 import { importRoutes } from "./routes/imports";
 import { packageRoutes } from "./routes/packages";
 import { libraryRoutes } from "./routes/library";
@@ -63,6 +65,8 @@ export const app = new Elysia({ prefix: "/api" })
   .use(lyricsRoutes)
   .use(artistRoutes)
   .use(imageRoutes)
+  .use(showcaseRoutes)
+  .use(faceRoutes)
   .use(storageRoutes)
   .use(listenRoutes)
   .use(collectionRoutes)

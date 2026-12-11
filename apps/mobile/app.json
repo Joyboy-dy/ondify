@@ -1,21 +1,41 @@
 {
-  "host": {
-    "web": {},
-    "android": {}
-  },
-  "deploy": {
-    "store": {
-      "web": "0"
-    }
-  },
   "$schema": ".exact/checkout/scripts/app.schema.json",
   "name": "Ondify",
   "short_name": "Ondify",
   "id": "com.obaxel.ondify",
   "start_url": "/",
   "display": "standalone",
+  "orientation": "portrait",
+  "userInterfaceStyle": "dark",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "env": [
+    "API_BASE_URL",
+    "AUDIO_BASE_URL"
+  ],
+  "icons": [
+    {
+      "src": "assets/icon-1024.png",
+      "purpose": "any maskable"
+    }
+  ],
   "app": {
     "id": "com.obaxel.ondify",
     "name": "Ondify"
-  }
+  },
+  "host": {
+    "web": {},
+    "android": {
+      "launchImage": {
+        "src": "assets/brand/ondify-symbol-white-512.png",
+        "width": 96
+      }
+    }
+  },
+  "deploy": {
+    "store": {
+      "web": "0"
+    }
+  },
+  "audio_session": "playback"
 }

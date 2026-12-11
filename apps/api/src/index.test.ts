@@ -10,7 +10,7 @@ test("GET /api/health answers ok", async () => {
 });
 
 /** The only doors open to a visitor. A route added without its guard fails the test below. */
-const OPEN = ["/api/health", "/api/auth/*", "/api/links/:token"];
+const OPEN = ["/api/health", "/api/auth/*", "/api/links/:token", "/api/showcase/:slot"];
 
 test("every route but the open ones refuses a visitor without a session", async () => {
   const closed = app.routes.filter((route) => !OPEN.includes(route.path));

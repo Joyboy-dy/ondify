@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth/minimal";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { admin } from "better-auth/plugins/admin";
+import { bearer } from "better-auth/plugins/bearer";
 import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements, userAc } from "better-auth/plugins/admin/access";
 import { PASSWORD_MAX, PASSWORD_MIN } from "@ondify/shared";
@@ -34,6 +35,8 @@ export const auth = betterAuth({
   // Only the owner reaches Better Auth's own admin endpoints (roles, bans); admins use our
   // routes, which apply the role matrix of docs/product/actors.md.
   plugins: [
+    // The phone app keeps its session as a token, sent as `Authorization: Bearer`.
+    bearer(),
     admin({
       ac,
       roles,

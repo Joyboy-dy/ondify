@@ -18,3 +18,4 @@ Format : `AAAA-MM-JJ · phase · décision · validé par`
 - 2026-12-10 · ready · Immersion : cinq scènes (vagues, métal liquide, coussins, ballons et formes, neige) dessinées avec Three.js (MIT) ; les crêtes, l'anneau, l'aurore et les étoiles retirées · propriétaire
 - 2026-12-10 · ready · Immersion : la fourrure remplace les coussins ; les ballons retirés, les formes gardées · propriétaire
 - 2026-12-11 · ready · Application mobile Android avec Exact, dans apps/mobile du même dépôt, hors de l'espace de travail Bun de la racine ; espace auditeur seul ; jeton de session et liens signés côté API (0002-mobile.md) · propriétaire
+- 2026-12-11 · ready · Visages des comptes en Toon Head (DiceBear, CC BY 4.0), dessinés par l'API pour le web et le téléphone · propriétaire

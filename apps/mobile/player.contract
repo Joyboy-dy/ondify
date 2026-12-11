@@ -1,0 +1,202 @@
+// The player's faces: the bar above the tabs and the full screen. The queue itself, the audio
+// element and the lock screen live in the app's root.
+use Me, Track, Lyrics, Line, Icon, Art, media, clock, Tap from "./parts.contract"
+
+// The line sung at `ms`: the last one that started, or -1 before the first.
+fn lineAt(lines: Line[], ms: number): number = lines.filter(l => l.timeMs >= 0 and l.timeMs <= ms).length - 1
+// A pause in the singing: an intro over 3 s, or a gap over 10 s after a line (assumed to last 6 s).
+fn inPause(lines: Line[], at: number, ms: number): bool = (at < 0 ? (match first(lines) { case some(l) => l.timeMs > 3000, case none => false }) : (match lines.at(at + 1) { case some(n) => n.timeMs - (match lines.at(at) { case some(c) => c.timeMs, case none => 0 }) > 10000 and ms > (match lines.at(at) { case some(c) => c.timeMs, case none => 0 }) + 6000, case none => false }))
+
+// The bar comes up a little and fades in when the music starts.
+keyframes rise
+  from opacity=0 translate="0px 12px"
+
+component MiniBar
+  props
+    me: Me
+    t: Track
+    paused: bool
+    liked: bool
+    at: number
+    expand: action
+    toggle: action
+    next: action
+    save: action
+    stop: action
+  // Pulled down, the bar follows the finger, fades, and past a little way stops the music.
+  state pull = 0
+  state pulling = false
+  action dragged(dx: number, dy: number)
+    pulling = true
+    pull = max(0, pull + dy)
+  action letGo(vx: number, vy: number)
+    pulling = false
+    if pull > 48 or vy > 700
+      stop()
+    pull = 0
+  view
+    column background-color="slate" border-radius=10 margin="0 8px" overflow="hidden" testId="mini-player"
+      pan=dragged panrelease=letGo translate=`0px ${pull}px` opacity=max(0, 1 - pull / 120)
+      transition=(pulling ? "none" : "translate 200ms ease, opacity 200ms ease") animation="rise 240ms ease-out both"
+      row align-items="center" gap=10 padding="8px 8px 6px"
+        button class=Tap press=expand appearance="none" display="flex" flex-direction="row" align-items="center" gap=10 flex=1
+          min-width=0 text-align="left" aria-label="Ouvrir le lecteur" testId="mini-open"
+          Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=40, round=false, liked=false)
+          column flex=1 min-width=0 gap=1
+            text t.title color="ink" font-size=14 font-weight=600 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+            text t.subtitle color="muted" font-size=12 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+        button class=Tap press=save appearance="none" padding=8 color=(liked ? "sable" : "ink")
+          aria-label=(liked ? "Enregistrer dans une playlist" : "Ajouter aux titres likés") testId="mini-save"
+          Icon(name=(liked ? "check-circle-fill" : "plus"), size=22)
+        button press=toggle appearance="none" padding=8 border-radius=20 color="ink" aria-label=(paused ? "Lecture" : "Pause") testId="mini-toggle"
+          Icon(name=(paused ? "play-fill" : "pause-fill"), size=24)
+        button class=Tap press=next appearance="none" padding=8 color="ink" aria-label="Morceau suivant" testId="mini-next"
+          Icon(name="skip-forward-fill", size=22)
+      view height=2 background-color="line" margin="0 8px"
+        view height=2 background-color="ink" width=`${t.durationMs > 0 ? min(100, at * 100000 / t.durationMs) : 0}%`
+
+component FullPlayer
+  props
+    me: Me
+    t: Track
+    queue: Track[]
+    index: number
+    paused: bool
+    at: number
+    liked: bool
+    kept: bool
+    shuffle: bool
+    repeat: string
+    source: string
+    panel: string
+    lyrics: Lyrics
+    lyricsLoading: bool
+    lyricsFailed: bool
+    collapse: action
+    toggle: action
+    next: action
+    prev: action
+    seekTo: action
+    flipShuffle: action
+    cycleRepeat: action
+    save: action
+    more: action
+    download: action
+    showPanel: action
+    jump: action
+    moveUp: action
+    moveDown: action
+    openSource: action
+    height: number
+    top: number
+    bottom: number
+    release: action
+  // While the thumb drags the bar, the bar shows the thumb, not the playing time.
+  state scrubbing = false
+  state scrubAt = 0
+  action scrub(v: number)
+    scrubbing = true
+    scrubAt = v
+  action seekDone(v: number)
+    seekTo(v)
+    scrubbing = false
+  derive current = lineAt(lyrics.lines, at * 1000)
+  derive pausing = lyrics.timed and inPause(lyrics.lines, current, at * 1000)
+  view
+    column position="absolute" left=0 right=0 top=0 height=height box-sizing="border-box" background-color="page"
+      padding-top=top padding-bottom=bottom testId="full-player"
+      column position="absolute" inset=0 background-image=`linear-gradient(to bottom, color-mix(in srgb, ${t.tone} 75%, #121212), #121212 75%)`
+      scroll flex=1 min-height=0 position="relative" overflow-x="hidden" heightDragFor="player-box" heightrelease=release
+        column padding="8px 20px 32px" gap=16
+          row align-items="center" gap=8
+            button class=Tap press=collapse appearance="none" padding=8 color="ink" aria-label="Réduire le lecteur" testId="collapse"
+              Icon(name="caret-down", size=26)
+            button class=Tap press=openSource appearance="none" flex=1 min-width=0 display="flex" flex-direction="column" align-items="center"
+              text "Lecture depuis" color="ink.soft" font-size=11 font-weight=600
+              text source color="ink" font-size=13 font-weight=600 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+            button class=Tap press=more appearance="none" padding=8 color="ink" aria-label="Plus d'options" testId="player-more"
+              Icon(name="dots-three-vertical-bold", size=24)
+          row justify-content="center" margin-top=12
+            Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=300, round=false, liked=false)
+          row align-items="center" gap=12 margin-top=12
+            column flex=1 min-width=0 gap=4
+              text t.title color="ink" font-size=22 font-weight=700 white-space="nowrap" overflow="hidden" text-overflow="ellipsis" testId="player-title"
+              text t.subtitle color="ink.soft" font-size=15 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+            button class=Tap press=save appearance="none" padding=8 color=(liked ? "sable" : "ink")
+              aria-label=(liked ? "Enregistrer dans une playlist" : "Ajouter aux titres likés") testId="player-save"
+              Icon(name=(liked ? "check-circle-fill" : "plus"), size=26)
+          column gap=4
+            input type="range" min=0 max=max(1, t.durationMs / 1000) step=0.25 value=(scrubbing ? scrubAt : at) input=scrub
+              change=seekDone aria-label="Position dans le morceau" width="100%" testId="seek"
+            row justify-content="space-between"
+              text clock((scrubbing ? scrubAt : at) * 1000) color="ink.soft" font-size=12 font-variant-numeric="tabular-nums"
+              text `−${clock(max(0, t.durationMs - (scrubbing ? scrubAt : at) * 1000))}` color="ink.soft" font-size=12 font-variant-numeric="tabular-nums"
+          row align-items="center" justify-content="space-between"
+            button class=Tap press=flipShuffle appearance="none" padding=8 color=(shuffle ? "sable" : "ink")
+              aria-label=(shuffle ? "Désactiver la lecture aléatoire" : "Lecture aléatoire") testId="shuffle"
+              Icon(name="shuffle", size=26)
+            button class=Tap press=prev appearance="none" padding=8 color="ink" aria-label="Morceau précédent" testId="prev"
+              Icon(name="skip-back-fill", size=32)
+            button press=toggle appearance="none" width=68 height=68 border-radius=34 background-color="ink" color="page"
+              display="flex" align-items="center" justify-content="center" aria-label=(paused ? "Lecture" : "Pause") testId="toggle"
+              Icon(name=(paused ? "play-fill" : "pause-fill"), size=32)
+            button class=Tap press=next appearance="none" padding=8 color="ink" aria-label="Morceau suivant" testId="next"
+              Icon(name="skip-forward-fill", size=32)
+            button class=Tap press=cycleRepeat appearance="none" padding=8 color=(repeat == "off" ? "ink" : "sable")
+              aria-label=(repeat == "off" ? "Répéter" : repeat == "all" ? "Répéter ce morceau" : "Ne plus répéter") testId="repeat"
+              Icon(name=(repeat == "one" ? "repeat-once" : "repeat"), size=26)
+          row align-items="center" justify-content="space-between"
+            button class=Tap press=download appearance="none" padding=8 color=(kept ? "sable" : "ink")
+              aria-label=(kept ? "Retirer ce morceau de l'appareil" : "Télécharger ce morceau") testId="download"
+              Icon(name=(kept ? "check-circle-fill" : "download-simple"), size=24)
+            row gap=4
+              button class=Tap press=showPanel("lyrics") appearance="none" padding=8 color=(panel == "lyrics" ? "sable" : "ink")
+                aria-label="Paroles" testId="panel-lyrics"
+                Icon(name="quotes", size=24)
+              button class=Tap press=showPanel("queue") appearance="none" padding=8 color=(panel == "queue" ? "sable" : "ink")
+                aria-label="À suivre" testId="panel-queue"
+                Icon(name="queue", size=24)
+          if panel == "lyrics"
+            column padding=20 border-radius=14 background-color=`color-mix(in srgb, ${t.tone} 60%, #121212)` gap=14 testId="lyrics"
+              text "Paroles" color="ink" font-size=15 font-weight=700
+              if lyricsFailed and lyrics.lines.length == 0
+                text "Les paroles ne se chargent pas pour l'instant." color="ink.soft"
+              else if lyricsLoading and lyrics.lines.length == 0
+                progress aria-label="Chargement…"
+              else if lyrics.lines.length == 0
+                text "Pas encore de paroles pour ce morceau." color="ink.soft"
+              else if not lyrics.timed
+                for l, i in lyrics.lines key=`${i}`
+                  text l.text color="ink" font-size=20 font-weight=600
+              else
+                if pausing
+                  row gap=8 padding="4px 0" aria-label="Pause dans les paroles"
+                    for d in [0, 1, 2] key=`${d}`
+                      view width=8 height=8 border-radius=4 background-color="ink" opacity=0.5
+                for l, i in lyrics.lines.slice(max(0, current - 1), max(0, current - 1) + 8) key=`${i}-${l.timeMs}`
+                  button class=Tap press=seekTo(l.timeMs / 1000) appearance="none" text-align="left"
+                    text l.text color=(max(0, current - 1) + i == current ? "ink" : "muted")
+                      font-size=22 font-weight=700
+          else
+            column gap=4 testId="queue"
+              text "En cours" color="ink" font-size=15 font-weight=700
+              row align-items="center" gap=12 padding="6px 0"
+                Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=44, round=false, liked=false)
+                column flex=1 min-width=0
+                  text t.title color="sable" font-size=15 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                  text `depuis ${source}` color="muted" font-size=13 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+              if queue.length > index + 1
+                text "Ensuite" color="ink" font-size=15 font-weight=700 margin-top=12
+              for q, i in queue.slice(index + 1) key=`${q.id}-${i}`
+                row align-items="center" gap=8 padding="4px 0"
+                  button class=Tap press=jump(index + 1 + i) appearance="none" display="flex" flex-direction="row" align-items="center" gap=12
+                    flex=1 min-width=0 text-align="left"
+                    Art(src=media(me, q.art), mosaic=[], tone=q.tone, size=40, round=false, liked=false)
+                    column flex=1 min-width=0
+                      text q.title color="ink" font-size=14 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                      text q.subtitle color="muted" font-size=12 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                  button class=Tap press=moveUp(index + 1 + i) disabled=(i == 0) appearance="none" padding=6 color="muted" aria-label="Monter"
+                    Icon(name="arrow-up", size=18)
+                  button class=Tap press=moveDown(index + 1 + i) disabled=(index + 1 + i >= queue.length - 1) appearance="none" padding=6
+                    color="muted" aria-label="Descendre"
+                    Icon(name="arrow-down", size=18)

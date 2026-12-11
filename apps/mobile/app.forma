@@ -1,0 +1,19 @@
+forma ondify
+
+// The brand (Nuit, Lin, Sable, Ardoise, Cendre) and the web's derived tokens: Ondify is dark only.
+theme
+  page = #121212  scheme=fixed
+  surface = #181818  scheme=fixed
+  slate = #1e1e1e  scheme=fixed
+  ink = #edebe6  scheme=fixed
+  ink.soft = #c9c6c0  scheme=fixed
+  muted = #8a8884  scheme=fixed
+  edge = #64625e  scheme=fixed
+  sable = #d4b48c  scheme=fixed
+  danger = #e8907f  scheme=fixed
+  on-sable = #121212  scheme=fixed
+  line = rgb(237 235 230 / 0.08)  scheme=fixed
+  hover = rgb(237 235 230 / 0.06)  scheme=fixed
+  glass = rgb(30 30 30 / 0.92)  scheme=fixed
+  shade = rgb(0 0 0 / 0.6)  scheme=fixed
+  field = rgb(30 30 30 / 0.72)  scheme=fixed

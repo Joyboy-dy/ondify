@@ -1,0 +1,313 @@
+// Shapes the data module answers, and the small pieces every screen draws with.
+use iconPath from "./icons.contract"
+
+shape Me
+  signedIn: bool
+  id: string
+  name: string
+  email: string
+  role: string
+  api: string
+  audio: string
+  ticket: string
+
+shape Reply
+  ok: bool
+  error: string
+
+shape Made
+  ok: bool
+  error: string
+  id: string
+
+shape Added
+  ok: bool
+  error: string
+  added: number
+  name: string
+
+shape Track
+  id: string
+  title: string
+  subtitle: string
+  artistId: string
+  art: string
+  tone: string
+  durationMs: number
+
+// A playlist, a category, an artist, a genre or the liked tracks, as a row or a card.
+shape Tile
+  id: string
+  kind: string
+  name: string
+  detail: string
+  art: string
+  mosaic: string[]
+  tone: string
+  round: bool
+
+shape Shelf
+  items: Tile[]
+
+shape Home
+  recent: Track[]
+  aiId: string
+  aiCount: number
+  aiTracks: Track[]
+  categories: Tile[]
+  genres: Tile[]
+  artists: Tile[]
+  shared: Tile[]
+
+shape Explore
+  genres: Tile[]
+  categories: Tile[]
+  artists: Tile[]
+  genreTotal: number
+  categoryTotal: number
+  artistTotal: number
+
+shape Found
+  bestKind: string
+  bestArtist: Tile[]
+  bestTrack: Track[]
+  tracks: Track[]
+  artists: Tile[]
+  categories: Tile[]
+  genres: Tile[]
+
+shape Page
+  rows: Tile[]
+  total: number
+  pageSize: number
+
+shape Collection
+  kind: string
+  id: string
+  label: string
+  name: string
+  detail: string
+  bio: string
+  links: string[]
+  art: string
+  mosaic: string[]
+  tone: string
+  chosenTone: string
+  round: bool
+  mine: bool
+  shared: bool
+  saved: bool
+  gone: bool
+  tracks: Track[]
+
+shape Choice
+  id: string
+  name: string
+  holds: bool
+
+shape Line
+  timeMs: number
+  text: string
+
+shape Lyrics
+  lines: Line[]
+  timed: bool
+
+shape Deal
+  tracks: Track[]
+
+shape Kept
+  tracks: Track[]
+  bytes: number
+
+// The web's text field: 52 high, rounded, an edge line over the field colour.
+style Field
+  width="100%" height=52 padding="0 16px" box-sizing="border-box" border-radius=12 border="1px solid #64625e"
+  background-color="field" color="ink" font-size=16
+
+// Under the finger a control fades a little, as in the big music apps, instead of Android's grey
+// wave that runs to the box's edges; the play buttons keep the wave, round, as a clear answer.
+style Tap
+  :active
+    opacity=0.55
+    transition="opacity 90ms ease"
+// The web's two buttons: round, the filled one for the main action, the outlined one beside it.
+style Filled
+  appearance="none" height=44 padding="0 20px" border-radius=22 background-color="sable" color="on-sable" font-size=15
+  font-weight=600 display="flex" align-items="center" justify-content="center" white-space="nowrap"
+  :active
+    opacity=0.8
+    transition="opacity 90ms ease"
+style Outlined
+  appearance="none" height=44 padding="0 20px" border-radius=22 border="1px solid #64625e" color="ink" font-size=15
+  font-weight=500 display="flex" align-items="center" justify-content="center" white-space="nowrap"
+  :active
+    opacity=0.55
+    transition="opacity 90ms ease"
+// A line of a sheet's menu: its icon, then its words.
+style MenuRow
+  appearance="none" display="flex" flex-direction="row" align-items="center" gap=14 padding="14px 0" color="ink"
+  font-size=15 width="100%" text-align="left"
+  :active
+    opacity=0.55
+    transition="opacity 90ms ease"
+
+fn noTrack(): Track = Track(id="", title="", subtitle="", artistId="", art="", tone="#5a5048", durationMs=0)
+
+// A picture the API serves carries the account's media ticket; one on the phone is used as is.
+fn media(me: Me, p: string): string = (p == "" ? "" : p.startsWith("app:/") ? p : `${me.api}${p}?ticket=${me.ticket}`)
+
+fn firstOr(xs: string[]): string = match first(xs) { case some(x) => x, case none => "" }
+fn twoDigits(n: number): string = (n < 10 ? `0${n}` : `${n}`)
+fn clock(ms: number): string = `${floor(ms / 60000)}:${twoDigits(floor(ms / 1000) - floor(ms / 60000) * 60)}`
+fn countText(n: number): string = (n == 0 ? "Aucun morceau" : n == 1 ? "1 morceau" : `${n} morceaux`)
+fn toneGradient(tone: string): string = `linear-gradient(140deg, color-mix(in srgb, ${tone} 58%, #edebe6), ${tone} 52%, color-mix(in srgb, ${tone} 62%, black))`
+fn likedGradient(): string = "linear-gradient(140deg, color-mix(in srgb, #d4b48c 55%, #edebe6), #d4b48c 30%, #b0623f 68%, #5a2f3f)"
+fn ambient(tone: string): string = `linear-gradient(to bottom, color-mix(in srgb, ${tone} 70%, #121212), color-mix(in srgb, ${tone} 26%, #121212) 60%, #121212)`
+fn roleLabel(role: string): string = (role == "superadmin" ? "Propriétaire" : role == "admin" ? "Admin" : "Auditeur")
+fn initial(name: string): string = (name.trim() == "" ? "?" : name.trim().slice(0, 1).toUpperCase())
+
+// A person's face, drawn by the API from their account id; their initial shows while it loads.
+component Face
+  props
+    me: Me
+    size: number
+  view
+    view width=size height=size border-radius=(size / 2) overflow="hidden" flex-shrink=0 position="relative"
+      background-color="sable" color="on-sable" display="flex" align-items="center" justify-content="center"
+      text initial(me.name) font-size=(size * 0.42) font-weight=600
+      if me.id != ""
+        image media(me, `/api/faces/${me.id}`) alt="" width=size height=size position="absolute" top=0 left=0
+
+component Icon
+  props
+    name: string
+    size: number
+  view
+    svg width=size height=size viewBox="0 0 256 256" aria-hidden=true flex-shrink=0
+      path d=iconPath(name) fill="currentColor"
+
+// A cover: the picture, else four covers, else the tone with a note (a heart for the liked tracks).
+component Art
+  props
+    src: string
+    mosaic: string[]
+    tone: string
+    size: number
+    round: bool
+    liked: bool
+  view
+    view width=size height=size flex-shrink=0 overflow="hidden" border-radius=(round ? size / 2 : (size < 64 ? 6 : 12))
+      background-color="slate"
+      if src != ""
+        image src alt="" width=size height=size object-fit="cover"
+      else if mosaic.length >= 4
+        row flex-wrap="wrap" width=size height=size
+          for m, i in mosaic.slice(0, 4) key=`${i}`
+            image m alt="" width=(size / 2) height=(size / 2) object-fit="cover"
+      else
+        column width=size height=size align-items="center" justify-content="center" color="ink"
+          background-image=(liked ? likedGradient() : toneGradient(tone))
+          Icon(name=(liked ? "heart-fill" : "music-notes-simple"), size=max(16, size * 0.36))
+
+// A row of the library: cover, name, kind and count.
+component TileRow
+  props
+    tile: Tile
+    me: Me
+    open: action
+  view
+    button class=Tap press=open appearance="none" display="flex" flex-direction="row" align-items="center" gap=12
+      padding="6px 0" width="100%" text-align="left" testId=`tile-${tile.kind}-${tile.id}`
+      Art(src=media(me, tile.art), mosaic=tile.mosaic.map(m => media(me, m)), tone=tile.tone, size=48, round=tile.round, liked=(tile.kind == "liked"))
+      column flex=1 min-width=0 gap=2
+        text tile.name color="ink" font-size=15 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+        text tile.detail color="muted" font-size=13 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+
+// A card in a rail: square cover over the name.
+component TileCard
+  props
+    tile: Tile
+    me: Me
+    open: action
+  view
+    button class=Tap press=open appearance="none" display="flex" flex-direction="column" gap=8 width=140 flex-shrink=0
+      text-align=(tile.round ? "center" : "left") align-items=(tile.round ? "center" : "flex-start")
+      testId=`card-${tile.kind}-${tile.id}`
+      Art(src=media(me, tile.art), mosaic=tile.mosaic.map(m => media(me, m)), tone=tile.tone, size=140, round=tile.round, liked=(tile.kind == "liked"))
+      column gap=2 width="100%"
+        text tile.name color="ink" font-size=14 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+        text tile.detail color="muted" font-size=12 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+
+// A category or genre tile: its tone, two covers leaning in the corner.
+component GenreTile
+  props
+    tile: Tile
+    me: Me
+    open: action
+  view
+    button class=Tap press=open appearance="none" position="relative" overflow="hidden" border-radius=10
+      height=88 flex="1 1 40%" min-width=140 background-color=tile.tone text-align="left"
+      testId=`genre-${tile.kind}-${tile.id}`
+      text tile.name position="absolute" top=12 left=12 right=56 color="ink" font-size=16 font-weight=600
+      if tile.art != ""
+        image media(me, tile.art) alt="" width=64 height=64 object-fit="cover" border-radius=6
+          position="absolute" right=-10 bottom=-6 transform="rotate(25deg)"
+      else if tile.mosaic.length > 0
+        image media(me, firstOr(tile.mosaic)) alt="" width=64 height=64 object-fit="cover" border-radius=6
+          position="absolute" right=-10 bottom=-6 transform="rotate(25deg)"
+
+// A track in a list. The playing one shows a bar in place of its number.
+component TrackRow
+  props
+    t: Track
+    n: number
+    me: Me
+    current: bool
+    liked: bool
+    kept: bool
+    selecting: bool
+    selected: bool
+    play: action
+    save: action
+    more: action
+    pick: action
+    hold: action
+  action tap
+    if selecting
+      pick()
+    else
+      play()
+  view
+    row align-items="center" gap=12 padding="6px 0" testId=`track-${t.id}`
+      button class=Tap press=tap contextmenu=hold appearance="none" display="flex" flex-direction="row"
+        align-items="center" gap=12 flex=1 min-width=0 text-align="left" aria-label=t.title
+        if selecting
+          view color=(selected ? "sable" : "muted")
+            Icon(name=(selected ? "check-square-fill" : "square"), size=22)
+        Art(src=media(me, t.art), mosaic=[], tone=t.tone, size=44, round=false, liked=false)
+        column flex=1 min-width=0 gap=2
+          text t.title color=(current ? "sable" : "ink") font-size=15 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+          row align-items="center" gap=4 color="muted"
+            if kept
+              view color="sable"
+                Icon(name="check-circle-fill", size=13)
+            text t.subtitle font-size=13 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+      if not selecting
+        button class=Tap press=save appearance="none" padding=8 color=(liked ? "sable" : "muted")
+          aria-label=(liked ? "Enregistrer dans une playlist" : "Ajouter aux titres likés") testId=`save-${t.id}`
+          Icon(name=(liked ? "check-circle-fill" : "plus"), size=20)
+        button class=Tap press=more appearance="none" padding=8 color="muted" aria-label="Plus d'options" testId=`more-${t.id}`
+          Icon(name="dots-three-vertical-bold", size=20)
+
+component SectionTitle
+  props
+    title: string
+    more: bool
+    open: action
+  view
+    row align-items="baseline" justify-content="space-between" gap=12 margin-top=28 margin-bottom=12
+      text title role="heading" aria-level=2 color="ink" font-size=20 font-weight=600
+      if more
+        button class=Tap press=open appearance="none" color="muted" font-size=13 font-weight=500 padding=4
+          text "Tout voir"

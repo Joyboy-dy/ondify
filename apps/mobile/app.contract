@@ -1,24 +1,749 @@
-// Ondify: the view. app.ts answers what it asks for. Colours, fonts,
-// sizes and the safe area are left unsaid, so each platform supplies its own:
-// the header is the navigation bar, its heading the title, its button a bar item.
-shape Greeting
-  text: string
+// Ondify on Android: the listening space only, as the web draws it on a phone. No admin entry,
+// whatever the account's role. app.ts answers every read and write from the Ondify API.
+use Me, Reply, Made, Added, Track, Tile, Collection, Choice, Lyrics, Deal, Kept, Icon, Art, Face, Field, MenuRow, Filled, Outlined, media, noTrack, countText, roleLabel, Tap from "./parts.contract"
+use HomeScreen, SearchScreen, ExploreScreen, LibraryScreen, AllScreen, CollectionScreen, OfflineScreen from "./pages.contract"
+use MiniBar, FullPlayer from "./player.contract"
+
+font "Manrope" = "assets/fonts/Manrope-variable.ttf"
 
 routes nav
-  home "/"
+  tab home "/"
+    homeItem "/c/:kind/:id"
+    homeAll "/tout/:kind"
+  tab search "/recherche"
+    searchItem "/recherche/c/:kind/:id"
+    searchAll "/recherche/tout/:kind"
+  tab explore "/explorer"
+    exploreItem "/explorer/c/:kind/:id"
+    exploreAll "/explorer/tout/:kind"
+  tab library "/bibliotheque"
+    libraryItem "/bibliotheque/c/:kind/:id"
+    libraryAll "/bibliotheque/tout/:kind"
+  tab offline "/hors-ligne"
+    offlineItem "/hors-ligne/c/:kind/:id"
 
-component Mobile
-  resource greeting = greeting("Ondify") as shape Greeting
-  state liked = false
-  action like
-    liked = not liked
+shape Time
+  seed: number
+
+shape Screen
+  width: number
+  height: number
+// The phone's own bars (status at the top, navigation at the bottom), read as numbers on the app's
+// root so overlays that slide in keep clear of them from their first frame.
+shape Insets
+  top: number
+  right: number
+  bottom: number
+  left: number
+shape Observed
+  safeArea: option<Insets>
+shape Place
+  observations: option<Observed>
+
+// Things enter by rising a little and fading in; a toast leaves the same way.
+keyframes appear
+  from opacity=0 translate="0px 12px"
+keyframes fadeIn
+  from opacity=0
+
+// Where a tab opens an item: each tab keeps its own stack.
+fn itemPath(tab: string, kind: string, id: string): string = (tab == "search" ? path("searchItem", kind, id) : tab == "explore" ? path("exploreItem", kind, id) : tab == "library" ? path("libraryItem", kind, id) : tab == "offline" ? path("offlineItem", kind, id) : path("homeItem", kind, id))
+fn allPath(tab: string, kind: string): string = (tab == "search" ? path("searchAll", kind) : tab == "explore" ? path("exploreAll", kind) : tab == "library" ? path("libraryAll", kind) : path("homeAll", kind))
+fn isItem(name: string): bool = name.endsWith("Item")
+fn isAll(name: string): bool = name.endsWith("All")
+fn tabLabel(name: string): string = (name == "home" ? "Accueil" : name == "search" ? "Rechercher" : name == "explore" ? "Explorer" : name == "library" ? "Bibliothèque" : "Hors ligne")
+fn tabIcon(name: string, on: bool): string = (name == "home" ? (on ? "house-fill" : "house") : name == "search" ? "magnifying-glass-bold" : name == "explore" ? (on ? "compass-fill" : "compass") : name == "library" ? (on ? "books-fill" : "books") : "download-simple-bold")
+fn audioSrc(me: Me, t: Track, kept: string[]): string = (kept.includes(t.id) ? `app:/data/offline/${t.id}.audio` : `${me.audio}/api/tracks/${t.id}/audio?ticket=${me.ticket}`)
+fn tones(): string[] = ["#24434e", "#a04e33", "#7a5c3c", "#4b3b5c", "#3e5a48", "#2f4a6b", "#6b3a3a", "#5a5048"]
+fn toneName(tone: string): string = (tone == "#24434e" ? "Sarcelle" : tone == "#a04e33" ? "Rouille" : tone == "#7a5c3c" ? "Sable" : tone == "#4b3b5c" ? "Prune" : tone == "#3e5a48" ? "Mousse" : tone == "#2f4a6b" ? "Encre" : tone == "#6b3a3a" ? "Lie-de-vin" : "Pierre")
+fn moved(xs: Track[], from: number, to: number): Track[] = (from == to ? xs : range(xs.length).map(i => (i == to ? from : (from < to ? (i >= from and i < to ? i + 1 : i) : (i > to and i <= from ? i - 1 : i)))).map(i => (match xs.at(i) { case some(x) => x, case none => noTrack() })))
+fn showcaseTone(slot: number): string = (slot == 0 ? "linear-gradient(140deg, #3a6270, #24434e 52%, #10202a)" : slot == 1 ? "linear-gradient(140deg, #c88a6a, #a04e33 52%, #3d1d13)" : "linear-gradient(140deg, #e0c9a6, #d4b48c 40%, #7a5c3c)")
+
+component Ondify
+  // The session
+  resource meRes = me() as shape Me else empty()
+  state email = ""
+  state password = ""
+  state showPassword = false
+  mutation signedIn as shape Reply refreshes meRes then afterSignIn
+  mutation signedOut as shape Reply refreshes meRes then afterSignOut
+  state lastUser = "" persist
+  derive me = meRes
+  derive signInError = match signedIn { case some(r) => r.error, case none => "" }
+
+  // What the library shares between screens. `rev` re-asks every page after a write.
+  state rev = 0
+  resource likeIds = likeIds(rev) when me.signedIn as shape string[] else empty()
+  resource keptRes = offline(lastUser, rev) as shape Kept else empty()
+  derive kept = keptRes.tracks.map(t => t.id)
+  resource time = exactTime() as shape Time
+  resource screen = exactViewport() as shape Screen
+  resource rootBox = exactGeometry("app-root") as shape Place
+  derive safeTop = match rootBox.observations { case some(o) => match o.safeArea { case some(i) => i.top, case none => 0 }, case none => 0 }
+  derive safeBottom = match rootBox.observations { case some(o) => match o.safeArea { case some(i) => i.bottom, case none => 0 }, case none => 0 }
+  // A sheet opens at its content's height, up to just below the status bar, then its content scrolls.
+  derive sheetMax = screen.height - safeTop - 24
+
+  // The player
+  state queue: Track[] = []
+  state unshuffled: Track[] = []
+  state qi = 0
+  state paused = true
+  state at = 0
+  state seek = 0
+  state shuffle = false
+  state repeat = "off"
+  state source = ""
+  state sourceKind = ""
+  state sourceId = ""
+  state expanded = false
+  // The full player is a sheet as tall as the screen: it rises from 0, and a drag down lowers it.
+  state playerPx = 0
+  state playerClosing = false
+  state panel = "lyrics"
+  derive now = match queue.at(qi) { case some(t) => t, case none => noTrack() }
+  resource lyrics = lyrics(now.id) when expanded and panel == "lyrics" as shape Lyrics else empty()
+  mutation dealt as shape Deal then afterDeal
+
+  // Sheets and dialogs over the page. A sheet opens at its content's height (at most 60 % of the
+  // screen), grows to 90 % when pulled up, and closes when pulled down or flicked.
+  state sheet = ""
+  // The sheet is as tall as its content, up to sheetMax; it slides in from below, follows the finger
+  // when pulled down, and leaves past a short pull or a flick.
+  state sheetShown = false
+  state sheetClosing = false
+  state sheetDrag = 0
+  state sheetDragging = false
+  state sheetTrack = noTrack()
+  state sheetPlaylist = ""
+  state sheetMine = false
+  state sheetIndex = 0
+  state sheetCount = 0
+  state chooseIds: string[] = []
+  state chooseFrom = ""
+  state chooseMove = false
+  state nameDraft = ""
+  state nameIds: string[] = []
+  state options = Collection(kind="", id="", label="", name="", detail="", bio="", links=[], art="", mosaic=[], tone="", chosenTone="", round=false, mine=false, shared=false, saved=false, gone=false, tracks=[])
+  state removeIds: string[] = []
+  state removeFrom = ""
+  state removeName = ""
+  state toast = ""
+  resource holding = holding(sheetTrack.id, rev) when sheet == "save" as shape Choice[] else empty()
+  resource mine = playlists(rev) when sheet == "add" as shape Choice[] else empty()
+
+  mutation liked as shape Reply then afterWrite
+  mutation added as shape Added then afterAdd
+  mutation made as shape Made then afterMade
+  mutation removed as shape Reply then afterRemove
+  mutation changed as shape Reply then afterWrite
+  mutation deleted as shape Reply then afterDelete
+  mutation fetched as shape Reply queue then afterDownload
+
+  // --- Signing in and out ---
+  action typeEmail(v: string)
+    email = v
+  action typePassword(v: string)
+    password = v
+  action flipPassword
+    showPassword = not showPassword
+  action signIn
+    if email.trim() != "" and password != ""
+      send signedIn = signIn(email, password)
+  action afterSignIn
+    password = ""
+  action signOut
+    closeSheet()
+    paused = true
+    queue = []
+    qi = 0
+    send signedOut = signOut()
+  action afterSignOut
+    lastUser = ""
+    nav = select(nav, "home")
+  task remember when me.signedIn and me.id != lastUser key=me.id
+    after(1, keepUser)
+  action keepUser
+    lastUser = me.id
+
+  // --- Navigation ---
+  action pickTab(name: string)
+    nav = select(nav, name)
+  // Android's Back key comes here as the page below: an open sheet or the full player closes first.
+  action follow(url: string)
+    if sheet != "" and not sheetClosing
+      closeSheet()
+    else if expanded and not playerClosing
+      collapse()
+    else
+      nav = go(nav, url)
+  action open(kind: string, id: string)
+    expanded = false
+    playerPx = 0
+    sheet = ""
+    sheetShown = false
+    sheetDrag = 0
+    nav = push(nav, itemPath(nav.tab, kind, id))
+  action seeAll(kind: string)
+    nav = push(nav, allPath(nav.tab, kind))
+  action goBack
+    if sheet != "" and not sheetClosing
+      closeSheet()
+    else if expanded and not playerClosing
+      collapse()
+    else
+      nav = back(nav)
+
+  // --- The queue ---
+  action play(tracks: Track[], i: number, label: string, kind: string, id: string)
+    queue = tracks
+    unshuffled = tracks
+    qi = i
+    at = 0
+    seek = 0
+    paused = false
+    shuffle = false
+    source = label
+    sourceKind = kind
+    sourceId = id
+  action shuffleAll(tracks: Track[], label: string, kind: string, id: string)
+    source = label
+    sourceKind = kind
+    sourceId = id
+    unshuffled = tracks
+    shuffle = true
+    send dealt = shuffle(tracks, "", time.seed + performanceNow())
+  action afterDeal
+    match dealt
+      case some(d)
+        queue = d.tracks
+        qi = 0
+        at = 0
+        seek = 0
+        paused = false
+      case none
+        paused = paused
+  action flipShuffle
+    if shuffle
+      shuffle = false
+      queue = unshuffled
+      qi = max(0, unshuffled.map(t => t.id).indexOf(now.id))
+    else
+      shuffle = true
+      unshuffled = queue
+      send dealt = shuffle(queue, now.id, time.seed + performanceNow())
+  action cycleRepeat
+    repeat = repeat == "off" ? "all" : repeat == "all" ? "one" : "off"
+  action toggle
+    paused = not paused
+  action next
+    if qi + 1 < queue.length
+      qi = qi + 1
+      at = 0
+      seek = 0
+    else if repeat != "off" and queue.length > 0
+      qi = 0
+      at = 0
+      seek = 0
+  action prev
+    if at > 3 or qi == 0
+      seek = 0
+      at = 0
+      fastSeek("player", 0)
+    else
+      qi = qi - 1
+      at = 0
+      seek = 0
+  action ended
+    if repeat == "one"
+      fastSeek("player", 0)
+      paused = false
+    else if qi + 1 < queue.length
+      qi = qi + 1
+      at = 0
+      seek = 0
+    else if repeat == "all" and queue.length > 0
+      qi = 0
+      at = 0
+      seek = 0
+    else
+      paused = true
+      at = 0
+      fastSeek("player", 0)
+  action ticked(t: number)
+    at = t
+  action seekTo(s: number)
+    at = s
+    seek = s
+    fastSeek("player", s)
+  action seekAt(d: MediaSessionActionDetails)
+    at = d.seekTime
+    fastSeek("player", d.seekTime)
+  action hostPaused
+    paused = true
+  action hostPlaying
+    paused = false
+  action jump(i: number)
+    qi = i
+    at = 0
+    seek = 0
+    paused = false
+  action moveUp(i: number)
+    queue = moved(queue, i, i - 1)
+  action moveDown(i: number)
+    queue = moved(queue, i, i + 1)
+  action expand
+    playerClosing = false
+    expanded = true
+  action expandLyrics
+    panel = "lyrics"
+    expand()
+  task raise when expanded and playerPx == 0 and not playerClosing key=`${expanded}`
+    after(16, raisePlayer)
+  action raisePlayer
+    playerPx = screen.height
+  action collapse
+    playerPx = 0
+    playerClosing = true
+  task lower when playerClosing key=`${playerClosing}`
+    after(300, hidePlayer)
+  action hidePlayer
+    expanded = false
+    playerClosing = false
+  action releasePlayer(height: number, velocity: number)
+    if velocity <= -300 or height < screen.height * 0.85
+      collapse()
+    else
+      playerPx = screen.height
+  // Pulled down, the bar stops the music and leaves, as on the web.
+  action stopPlayer
+    paused = true
+    queue = []
+    unshuffled = []
+    qi = 0
+    at = 0
+    seek = 0
+  action playFailed(code: string)
+    paused = true
+    toast = code == "network" ? "Ce morceau ne se charge pas. Vérifie ta connexion." : "Ce morceau ne se lit pas pour l'instant."
+  action showPanel(p: string)
+    panel = p
+  action openSource
+    if sourceKind != ""
+      open(sourceKind, sourceId)
+
+  // --- Likes, playlists, downloads ---
+  action save(t: Track)
+    if likeIds.includes(t.id)
+      sheetTrack = t
+      showSheet("save")
+    else
+      toast = "Ajouté aux titres likés"
+      send liked = setLike(t.id, true)
+  action flipLike(t: Track)
+    closeSheet()
+    toast = likeIds.includes(t.id) ? "Retiré des titres likés" : "Ajouté aux titres likés"
+    send liked = setLike(t.id, not likeIds.includes(t.id))
+  action holdIn(c: Choice)
+    if c.holds
+      send removed = removeTracks(c.id, [sheetTrack.id])
+    else
+      send added = addTracks(c.id, [sheetTrack.id])
+  action more(t: Track, playlist: string, isMine: bool, i: number, count: number)
+    sheetTrack = t
+    sheetPlaylist = playlist
+    sheetMine = isMine
+    sheetIndex = i
+    sheetCount = count
+    showSheet("track")
+  action addOne
+    chooseIds = [sheetTrack.id]
+    chooseMove = false
+    chooseFrom = ""
+    showSheet("add")
+  action addMany(ids: string[])
+    chooseIds = ids
+    chooseMove = false
+    chooseFrom = ""
+    showSheet("add")
+  action moveMany(ids: string[], from: string)
+    chooseIds = ids
+    chooseMove = true
+    chooseFrom = from
+    showSheet("add")
+  action addTo(c: Choice)
+    closeSheet()
+    send added = addTracks(c.id, chooseIds)
+  action afterAdd
+    match added
+      case some(r)
+        if r.ok
+          toast = chooseMove ? `${countText(chooseIds.length)} déplacés vers « ${r.name} »` : (r.added == 0 ? `Déjà dans « ${r.name} »` : (r.added < chooseIds.length ? `${r.added} ajoutés à « ${r.name} », les autres y étaient déjà` : (chooseIds.length == 1 ? `Ajouté à « ${r.name} »` : `${countText(r.added)} ajoutés à « ${r.name} »`)))
+          if chooseMove
+            send removed = removeTracks(chooseFrom, chooseIds)
+          rev = rev + 1
+        else
+          toast = r.error
+      case none
+        toast = "Une erreur est survenue. Réessaie dans un instant."
+  action removeFromHere
+    closeSheet()
+    toast = "Retiré de cette playlist"
+    send removed = removeTracks(sheetPlaylist, [sheetTrack.id])
+  action askRemove(ids: string[], from: string, name: string)
+    removeIds = ids
+    removeFrom = from
+    removeName = name
+    showModal("confirm-remove")
+  action removeMany
+    toast = `${countText(removeIds.length)} retirés de « ${removeName} »`
+    send removed = removeTracks(removeFrom, removeIds)
+  action afterRemove
+    rev = rev + 1
+  action moveInPlaylist(direction: string)
+    closeSheet()
+    send changed = moveTrack(sheetPlaylist, sheetTrack.id, direction)
+  action afterWrite
+    rev = rev + 1
+  action newPlaylist
+    nameDraft = ""
+    nameIds = []
+    showSheet("name")
+  action newPlaylistWith
+    nameDraft = ""
+    nameIds = chooseIds.length > 0 ? chooseIds : [sheetTrack.id]
+    showSheet("name")
+  action typeName(v: string)
+    nameDraft = v
+  action createPlaylist
+    if nameDraft.trim() != ""
+      closeSheet()
+      send made = createPlaylist(nameDraft, nameIds)
+  action afterMade
+    match made
+      case some(r)
+        if r.ok
+          toast = nameIds.length > 0 ? `Ajouté à « ${nameDraft.trim()} »` : `« ${nameDraft.trim()} » est créée`
+          rev = rev + 1
+        else
+          toast = r.error
+      case none
+        toast = "Une erreur est survenue. Réessaie dans un instant."
+  action playlistOptions(c: Collection)
+    options = c
+    showSheet("playlist")
+  action rename(id: string, name: string)
+    send changed = renamePlaylist(id, name)
+  action keep(id: string, on: bool)
+    toast = on ? "Ajoutée à ta bibliothèque" : "Retirée de ta bibliothèque"
+    send changed = savePlaylist(id, on)
+  action share(on: bool)
+    closeSheet()
+    toast = on ? `« ${options.name} » est partagée avec tes proches` : `« ${options.name} » n'est plus partagée`
+    send changed = sharePlaylist(options.id, on)
+  action chooseTone
+    showSheet("tone")
+  action setTone(tone: string)
+    closeSheet()
+    send changed = setTone(options.id, tone)
+  action askDelete
+    closeSheet()
+    showModal("confirm-delete")
+  action deletePlaylist
+    toast = `« ${options.name} » supprimée`
+    send deleted = deletePlaylist(options.id)
+  action afterDelete
+    rev = rev + 1
+    nav = back(nav)
+  action downloadOne
+    if kept.includes(now.id)
+      send fetched = removeDownload(now.id)
+    else
+      toast = "Téléchargement…"
+      send fetched = download(me.id, [now], me.api, me.ticket)
+  action downloadAll(tracks: Track[])
+    toast = `Téléchargement de ${countText(tracks.filter(t => not kept.includes(t.id)).length)}…`
+    send fetched = download(me.id, tracks.filter(t => not kept.includes(t.id)), me.api, me.ticket)
+  action removeKept(id: string)
+    send fetched = removeDownload(id)
+  action afterDownload
+    match fetched
+      case some(r)
+        if not r.ok
+          toast = r.error
+      case none
+        toast = toast
+    rev = rev + 1
+  action account
+    showSheet("account")
+  // From one sheet to the next (a track's menu to "Ajouter à une playlist"), the open sheet stays up.
+  action showSheet(kind: string)
+    if sheet == "" or sheetClosing
+      sheetShown = false
+      sheetDrag = 0
+    sheetClosing = false
+    sheet = kind
+  task rise when sheet != "" and not sheetShown and not sheetClosing key=sheet
+    after(16, raiseSheet)
+  action raiseSheet
+    sheetShown = true
+  action closeSheet
+    if sheet != ""
+      sheetShown = false
+      sheetClosing = true
+  task fold when sheetClosing key=`${sheetClosing}`
+    after(320, endSheet)
+  action endSheet
+    sheetClosing = false
+    sheetDrag = 0
+    sheet = ""
+  action dragSheet(dx: number, dy: number)
+    sheetDragging = true
+    sheetDrag = max(0, sheetDrag + dy)
+  action dropSheet(vx: number, vy: number)
+    sheetDragging = false
+    if sheetDrag > 80 or vy > 500
+      closeSheet()
+    else
+      sheetDrag = 0
+  action hideToast
+    toast = ""
+  task dismiss when toast != "" key=toast
+    after(2600, hideToast)
+
   view
-    main testId="root" navigationKey=`${top(nav).id}` width="100%" height="100%"
-      for e in stack(nav) key=e.id
-        column navigationKey=`${e.id}` navigationScroll="content" position="absolute" inset=0 display="flex" flex-direction="column"
-          header display="flex" align-items="center"
-            text "Ondify" role="heading" aria-level=1 flex=1
-            button press=like aria-label=(liked ? "Unlike" : "Like") testId="like"
-              image (liked ? "symbol:heart-fill" : "symbol:heart")
-          scroll id="content" flex=1 min-height=0 padding=16
-            text greeting.text testId="greeting"
+    main id="app-root" navigationKey=`${top(nav).id}` navigate=follow navigationBack="system-back" width="100%" height="100%"
+      display="flex" flex-direction="column" background-color="page" color="ink" font-family="Manrope" accent-color="sable"
+      button id="system-back" press=goBack position="absolute" width=1 height=1 opacity=0 aria-hidden=true aria-label="Retour"
+      if not current(meRes) and not failed(meRes)
+        column flex=1 align-items="center" justify-content="center"
+          image "assets/brand/ondify-symbol-white.svg" alt="Ondify" width=72 height=72
+      else if not me.signedIn and lastUser == ""
+        scroll flex=1 min-height=0
+          column padding="48px 24px" gap=20 max-width=440 margin="0 auto" width="100%" box-sizing="border-box"
+            image "assets/brand/ondify-logo-primary-white.svg" alt="Ondify" width=110 height=40
+            row gap=10 margin-top=8
+              for slot in [0, 1, 2] key=slot
+                view width=64 height=64 border-radius=12 overflow="hidden" background-image=showcaseTone(slot)
+                  image `${me.api}/api/showcase/${slot}` alt="" width=64 height=64 object-fit="cover"
+            column gap=6
+              text "Ta musique, et rien d'autre" role="heading" aria-level=1 color="ink" font-size=28 font-weight=600
+              text "Connecte-toi pour la retrouver, même hors ligne." color="muted" font-size=15
+            column gap=6
+              text "E-mail" color="ink" font-size=14 font-weight=500
+              input class=Field type="email" value=email input=typeEmail placeholder="toi@exemple.fr" autocomplete="email"
+                autocapitalize="none" aria-label="E-mail" testId="email"
+            column gap=6
+              text "Mot de passe" color="ink" font-size=14 font-weight=500
+              view position="relative"
+                input class=Field type=(showPassword ? "text" : "password") value=password input=typePassword submit=signIn
+                  autocomplete="current-password" padding-right=52 aria-label="Mot de passe" testId="password"
+                button class=Tap press=flipPassword appearance="none" position="absolute" top=4 right=4 width=44 height=44 border-radius=10
+                  color="muted" display="flex" align-items="center" justify-content="center"
+                  aria-label=(showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe")
+                  Icon(name=(showPassword ? "eye-slash" : "eye"), size=22)
+            if signInError != "" and not pending(signedIn)
+              text signInError color="danger" font-size=14 role="alert" testId="sign-in-error"
+            button class=Tap press=signIn appearance="none" height=52 border-radius=26 background-color="sable" color="on-sable"
+              font-size=16 font-weight=600 display="flex" align-items="center" justify-content="center"
+              opacity=(pending(signedIn) or email.trim() == "" or password == "" ? 0.5 : 1) transition="opacity 160ms ease"
+              disabled=(pending(signedIn) or email.trim() == "" or password == "") testId="sign-in"
+              text (pending(signedIn) ? "Connexion…" : "Se connecter")
+            row gap=10 align-items="flex-start" margin-top=12 color="muted"
+              Icon(name="lock-simple", size=18)
+              text "Pas encore de compte ? Ondify s'ouvre seulement sur invitation. Demande un lien à la personne qui gère l'appli."
+                font-size=13 flex=1
+      else
+        column flex=1 min-height=0 position="relative"
+          for t in nav.tabs key=t.name
+            column role="tabpanel" id=`panel-${t.name}` position="absolute" inset=0
+              for e in t.stack key=e.id
+                column navigationKey=`${e.id}` position="absolute" inset=0 display="flex" flex-direction="column" background-color="page"
+                  animation="appear 220ms ease-out both"
+                  if e.name == "home"
+                    HomeScreen(me=me, rev=rev, now=now, paused=paused, likes=likeIds, kept=kept, account=account, play=play,
+                      open=open, seeAll=seeAll, save=save, more=more, toggle=toggle, lyrics=expandLyrics)
+                  else if e.name == "search"
+                    SearchScreen(me=me, rev=rev, now=now, likes=likeIds, kept=kept, account=account, play=play, open=open,
+                      seeAll=seeAll, save=save, more=more)
+                  else if e.name == "explore"
+                    ExploreScreen(me=me, rev=rev, account=account, open=open, seeAll=seeAll)
+                  else if e.name == "library"
+                    LibraryScreen(me=me, rev=rev, account=account, open=open, create=newPlaylist)
+                  else if e.name == "offline"
+                    OfflineScreen(me=me, kept=keptRes, now=now, likes=likeIds, account=account, play=play, save=save, more=more,
+                      remove=removeKept)
+                  else if isAll(e.name)
+                    AllScreen(me=me, rev=rev, kind=e.params.kind, back=goBack, open=open)
+                  else
+                    CollectionScreen(me=me, rev=rev, kind=e.params.kind, id=e.params.id, now=now, paused=paused, likes=likeIds,
+                      kept=kept, back=goBack, play=play, shuffle=shuffleAll, toggle=toggle, save=save, more=more,
+                      options=playlistOptions, rename=rename, keep=keep, addMany=addMany, moveMany=moveMany,
+                      removeMany=askRemove, download=downloadAll)
+        if now.id != ""
+          audio id="player" src=audioSrc(me, now, kept) paused=paused currentTime=seek timeupdate=ticked ended=ended
+            metadata=MediaMetadata(title=now.title, artist=now.subtitle, album=source, artwork=media(me, now.art))
+            seekto=seekAt previoustrack=prev nexttrack=next pause=hostPaused playing=hostPlaying error=playFailed
+          MiniBar(me=me, t=now, paused=paused, liked=likeIds.includes(now.id), at=at, expand=expand, toggle=toggle, next=next,
+            save=save(now), stop=stopPlayer)
+        row role="tablist" appearance="none" height=60 background-color="page" testId="tabs"
+          for t in nav.tabs key=t.name
+            button role="tab" aria-controls=`panel-${t.name}` aria-selected=(nav.tab == t.name) press=pickTab(t.name)
+              appearance="none" flex=1 display="flex" flex-direction="column" align-items="center" justify-content="center" gap=3
+              color=(nav.tab == t.name ? "ink" : "muted") testId=`tab-${t.name}`
+              Icon(name=tabIcon(t.name, nav.tab == t.name), size=24)
+              text tabLabel(t.name) font-size=11 font-weight=500
+
+        if expanded and now.id != ""
+          column id="player-box" position="absolute" left=0 right=0 bottom=0 height=playerPx box-sizing="border-box"
+            max-height=screen.height overflow="hidden" transition="height -exact-spring(260, 30, 1)" testId="player-box"
+            FullPlayer(me=me, t=now, queue=queue, index=qi, paused=paused, at=at, liked=likeIds.includes(now.id),
+              kept=kept.includes(now.id), shuffle=shuffle, repeat=repeat, source=source, panel=panel, lyrics=lyrics,
+              lyricsLoading=not current(lyrics), lyricsFailed=failed(lyrics), collapse=collapse, toggle=toggle, next=next,
+              prev=prev, seekTo=seekTo, flipShuffle=flipShuffle, cycleRepeat=cycleRepeat, save=save(now),
+              more=more(now, "", false, qi, queue.length), download=downloadOne, showPanel=showPanel, jump=jump,
+              moveUp=moveUp, moveDown=moveDown, openSource=openSource, height=screen.height, top=safeTop, bottom=safeBottom, release=releasePlayer)
+
+      if sheet != ""
+        column position="absolute" inset=0 justify-content="flex-end" testId="sheet"
+          button press=closeSheet appearance="none" position="absolute" inset=0 background-color="shade"
+            opacity=(sheetShown ? max(0, 1 - sheetDrag / 400) : 0)
+            transition=(sheetDragging ? "none" : "opacity 280ms ease") aria-label="Fermer"
+          column id="sheet-box" position="relative" max-height=sheetMax padding-bottom=safeBottom box-sizing="border-box"
+            overflow="hidden" background-color="slate" border-radius="16px 16px 0 0" pan=dragSheet panrelease=dropSheet
+            translate=`0px ${sheetShown ? sheetDrag : screen.height}px`
+            transition=(sheetDragging ? "none" : "translate 320ms cubic-bezier(0.32, 0.72, 0, 1)")
+            column padding="12px 0 12px" flex-shrink=0 touch-action="none" testId="sheet-handle"
+              view width=36 height=4 border-radius=2 background-color="edge" margin="0 auto"
+            scroll flex-shrink=1 min-height=0 overflow-x="hidden" overscroll-behavior="contain"
+              column padding-bottom=16
+                if sheet == "account"
+                  column padding="8px 20px" gap=4
+                    row align-items="center" gap=12 padding="8px 0 12px"
+                      Face(me=me, size=44)
+                      column
+                        text me.name color="ink" font-size=16 font-weight=600
+                        text roleLabel(me.role) color="muted" font-size=13
+                    button press=signOut class=MenuRow testId="sign-out"
+                      Icon(name="sign-out", size=22)
+                      text "Se déconnecter" font-size=15
+                else if sheet == "track"
+                  column padding="8px 20px" gap=0
+                    row align-items="center" gap=12 padding="4px 0 12px"
+                      Art(src=media(me, sheetTrack.art), mosaic=[], tone=sheetTrack.tone, size=48, round=false, liked=false)
+                      column flex=1 min-width=0
+                        text sheetTrack.title color="ink" font-size=15 font-weight=600 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                        text sheetTrack.subtitle color="muted" font-size=13 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                    button press=flipLike(sheetTrack) class=MenuRow testId="menu-like"
+                      Icon(name=(likeIds.includes(sheetTrack.id) ? "check-circle-fill" : "plus"), size=22)
+                      text (likeIds.includes(sheetTrack.id) ? "Retirer des titres likés" : "Ajouter aux titres likés") font-size=15
+                    button press=addOne class=MenuRow testId="menu-add"
+                      Icon(name="plus", size=22)
+                      text "Ajouter à une playlist" font-size=15
+                    if sheetMine
+                      button press=removeFromHere class=MenuRow testId="menu-remove"
+                        Icon(name="minus", size=22)
+                        text "Retirer de cette playlist" font-size=15
+                      if sheetIndex > 0
+                        button press=moveInPlaylist("up") class=MenuRow
+                          Icon(name="arrow-up", size=22)
+                          text "Monter" font-size=15
+                      if sheetIndex < sheetCount - 1
+                        button press=moveInPlaylist("down") class=MenuRow
+                          Icon(name="arrow-down", size=22)
+                          text "Descendre" font-size=15
+                    if sheetTrack.artistId != ""
+                      button press=open("artist", sheetTrack.artistId) class=MenuRow testId="menu-artist"
+                        Icon(name="user", size=22)
+                        text "Voir l'artiste" font-size=15
+                else if sheet == "save"
+                  column padding="8px 20px" gap=0
+                    text "Enregistrer dans" color="ink" font-size=17 font-weight=600 padding="4px 0 8px"
+                    button class=Tap press=flipLike(sheetTrack) appearance="none" display="flex" flex-direction="row" align-items="center"
+                      gap=14 padding="12px 0" color="ink" role="checkbox" aria-checked=likeIds.includes(sheetTrack.id)
+                      Art(src="", mosaic=[], tone="#8a4a32", size=40, round=false, liked=true)
+                      text "Titres likés" font-size=15 flex=1
+                      view color=(likeIds.includes(sheetTrack.id) ? "sable" : "muted")
+                        Icon(name=(likeIds.includes(sheetTrack.id) ? "check-circle-fill" : "plus"), size=22)
+                    for c in holding key=c.id
+                      button class=Tap press=holdIn(c) appearance="none" display="flex" flex-direction="row" align-items="center" gap=14
+                        padding="12px 0" color="ink" role="checkbox" aria-checked=c.holds testId=`hold-${c.id}`
+                        view width=40 height=40 border-radius=6 background-color="surface" display="flex" align-items="center"
+                          justify-content="center" color="muted"
+                          Icon(name="music-notes-simple", size=18)
+                        text c.name font-size=15 flex=1 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                        view color=(c.holds ? "sable" : "muted")
+                          Icon(name=(c.holds ? "check-circle-fill" : "plus"), size=22)
+                    button press=newPlaylistWith class=Outlined margin-top=12
+                      text "Nouvelle playlist"
+                else if sheet == "add"
+                  column padding="8px 20px" gap=0
+                    text (chooseMove ? "Déplacer vers" : "Ajouter à une playlist") color="ink" font-size=17 font-weight=600 padding="4px 0 8px"
+                    button class=Tap press=newPlaylistWith appearance="none" display="flex" flex-direction="row" align-items="center" gap=14
+                      padding="12px 0" color="ink"
+                      Icon(name="plus", size=22)
+                      text "Nouvelle playlist" font-size=15
+                    if not current(mine) and mine.length == 0
+                      text "Chargement…" color="muted" padding="12px 0"
+                    for c in mine.filter(c => c.id != chooseFrom) key=c.id
+                      button class=Tap press=addTo(c) appearance="none" display="flex" flex-direction="row" align-items="center" gap=14
+                        padding="12px 0" color="ink" testId=`to-${c.id}`
+                        Icon(name="music-notes-simple", size=22)
+                        text c.name font-size=15 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                else if sheet == "name"
+                  column padding="8px 20px" gap=12
+                    text "Nouvelle playlist" color="ink" font-size=17 font-weight=600
+                    input class=Field value=nameDraft input=typeName submit=createPlaylist maxlength=60 placeholder="Nom" aria-label="Nom"
+                      autofocus=true testId="playlist-name-field"
+                    row gap=8 justify-content="flex-end"
+                      button press=closeSheet class=Outlined
+                        text "Annuler"
+                      button press=createPlaylist class=Filled disabled=(nameDraft.trim() == "" or pending(made))
+                        opacity=(nameDraft.trim() == "" or pending(made) ? 0.5 : 1) testId="create-playlist"
+                        text (nameIds.length > 0 ? "Créer et ajouter" : "Créer")
+                else if sheet == "playlist"
+                  column padding="8px 20px" gap=0
+                    text options.name color="ink" font-size=17 font-weight=600 padding="4px 0 8px" white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
+                    button press=chooseTone class=MenuRow testId="menu-cover"
+                      Icon(name="image-square", size=22)
+                      text "Changer la pochette" font-size=15
+                    button press=share(not options.shared) class=MenuRow testId="menu-share"
+                      Icon(name="users", size=22)
+                      text (options.shared ? "Ne plus partager" : "Partager avec tes proches") font-size=15
+                    button press=askDelete class=MenuRow color="danger" testId="menu-delete"
+                      Icon(name="trash", size=22)
+                      text "Supprimer" font-size=15
+                else if sheet == "tone"
+                  column padding="8px 20px" gap=12
+                    text "Changer la pochette" color="ink" font-size=17 font-weight=600
+                    text "Une couleur, ou les pochettes des morceaux avec « Automatique »." color="muted" font-size=13
+                    row flex-wrap="wrap" gap=12
+                      button class=Tap press=setTone("") appearance="none" display="flex" flex-direction="column" align-items="center" gap=6 width=72
+                        view width=64 height=64 border-radius=12 background-color="surface" display="flex" align-items="center"
+                          justify-content="center" color="ink" border=(options.chosenTone == "" ? "2px solid #d4b48c" : "none")
+                          Icon(name="music-notes-simple", size=24)
+                        text "Automatique" color="ink.soft" font-size=11
+                      for tone in tones() key=tone
+                        button class=Tap press=setTone(tone) appearance="none" display="flex" flex-direction="column" align-items="center" gap=6
+                          width=72 aria-label=toneName(tone)
+                          view border-radius=14 border=(options.chosenTone == tone ? "2px solid #d4b48c" : "none")
+                            Art(src="", mosaic=[], tone=tone, size=64, round=false, liked=false)
+                          text toneName(tone) color="ink.soft" font-size=11
+
+      dialog id="confirm-delete" role="alertdialog" aria-label=`Supprimer « ${options.name} » ?`
+        text "La playlist disparaît. Ses morceaux restent dans la bibliothèque."
+        button press=deletePlaylist destructive=true commandfor="confirm-delete" command="close" testId="confirm-delete"
+          text "Supprimer"
+        button commandfor="confirm-delete" command="close"
+          text "Annuler"
+      dialog id="confirm-remove" role="alertdialog" aria-label=`Retirer ${countText(removeIds.length)} de « ${removeName} » ?`
+        text "Ils restent dans la bibliothèque et dans tes autres playlists."
+        button press=removeMany destructive=true commandfor="confirm-remove" command="close" testId="confirm-remove"
+          text "Retirer"
+        button commandfor="confirm-remove" command="close"
+          text "Annuler"
+
+      text toast position="absolute" bottom=140 left=16 right=16 border-radius=10 text-align="center" background-color="ink"
+        color="page" font-size=14 font-weight=500 pointer-events="none" padding=(toast == "" ? 0 : 12)
+        opacity=(toast == "" ? 0 : 1) translate=(toast == "" ? "0px 8px" : "0px 0px")
+        transition="opacity 200ms ease, translate 200ms ease" aria-live="polite" testId="toast"

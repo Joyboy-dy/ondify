@@ -70,6 +70,7 @@ ssh -L 9311:127.0.0.1:9311 <serveur>   # puis http://localhost:9311, bucket ondi
 - `apps/api` — elysia (api, port 3191, container)
 - `apps/worker` — bun (worker, container)
 - `apps/align` — python, faster-whisper (calage des paroles, container)
+- `apps/mobile` — Exact (appli Android, un APK, guide : `docs/mobile.md`)
 - `packages/shared` — zod (shared)
 - `packages/db` — prisma (db)
 
@@ -78,4 +79,5 @@ ssh -L 9311:127.0.0.1:9311 <serveur>   # puis http://localhost:9311, bucket ondi
 - Produit : `docs/product/`
 - Feuille de route : `docs/ROADMAP.md`
 - Décisions : `docs/decisions/`
+- Appli Android : `docs/mobile.md`
 - Règles pour les agents : `AGENTS.md`

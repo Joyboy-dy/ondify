@@ -175,18 +175,18 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
 
 ## Phase 13 — Application mobile Android ⏳
 
-Choix et raisons : `docs/decisions/0002-mobile.md` (Exact, dossier `apps/mobile`, espace auditeur seul).
+Choix et raisons : `docs/decisions/0002-mobile.md` (Exact, dossier `apps/mobile`, l'écoute du web sans aucune entrée d'administration).
 
 1. Installer Exact (copie locale hors du dépôt, Rust nightly, outils Android) ; créer `apps/mobile` hors de l'espace de travail Bun de la racine ; un premier écran sur le téléphone.
 2. API : jeton de session (plugin `bearer`) et liens signés pour le son et les images, avec leur test.
 3. Connexion et déconnexion ; la session gardée dans un secret du téléphone. L'invitation se termine sur le web, puis on se connecte dans l'appli.
-4. Accueil, Recherche, Bibliothèque (Titres likés, playlists, catégories, artistes) et pages de collection.
+4. Accueil, Rechercher, Explorer, Bibliothèque (Titres likés, playlists, catégories, artistes, genres), « Tout voir » et pages de collection ; playlists : créer, renommer sur place, pochette, partager, garder celle d'un proche, supprimer ; sélection multiple (ajouter, déplacer, retirer).
 5. Lecteur : mini-lecteur, plein écran, file « À suivre », aléatoire, « J'aime » ; écran verrouillé, notification et casque.
 6. Paroles en direct.
 7. Hors ligne : téléchargements finis par le système, page Hors ligne, effacement à la déconnexion.
 8. APK signé installé sur le téléphone ; guide dans `README.md` ou `docs/`.
 
-Hors de cette phase : administration, immersion, création et partage de playlists, sélection multiple, iPhone, télé.
+Hors de cette phase : administration (jamais dans l'appli), immersion, pochette importée depuis le téléphone, iPhone, télé.
 Vérification : `verify android` sur le téléphone, et les parcours « Écouter avec les paroles en direct » et « Écouter hors ligne » refaits à la main sur le téléphone.
 
 ## Journal
@@ -466,3 +466,12 @@ Vérification : `verify android` sur le téléphone, et les parcours « Écouter
   - pas vérifié : l'import sur la production (au propriétaire, une fois la nouvelle version déployée).
   - suite le même jour : bouton « Exporter le catalogue » sur Admin · Paquets (paquet envoyé en flux, sans fichier temporaire), trois essais par fichier et « Réessayer » après un envoi arrêté ; vérifié sur la pile de test : le paquet téléchargé (312 Mo) se réimporte en entier (39 morceaux, 29 artistes, 70 images).
 - **2026-12-11 · Import par le lien d'un artiste.** Reclip ne prend que les morceaux, albums et playlists : Ondify lit lui-même la page publique d'un artiste Spotify, Deezer ou Apple Music et en tire ses 10 titres les plus écoutés, que Reclip télécharge ensuite un par un ; aucune catégorie n'est créée, les titres se rangent sur la fiche de l'artiste. Vérifié : les trois plateformes renvoient 10 titres pour un même artiste, test de lecture de la page Spotify. Pas vérifié : un import complet par ce chemin (pas d'import réel pour tester).
+- **2026-12-11 · Phase 13, appli Android écrite et installée ; reste la vérification sur le téléphone.** L'écoute du web dans `apps/mobile` (guide : `docs/mobile.md`), sans aucune entrée d'administration, quel que soit le rôle. Écarts au plan ci-dessus :
+  - l'API accepte la session en jeton (`Authorization: Bearer`) et un ticket signé de 12 h, seulement pour lire le son et les images (le lecteur et les images du téléphone n'envoient pas d'en-tête), avec son test ;
+  - icônes Phosphor du web recopiées en chemins SVG par `tools/icons.mjs` ; pochettes par défaut en dégradé de la teinte (pas de DiceBear), couleur d'ambiance tirée de la teinte et non des pixels de la pochette ;
+  - pas encore dans l'appli : immersion, titres qui défilent, glisser pour fermer le mini-lecteur, glisser-déposer dans la file (boutons Monter et Descendre à la place), « Copier le lien », lecteur gardé d'un lancement à l'autre, bandeau hors ligne ;
+  - APK signé avec la clé de débogage d'Android (installation à la main, pas de Play Store) ;
+  - `exact test` sans cible plante sous Windows dans la construction web d'Exact (débordement de pile) : les tests se lancent sur le téléphone (`test android`) ;
+  - pas vérifié : les écrans, le son, l'écran verrouillé et le hors ligne sur le téléphone, resté verrouillé pendant la construction.
+- **2026-12-11 · Pochettes du catalogue sur la connexion.** Les trois carrés de couleur des écrans de connexion (web et appli) montrent les pochettes des trois derniers morceaux publiés, par une route ouverte sans session (`/api/showcase/0` à `2`) qui ne sert que ces images, jamais un titre ni une playlist ; la couleur reste dessous tant qu'il manque une pochette. Vérifié sur le web à 390 px ; sur le téléphone, avec le reste de l'appli.
+- **2026-12-11 · Appli Android, retours du propriétaire sur le téléphone.** Champs, boutons et menus repris du web avec des styles partagés (`parts.contract` : UI SDK ne tourne que dans un navigateur) ; titres coupés par « … », plus aucun défilement de côté ; bloc « En cours » à deux boutons ronds ; visages Toon Head (DiceBear, CC BY 4.0) dessinés par l'API (`/api/faces/:id`) pour le web et l'appli ; tiroirs à la hauteur de leur contenu, au-dessus des boutons du téléphone, fermés en les tirant vers le bas ; lecteur qui monte, se ferme au geste et garde la place des barres du téléphone ; barre de progression qui suit le doigt ; léger fondu à l'appui au lieu de la vague d'Android (gardée sur lecture/pause) ; touche Retour qui ferme d'abord un tiroir ou le lecteur. En dev, l'audio passe par un tunnel `https` vers un relais qui ne sert que l'audio (`tools/audio-relay.mjs`, `docs/mobile.md`). Vérifié sur le téléphone : tiroirs du compte, d'un morceau, d'une playlist et du lecteur, glisser et coup de doigt, touche Retour, lecteur, barre de progression, lecture. Pas vérifié : l'APK de production sur le téléphone, le hors ligne, l'écran verrouillé.
