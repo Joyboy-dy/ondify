@@ -14,6 +14,7 @@ const track = (id: string): TrackCard => ({
   id,
   title: id,
   artist: null,
+  team: false,
   cover: null,
   durationMs: 1000,
   isAi: false,

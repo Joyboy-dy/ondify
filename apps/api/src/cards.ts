@@ -12,6 +12,13 @@ export const PUBLISHED = {
 export const audibleBy = (role: Role): Prisma.TrackWhereInput =>
   isAdmin(role) ? { status: "READY" } : PUBLISHED;
 
+/** What the listening space lists: listeners the published tracks, the admin team also the ones
+ *  kept for it (a saved sheet, so a licence, but no longer published). Combine it with `AND`. */
+export const listedFor = (role: Role): Prisma.TrackWhereInput =>
+  isAdmin(role)
+    ? { status: "READY", OR: [{ publishedAt: { not: null } }, { license: { not: null } }] }
+    : PUBLISHED;
+
 export const CARD = {
   artist: { select: { id: true, name: true } },
   cover: true,
@@ -25,4 +32,5 @@ export const toCard = (track: Prisma.TrackGetPayload<{ include: typeof CARD }>):
   cover: imageView(track.cover),
   durationMs: track.durationMs ?? 0,
   isAi: track.categories.length > 0,
+  team: track.publishedAt === null,
 });

@@ -6,6 +6,7 @@ const track = (title: string, artist: string): TrackCard => ({
   id: `${artist}-${title}`,
   title,
   artist: { id: artist, name: artist },
+  team: false,
   cover: null,
   durationMs: 1000,
   isAi: false,

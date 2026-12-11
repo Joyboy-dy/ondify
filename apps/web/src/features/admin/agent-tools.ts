@@ -47,7 +47,7 @@ export const ADMIN_TOOLS = [
   tool({
     name: "list_tracks",
     description:
-      "Liste les morceaux de la bibliothèque, 50 par page. state « a-remplir » : les morceaux dont la fiche reste à remplir ; « visibles » : ceux que les auditeurs voient ; « masques » : ceux qu'on a masqués aux auditeurs ; « en-conversion » : ceux que le serveur convertit encore. genreId, categoryId et artistId gardent ceux de ce genre, de cette catégorie ou de cet artiste ; withoutLyrics, ceux qui n'ont pas de paroles. sort : recents, titre ou duree.",
+      "Liste les morceaux de la bibliothèque, 50 par page. state « a-remplir » : les morceaux dont la fiche reste à remplir ; « visibles » : ceux que les auditeurs voient ; « equipe » : ceux réservés à l'équipe, que les auditeurs ne voient pas ; « en-conversion » : ceux que le serveur convertit encore. genreId, categoryId et artistId gardent ceux de ce genre, de cette catégorie ou de cet artiste ; withoutLyrics, ceux qui n'ont pas de paroles. sort : recents, titre ou duree.",
     input: z.object({
       state: z.enum(LIBRARY_STATES).optional(),
       search: z.string().max(200).optional(),
@@ -76,7 +76,7 @@ export const ADMIN_TOOLS = [
   tool({
     name: "update_tracks",
     description:
-      "Change jusqu'à 50 morceaux d'un coup. show les rend visibles (ceux dont la fiche a une licence ; les autres sont comptés dans skipped), hide les masque aux auditeurs, category les range dans une catégorie, genre leur donne un genre (genreId null pour le retirer). Ne supprime rien.",
+      "Change jusqu'à 50 morceaux d'un coup. show les rend visibles (ceux dont la fiche a une licence ; les autres sont comptés dans skipped), hide les réserve à l'équipe (les auditeurs ne les voient plus), category les range dans une catégorie, genre leur donne un genre (genreId null pour le retirer). Ne supprime rien.",
     input: z.object({ trackIds: z.array(id).min(1).max(50), action: trackChangeSchema }),
     run: ({ trackIds, action }) => callApi("/admin/tracks/bulk", { ids: trackIds, action }),
   }),

@@ -217,6 +217,7 @@ function SheetForm({
                   cover,
                   durationMs: track.durationMs,
                   isAi: track.isAi,
+                  team: !track.published,
                 }}
                 source={{ label: "la fiche du morceau", href: `/admin/bibliotheque/${track.id}` }}
               />

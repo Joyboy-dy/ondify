@@ -103,7 +103,7 @@ function SharedPlaylists({ playlists }: { playlists: PlaylistRow[] }) {
 }
 
 function HomePage() {
-  const { recent, ai, categories, genres, artists, shared } = Route.useLoaderData();
+  const { recent, picks, ai, categories, genres, artists, shared } = Route.useLoaderData();
   const { viewer } = layout.useRouteContext();
 
   if (recent.length === 0) {
@@ -123,6 +123,22 @@ function HomePage() {
     <>
       <h1 className="sr-only">Accueil</h1>
       <Resume />
+      {picks && (
+        <Section
+          id="picks"
+          title={picks.name}
+          more={
+            <Link to="/categories/$id" params={{ id: picks.id }} className={seeAllLink}>
+              Tout voir
+            </Link>
+          }
+        >
+          <TrackGrid
+            tracks={picks.tracks}
+            source={{ label: picks.name, href: `/categories/${picks.id}` }}
+          />
+        </Section>
+      )}
       <section aria-labelledby="recent-title" className="flex flex-col gap-4">
         <h2 id="recent-title" className={sectionTitle}>
           Ajoutés récemment

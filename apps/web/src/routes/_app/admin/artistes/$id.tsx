@@ -241,7 +241,11 @@ function ArtistForm({ artist }: { artist: ArtistSheet }) {
                           : "text-accent-text"
                     }`}
                   >
-                    {track.published ? "Visible" : track.hidden ? "Masqué" : "Fiche à remplir"}
+                    {track.published
+                      ? "Visible"
+                      : track.hidden
+                        ? "Équipe seulement"
+                        : "Fiche à remplir"}
                   </span>
                 </Link>
               </li>

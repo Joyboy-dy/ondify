@@ -129,8 +129,9 @@ export function CategoryArt({
  *  that minimum from widening the tile to keep its ratio. */
 export const tileGrid = "m-0 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4 lg:gap-4";
 export const tileShape = "aspect-[5/2] min-h-20 w-full rounded-xl";
+/** Two lines at most: a longer name ends in an ellipsis instead of running under the tile's edge. */
 export const tileLabel =
-  "relative z-10 block p-3 text-base leading-6 font-medium text-text [overflow-wrap:break-word] xl:p-4 xl:text-lg";
+  "relative z-10 m-3 line-clamp-2 text-base leading-6 font-medium text-text [overflow-wrap:break-word] [text-shadow:0_1px_3px_rgb(0_0_0/0.4)] xl:m-4 xl:text-lg";
 
 /** The tiles that open each category: its name on its tone, the covers in the corner. */
 export function CategoryGrid({ categories }: { categories: ShelfCategory[] }) {

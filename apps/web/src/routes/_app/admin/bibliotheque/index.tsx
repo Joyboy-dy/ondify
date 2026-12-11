@@ -55,7 +55,7 @@ const STATE_LABELS: Record<LibraryState, string> = {
   tous: "Tous",
   "a-remplir": "À remplir",
   visibles: "Visibles",
-  masques: "Masqués",
+  equipe: "Équipe",
   "en-conversion": "En conversion",
 };
 
@@ -63,7 +63,7 @@ const EMPTY: Record<LibraryState, string> = {
   tous: "Aucun morceau pour l'instant.",
   "a-remplir": "Toutes les fiches sont remplies.",
   visibles: "Aucun morceau visible pour l'instant.",
-  masques: "Aucun morceau masqué.",
+  equipe: "Aucun morceau réservé à l'équipe.",
   "en-conversion": "Aucune conversion en cours.",
 };
 
@@ -75,7 +75,7 @@ const SORT_ITEMS: { value: LibrarySort; label: string }[] = [
 
 function stateOf(track: LibraryRow): { text: string; tone: string } {
   if (track.status !== "READY") return { text: "Conversion en cours", tone: "text-muted" };
-  if (track.hidden) return { text: "Masqué", tone: "text-muted" };
+  if (track.hidden) return { text: "Équipe seulement", tone: "text-muted" };
   if (!track.published) return { text: "Fiche à remplir", tone: "text-accent-text" };
   return { text: "Visible", tone: "text-text-2" };
 }
@@ -297,7 +297,7 @@ function RowMenu({
         {track.published ? (
           <MenuItem disabled={busy} onSelect={onHide} className={menuItem}>
             <EyeSlashIcon size={18} aria-hidden="true" />
-            Masquer
+            Réserver à l'équipe
           </MenuItem>
         ) : track.hidden ? (
           <MenuItem disabled={busy} onSelect={onShow} className={menuItem}>
@@ -400,7 +400,7 @@ function LibraryPage() {
   const hide = (target: Target) =>
     run({ type: "hide" }, target, ({ changed }) =>
       changed
-        ? `${tracks(changed)} ${plural(changed, "masqué", "masqués")} : les auditeurs ne ${plural(changed, "le", "les")} voient plus.`
+        ? `${tracks(changed)} ${plural(changed, "réservé", "réservés")} à l'équipe : les auditeurs ne ${plural(changed, "le", "les")} voient plus.`
         : "Ces morceaux n'étaient pas visibles.",
     );
   const file = (target: Target, category: Choice) =>
@@ -564,7 +564,7 @@ function LibraryPage() {
                     onClick={() => !busy && void hide(selected)}
                     className="row-action"
                   >
-                    Masquer
+                    Réserver à l'équipe
                   </button>
                   <button
                     type="button"

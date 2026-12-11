@@ -36,6 +36,7 @@ export const getHome = createServerFn({ method: "GET" }).handler(
   async (): Promise<HomePage> =>
     (await getFromApi<HomePage>("/home")) ?? {
       recent: [],
+      picks: null,
       ai: null,
       categories: [],
       genres: [],

@@ -1,6 +1,6 @@
 import { useState, type MouseEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowCircleDownIcon, CheckIcon } from "@phosphor-icons/react/ssr";
+import { ArrowCircleDownIcon, CheckIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   formatDuration,
@@ -20,6 +20,15 @@ import type { QueueSource } from "@/features/player/queue";
 import { SelectionBar } from "./selection-bar";
 
 const usePlayingId = () => usePlayer((s) => currentTrack(s)?.id ?? null);
+
+/** Shown to the admin team only, on a track listeners do not see. */
+function TeamMark() {
+  return (
+    <span title="Réservé à l'équipe" className="flex flex-none">
+      <UsersThreeIcon size={16} role="img" aria-label="Réservé à l'équipe" />
+    </span>
+  );
+}
 
 const NONE = new Set<string>();
 
@@ -111,6 +120,7 @@ export function TrackList({
                   <Marquee text={trackSubtitle(track)} className="text-xs leading-4 text-muted" />
                 </span>
                 <span className="flex min-w-11 items-center justify-end gap-2 text-sm leading-5 text-muted">
+                  {track.team && <TeamMark />}
                   {kept.has(track.id) && (
                     <ArrowCircleDownIcon
                       weight="fill"
@@ -165,7 +175,10 @@ export function TrackGrid({ tracks, source }: { tracks: TrackCard[]; source: Que
             />
             <span className="flex min-w-0 flex-col">
               <Marquee text={track.title} className="text-sm leading-5 font-medium" />
-              <Marquee text={trackSubtitle(track)} className="text-xs leading-4 text-muted" />
+              <span className="flex min-w-0 items-center gap-1 text-muted">
+                {track.team && <TeamMark />}
+                <Marquee text={trackSubtitle(track)} className="min-w-0 flex-1 text-xs leading-4" />
+              </span>
             </span>
           </button>
         </li>

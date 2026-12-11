@@ -43,7 +43,7 @@ export const getLibrary = createServerFn({ method: "GET" })
     async ({ data }): Promise<LibraryPage> =>
       (await getFromApi<LibraryPage>(`/admin/library${queryString(data)}`)) ?? {
         ...emptyPage,
-        counts: { tous: 0, "a-remplir": 0, visibles: 0, masques: 0, "en-conversion": 0 },
+        counts: { tous: 0, "a-remplir": 0, visibles: 0, equipe: 0, "en-conversion": 0 },
         filters: { genre: null, category: null, artist: null },
       },
   );

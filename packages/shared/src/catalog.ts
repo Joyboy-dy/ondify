@@ -24,6 +24,9 @@ export const licenseLabels: Record<License, string> = {
 
 /** The `key` of the IA category, created by a migration and never deleted. */
 export const AI_CATEGORY_KEY = "ai";
+/** The `key` of "Recommandé par Ondify": the team's selection, first on the home page. Created by
+ *  a migration, never renamed nor deleted. */
+export const PICKS_CATEGORY_KEY = "picks";
 
 /** Largest picture an admin can send, for a cover or an artist photo. */
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -50,6 +53,7 @@ export type CategoryRow = {
   id: string;
   name: string;
   isAi: boolean;
+  isPicks: boolean;
   trackCount: number;
   cover: ImageView | null;
 };
@@ -96,13 +100,7 @@ export const listQuerySchema = z.object({
 });
 
 /** Filters of Admin · Bibliothèque, as they read in the address. */
-export const LIBRARY_STATES = [
-  "tous",
-  "a-remplir",
-  "visibles",
-  "masques",
-  "en-conversion",
-] as const;
+export const LIBRARY_STATES = ["tous", "a-remplir", "visibles", "equipe", "en-conversion"] as const;
 export type LibraryState = (typeof LIBRARY_STATES)[number];
 export const LIBRARY_SORTS = ["recents", "titre", "duree"] as const;
 export type LibrarySort = (typeof LIBRARY_SORTS)[number];

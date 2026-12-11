@@ -9,6 +9,8 @@ export type TrackCard = {
   cover: ImageView | null;
   durationMs: number;
   isAi: boolean;
+  /** Kept from listeners: only the admin team sees and hears it. */
+  team: boolean;
 };
 
 /** The line under a title: the artist, or what is known without one. */
@@ -60,6 +62,8 @@ export type ExplorePage = {
 
 export type HomePage = {
   recent: TrackCard[];
+  /** "Recommandé par Ondify", null while the selection is empty. */
+  picks: { id: string; name: string; trackCount: number; tracks: TrackCard[] } | null;
   /** Null until the IA category holds a published track. */
   ai: { id: string; trackCount: number; tracks: TrackCard[] } | null;
   categories: ShelfCategory[];

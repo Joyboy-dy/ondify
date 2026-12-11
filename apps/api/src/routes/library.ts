@@ -2,9 +2,11 @@ import { Elysia } from "elysia";
 import type { Image, Prisma } from "@ondify/db";
 import {
   ADMIN_PAGE_SIZE,
+  AI_CATEGORY_KEY,
   CHOICE_KINDS,
   LIBRARY_STATES,
   LICENSES,
+  PICKS_CATEGORY_KEY,
   bulkTracksSchema,
   categorySchema,
   clampPage,
@@ -50,19 +52,29 @@ async function categoryRows(): Promise<CategoryRow[]> {
   return categories.map((category) => ({
     id: category.id,
     name: category.name,
-    isAi: category.key !== null,
+    isAi: category.key === AI_CATEGORY_KEY,
+    isPicks: category.key === PICKS_CATEGORY_KEY,
     trackCount: category._count.tracks,
     cover: imageView(category.cover),
   }));
 }
 
-/** Failed imports stay in Admin · Importer, where they can be sent again. A track hidden after
- *  its sheet was saved keeps its licence: one without is still to fill in. */
+/** The two categories a migration made, which keep their name and are never deleted: their
+ *  name in a sentence, or null for any other. */
+function lockedName(key: string | null | undefined): string | null {
+  if (key === AI_CATEGORY_KEY) return "La catégorie IA";
+  if (key === PICKS_CATEGORY_KEY) return "La sélection « Recommandé par Ondify »";
+  return null;
+}
+
+/** Failed imports stay in Admin · Importer, where they can be sent again. A track kept for the
+ *  team (hidden from listeners after its sheet was saved) keeps its licence: one without is still
+ *  to fill in. */
 const STATE_FILTERS: Record<LibraryState, Prisma.TrackWhereInput> = {
   tous: { status: { in: ["PROCESSING", "READY"] } },
   "a-remplir": { status: "READY", publishedAt: null, license: null },
   visibles: { status: "READY", publishedAt: { not: null } },
-  masques: { status: "READY", publishedAt: null, license: { not: null } },
+  equipe: { status: "READY", publishedAt: null, license: { not: null } },
   "en-conversion": { status: "PROCESSING" },
 };
 
@@ -379,7 +391,14 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
       const category = await prisma.category.create({
         data: { name: parsed.data.name, nameKey: nameKey(parsed.data.name) },
       });
-      return { id: category.id, name: category.name, isAi: false, trackCount: 0, cover: null };
+      return {
+        id: category.id,
+        name: category.name,
+        isAi: false,
+        isPicks: false,
+        trackCount: 0,
+        cover: null,
+      };
     } catch (error) {
       if (isTaken(error)) return status(409, { message: "Cette catégorie existe déjà." });
       throw error;
@@ -389,9 +408,12 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
   .patch("/categories/:id", async ({ params, body, status }) => {
     const parsed = categorySchema.safeParse(body);
     if (!parsed.success) return status(400, { message: "Donne un nom de 40 caractères au plus." });
-    if (params.id === (await aiCategory())) {
-      return status(409, { message: "La catégorie IA garde son nom." });
-    }
+    const found = await prisma.category.findUnique({
+      where: { id: params.id },
+      select: { key: true },
+    });
+    const locked = lockedName(found?.key);
+    if (locked) return status(409, { message: `${locked} garde son nom.` });
     try {
       await prisma.category.update({
         where: { id: params.id },
@@ -407,13 +429,16 @@ export const libraryRoutes = new Elysia({ prefix: "/admin" })
 
   // The tracks stay: they only leave this category.
   .delete("/categories/:id", async ({ params, status }) => {
-    if (params.id === (await aiCategory())) {
-      return status(409, { message: "La catégorie IA suit la case « Généré par IA »." });
-    }
     const category = await prisma.category.findUnique({
       where: { id: params.id },
-      include: { cover: true },
+      select: { key: true, cover: true },
     });
+    if (category?.key === AI_CATEGORY_KEY) {
+      return status(409, { message: "La catégorie IA suit la case « Généré par IA »." });
+    }
+    const locked = lockedName(category?.key);
+    if (locked)
+      return status(409, { message: `${locked} reste : retire-lui des morceaux pour la vider.` });
     await prisma.category.deleteMany({ where: { id: params.id } });
     await deleteImage(category?.cover ?? null);
     return { ok: true as const };

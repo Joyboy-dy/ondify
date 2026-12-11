@@ -30,7 +30,11 @@ function CategoriesPage() {
       texts={TEXTS}
       tiles={categories.map((category) => ({
         ...category,
-        locked: category.isAi ? "suit la case « Généré par IA »" : undefined,
+        locked: category.isAi
+          ? "suit la case « Généré par IA »"
+          : category.isPicks
+            ? "à la une de l'accueil"
+            : undefined,
       }))}
     />
   );
