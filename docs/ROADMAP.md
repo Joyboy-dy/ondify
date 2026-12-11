@@ -173,6 +173,22 @@ Demandée par le propriétaire le 2026-12-09 : ne plus dépendre d'Audius ni de 
 - Domaine, serveur et premier démarrage, par le propriétaire.
 - Sauvegarde automatique de la base et des morceaux hors du serveur, avec un essai de restauration : service `backup`, procédure dans `docs/deploiement.md`. ✅ Reste au propriétaire : le bucket R2, son jeton et la clé age.
 
+## Phase 13 — Application mobile Android ⏳
+
+Choix et raisons : `docs/decisions/0002-mobile.md` (Exact, dossier `apps/mobile`, espace auditeur seul).
+
+1. Installer Exact (copie locale hors du dépôt, Rust nightly, outils Android) ; créer `apps/mobile` hors de l'espace de travail Bun de la racine ; un premier écran sur le téléphone.
+2. API : jeton de session (plugin `bearer`) et liens signés pour le son et les images, avec leur test.
+3. Connexion et déconnexion ; la session gardée dans un secret du téléphone. L'invitation se termine sur le web, puis on se connecte dans l'appli.
+4. Accueil, Recherche, Bibliothèque (Titres likés, playlists, catégories, artistes) et pages de collection.
+5. Lecteur : mini-lecteur, plein écran, file « À suivre », aléatoire, « J'aime » ; écran verrouillé, notification et casque.
+6. Paroles en direct.
+7. Hors ligne : téléchargements finis par le système, page Hors ligne, effacement à la déconnexion.
+8. APK signé installé sur le téléphone ; guide dans `README.md` ou `docs/`.
+
+Hors de cette phase : administration, immersion, création et partage de playlists, sélection multiple, iPhone, télé.
+Vérification : `verify android` sur le téléphone, et les parcours « Écouter avec les paroles en direct » et « Écouter hors ligne » refaits à la main sur le téléphone.
+
 ## Journal
 
 - **2026-12-09 · Phase 0 terminée.** Setup Groundwork, `bun run check` au vert, dépôt GitHub privé créé à la demande du propriétaire.

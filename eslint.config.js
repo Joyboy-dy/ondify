@@ -15,6 +15,8 @@ export default tseslint.config(
       "docs/product/screens/**",
       "**/.tanstack/**",
       "**/routeTree.gen.ts",
+      // The phone app is Contract and Exact data code, checked by its own exact.mjs.
+      "apps/mobile/**",
     ],
   },
   js.configs.recommended,

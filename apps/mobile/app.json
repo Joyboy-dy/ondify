@@ -1,0 +1,21 @@
+{
+  "host": {
+    "web": {},
+    "android": {}
+  },
+  "deploy": {
+    "store": {
+      "web": "0"
+    }
+  },
+  "$schema": ".exact/checkout/scripts/app.schema.json",
+  "name": "Ondify",
+  "short_name": "Ondify",
+  "id": "com.obaxel.ondify",
+  "start_url": "/",
+  "display": "standalone",
+  "app": {
+    "id": "com.obaxel.ondify",
+    "name": "Ondify"
+  }
+}

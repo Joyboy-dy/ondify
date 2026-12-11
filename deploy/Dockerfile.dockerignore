@@ -12,6 +12,8 @@
 **/*.tsbuildinfo
 **/coverage
 packages/*/src/generated
+# The phone app ships as an APK, never in an image.
+apps/mobile
 
 # Real environment files (examples stay out too: images are configured at runtime).
 .env

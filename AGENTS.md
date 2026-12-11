@@ -35,6 +35,7 @@ Bun workspaces: `apps/` holds what runs, `packages/` what is shared.
 - `apps/api` — elysia (api, port 3191, container)
 - `apps/worker` — bun (worker, container)
 - `apps/align` — python, faster-whisper (calage des paroles, container)
+- `apps/mobile` — exact (Android app, an APK, no container; outside the root Bun workspace, see `docs/decisions/0002-mobile.md`)
 - `packages/shared` — zod (shared)
 - `packages/db` — prisma (db)
 

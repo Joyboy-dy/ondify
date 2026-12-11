@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "apps/*",
+    "apps/web",
+    "apps/api",
+    "apps/worker",
     "packages/*"
   ],
   "scripts": {
