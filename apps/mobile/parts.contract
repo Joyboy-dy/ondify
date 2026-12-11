@@ -290,8 +290,8 @@ component TrackRow
           text t.title color=(current ? "sable" : "ink") font-size=15 font-weight=500 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
           row align-items="center" gap=4 color="muted"
             if kept
-              view color="sable"
-                Icon(name="check-circle-fill", size=13)
+              view color="sable" aria-label="Sur cet appareil"
+                Icon(name="arrow-circle-down-fill", size=13)
             text t.subtitle font-size=13 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
       if not selecting
         button class=Tap press=save appearance="none" padding=8 color=(liked ? "sable" : "muted")

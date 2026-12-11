@@ -12,6 +12,7 @@ import { isAdmin } from "@ondify/shared";
 import { BrandLogo } from "@/components/brand-logo";
 import { navItem, sidePanel } from "@/components/side-panel";
 import { SearchHero } from "@/features/listen/search-hero";
+import { OfflineBanner } from "@/features/offline/offline-banner";
 import { ShelfList } from "@/features/listen/shelf";
 import { TopBar } from "@/features/listen/top-bar";
 import { useOnline } from "@/lib/use-online";
@@ -101,6 +102,7 @@ function ListenLayout() {
         <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-col">
           <TopBar viewer={viewer} />
           <main className="flex flex-col gap-10 px-4 pt-3 pb-[calc(40px+var(--player-space)+var(--nav-space)+var(--selection-space))] md:px-8 md:pt-8">
+            <OfflineBanner />
             {searching && <SearchHero shelf={shelf} />}
             <Outlet />
           </main>

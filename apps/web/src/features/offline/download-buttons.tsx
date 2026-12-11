@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { CheckCircleIcon, DownloadSimpleIcon } from "@phosphor-icons/react/ssr";
+import { ArrowCircleDownIcon, DownloadSimpleIcon } from "@phosphor-icons/react/ssr";
 import type { TrackCard } from "@ondify/shared";
+import { ConfirmAction } from "@/components/confirm-action";
 import { quietButton } from "@/components/quiet-button";
 import { showPlayerMessage } from "@/features/player/player-store";
 import { useOnline } from "@/lib/use-online";
@@ -32,7 +33,7 @@ export function DownloadAll({ tracks }: { tracks: TrackCard[] }) {
     state = (
       <>
         <span className="inline-flex items-center gap-2 text-sm leading-5 text-text-2">
-          <CheckCircleIcon
+          <ArrowCircleDownIcon
             weight="fill"
             size={18}
             aria-hidden="true"
@@ -40,13 +41,13 @@ export function DownloadAll({ tracks }: { tracks: TrackCard[] }) {
           />
           Sur cet appareil
         </span>
-        <button
-          type="button"
-          onClick={() => void removeDownloads([...ids])}
-          className={quietButton}
-        >
-          Retirer de l'appareil
-        </button>
+        <ConfirmAction
+          label="Retirer de l'appareil"
+          title="Retirer ces morceaux de l'appareil ?"
+          description="Tu ne pourras plus les écouter sans réseau. Tu pourras les télécharger à nouveau."
+          confirmLabel="Retirer"
+          onConfirm={() => void removeDownloads([...ids])}
+        />
       </>
     );
   } else if (mine.length > done && (fetching || !online)) {
@@ -82,20 +83,32 @@ const icon =
 /** In the player: keeps the track that plays on this device, or takes it off. */
 export function DownloadTrack({ track }: { track: TrackCard }) {
   const item = useDownloads().find((each) => each.track.id === track.id);
+  const [asking, setAsking] = useState(false);
   const online = useOnline();
   const fetching = useFetching();
   // On its way, or held until the network is back; cut short, the button starts it again.
   const coming = item !== undefined && (fetching || !online);
   if (item?.state === "done") {
+    // One click too many would lose it for the next trip without network: it asks first.
     return (
-      <button
-        type="button"
-        onClick={() => void removeDownloads([track.id])}
-        aria-label="Retirer ce morceau de l'appareil"
-        className={`${icon} text-accent-text`}
-      >
-        <CheckCircleIcon weight="fill" size={20} aria-hidden="true" />
-      </button>
+      <>
+        <button
+          type="button"
+          onClick={() => setAsking(true)}
+          aria-label="Sur cet appareil, retirer"
+          className={`${icon} text-accent-text`}
+        >
+          <ArrowCircleDownIcon weight="fill" size={20} aria-hidden="true" />
+        </button>
+        <ConfirmAction
+          open={asking}
+          onOpenChange={setAsking}
+          title={`Retirer « ${track.title} » de l'appareil ?`}
+          description="Tu ne pourras plus l'écouter sans réseau. Tu pourras le télécharger à nouveau."
+          confirmLabel="Retirer"
+          onConfirm={() => void removeDownloads([track.id])}
+        />
+      </>
     );
   }
   return (

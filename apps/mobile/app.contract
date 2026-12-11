@@ -35,6 +35,9 @@ shape Insets
   right: number
   bottom: number
   left: number
+// The page's own facts: whether the phone has a network.
+shape PageFacts
+  onLine: bool
 shape Observed
   safeArea: option<Insets>
 shape Place
@@ -82,6 +85,7 @@ component Ondify
   resource time = exactTime() as shape Time
   resource screen = exactViewport() as shape Screen
   resource rootBox = exactGeometry("app-root") as shape Place
+  resource pageFacts = exactPage() as shape PageFacts
   derive safeTop = match rootBox.observations { case some(o) => match o.safeArea { case some(i) => i.top, case none => 0 }, case none => 0 }
   derive safeBottom = match rootBox.observations { case some(o) => match o.safeArea { case some(i) => i.bottom, case none => 0 }, case none => 0 }
   // A sheet opens at its content's height, up to just below the status bar, then its content scrolls.
@@ -106,7 +110,14 @@ component Ondify
   state panel = "lyrics"
   // Over the full player: "lyrics" for the lyrics on the whole screen, "ambient" for the ambience.
   state stage = ""
+  state stageShown = false
+  state stageClosing = false
   state sceneShift = 0
+  // The scene and colour on screen follow the wanted ones through a short fade to black.
+  state sceneNow = 0
+  state toneNow = ""
+  state veil = false
+  derive sceneWant = sceneOf(now, sceneShift)
   derive now = match queue.at(qi) { case some(t) => t, case none => noTrack() }
   resource lyrics = lyrics(now.id) when expanded and (panel == "lyrics" or stage == "lyrics") as shape Lyrics else empty()
   mutation dealt as shape Deal then afterDeal
@@ -184,7 +195,7 @@ component Ondify
     else if sheet != "" and not sheetClosing
       closeSheet()
     else if stage != ""
-      stage = ""
+      closeStage()
     else if expanded and not playerClosing
       collapse()
     else
@@ -323,6 +334,7 @@ component Ondify
     after(300, hidePlayer)
   action hidePlayer
     stage = ""
+    stageClosing = false
     expanded = false
     playerClosing = false
   action releasePlayer(height: number, velocity: number)
@@ -343,10 +355,36 @@ component Ondify
     toast = code == "network" ? "Ce morceau ne se charge pas. Vérifie ta connexion." : "Ce morceau ne se lit pas pour l'instant."
   action openStage(s: string)
     stage = s
+    stageShown = false
+    stageClosing = false
+    sceneNow = sceneWant
+    toneNow = now.tone
+    veil = false
+  task showStage when stage != "" and not stageShown and not stageClosing key=stage
+    after(16, raiseStage)
+  action raiseStage
+    stageShown = true
   action closeStage
+    if stage != "" and not stageClosing
+      stageShown = false
+      stageClosing = true
+  task foldStage when stageClosing key=`${stageClosing}`
+    after(400, endStage)
+  action endStage
+    stageClosing = false
     stage = ""
   action nextScene
     sceneShift = sceneShift + 1
+  task turnScene when stage == "ambient" and not veil and (sceneWant != sceneNow or now.tone != toneNow) key=`${sceneWant}-${now.tone}`
+    after(1, dim)
+  action dim
+    veil = true
+  task swapAfter when veil key=`${veil}`
+    after(480, swapScene)
+  action swapScene
+    sceneNow = sceneWant
+    toneNow = now.tone
+    veil = false
   action showPanel(p: string)
     panel = p
   action openSource
@@ -479,15 +517,18 @@ component Ondify
   action afterDelete
     rev = rev + 1
     nav = back(nav)
+  // Taking a track off the phone asks first: one tap too many would lose it for the next trip.
   action downloadOne
     if kept.includes(now.id)
-      send fetched = removeDownload(now.id)
+      showModal("confirm-unkeep")
     else
       toast = "Téléchargement…"
       send fetched = download(me.id, [now], me.api, me.ticket)
   action downloadAll(tracks: Track[])
     toast = `Téléchargement de ${countText(tracks.filter(t => not kept.includes(t.id)).length)}…`
     send fetched = download(me.id, tracks.filter(t => not kept.includes(t.id)), me.api, me.ticket)
+  action unkeepNow
+    send fetched = removeDownload(now.id)
   action removeKept(id: string)
     send fetched = removeDownload(id)
   action afterDownload
@@ -578,6 +619,20 @@ component Ondify
               text "Pas encore de compte ? Ondify s'ouvre seulement sur invitation. Demande un lien à la personne qui gère l'appli."
                 font-size=13 flex=1
       else
+        // No network: a quiet band says so and leads to what still plays.
+        column height=(pageFacts.onLine ? 0 : 56) overflow="hidden" flex-shrink=0 transition="height 260ms ease"
+          role="status" testId="offline-banner"
+          row flex=1 align-items="center" gap=12 padding="0 8px 0 16px" background-color="slate"
+            view color="muted"
+              Icon(name="wifi-slash", size=20)
+            column flex=1 min-width=0
+              text "Pas de réseau" color="ink" font-size=14 font-weight=600
+              text "Tes morceaux téléchargés se lisent toujours." color="muted" font-size=12 white-space="nowrap" overflow="hidden"
+                text-overflow="ellipsis"
+            if nav.tab != "offline"
+              button class=Tap press=pickTab("offline") appearance="none" padding="8px 10px" color="sable" font-size=14
+                font-weight=600 testId="offline-banner-open"
+                text "Voir"
         column flex=1 min-height=0 position="relative"
           for t in nav.tabs key=t.name
             column role="tabpanel" id=`panel-${t.name}` position="absolute" inset=0
@@ -630,10 +685,11 @@ component Ondify
               height=screen.height, top=safeTop, bottom=safeBottom, release=releasePlayer)
         if expanded and now.id != "" and stage == "lyrics"
           LyricsScreen(t=now, at=at, paused=paused, lyrics=lyrics, lyricsLoading=not current(lyrics), lyricsFailed=failed(lyrics),
-            top=safeTop, bottom=safeBottom, close=closeStage, toggle=toggle, seekTo=seekTo)
+            top=safeTop, bottom=safeBottom, close=closeStage, toggle=toggle, seekTo=seekTo, shown=stageShown, drop=screen.height)
         if expanded and now.id != "" and stage == "ambient"
-          Ambient(t=now, paused=paused, scene=sceneOf(now, sceneShift), seed=seedOf(now), width=screen.width, height=screen.height,
-            top=safeTop, bottom=safeBottom, close=closeStage, toggle=toggle, shift=nextScene)
+          Ambient(t=now, tone=(toneNow == "" ? now.tone : toneNow), paused=paused, scene=sceneNow, seed=seedOf(now), shown=stageShown,
+            veil=veil, width=screen.width, height=screen.height, top=safeTop, bottom=safeBottom, close=closeStage, toggle=toggle,
+            shift=nextScene)
 
       if sheet != ""
         column position="absolute" inset=0 justify-content="flex-end" testId="sheet"
@@ -771,6 +827,12 @@ component Ondify
         button press=deletePlaylist destructive=true commandfor="confirm-delete" command="close" testId="confirm-delete"
           text "Supprimer"
         button commandfor="confirm-delete" command="close"
+          text "Annuler"
+      dialog id="confirm-unkeep" role="alertdialog" aria-label=`Retirer « ${now.title} » de l'appareil ?`
+        text "Tu ne pourras plus l'écouter sans réseau. Tu pourras le télécharger à nouveau."
+        button press=unkeepNow destructive=true commandfor="confirm-unkeep" command="close" testId="confirm-unkeep"
+          text "Retirer"
+        button commandfor="confirm-unkeep" command="close"
           text "Annuler"
       dialog id="confirm-remove" role="alertdialog" aria-label=`Retirer ${countText(removeIds.length)} de « ${removeName} » ?`
         text "Ils restent dans la bibliothèque et dans tes autres playlists."

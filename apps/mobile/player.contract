@@ -11,9 +11,6 @@ fn inPause(lines: Line[], at: number, ms: number): bool = (at < 0 ? (match first
 // The bar comes up a little and fades in when the music starts.
 keyframes rise
   from opacity=0 translate="0px 12px"
-// The full-screen lyrics and the ambience come up from below, as the player does.
-keyframes lift
-  from opacity=0 translate="0px 48px"
 
 component MiniBar
   props
@@ -154,8 +151,8 @@ component FullPlayer
           row align-items="center" justify-content="space-between"
             row gap=4
               button class=Tap press=download appearance="none" padding=8 color=(kept ? "sable" : "ink")
-                aria-label=(kept ? "Retirer ce morceau de l'appareil" : "Télécharger ce morceau") testId="download"
-                Icon(name=(kept ? "check-circle-fill" : "download-simple"), size=24)
+                aria-label=(kept ? "Sur cet appareil, retirer" : "Télécharger ce morceau") testId="download"
+                Icon(name=(kept ? "arrow-circle-down-fill" : "download-simple"), size=24)
               button class=Tap press=openAmbient appearance="none" padding=8 color="ink" aria-label="Mode ambiance" testId="open-ambient"
                 Icon(name="waveform", size=24)
             row gap=4
@@ -215,7 +212,16 @@ component FullPlayer
                     color="muted" aria-label="Descendre"
                     Icon(name="arrow-down", size=18)
 
-// The lyrics over the whole screen, as Spotify shows them: the sung line stays in the middle.
+// A box as the layout placed it, read to glide the sung line to its place.
+shape Frame
+  x: number
+  y: number
+  width: number
+  height: number
+shape Placed
+  frame: option<Frame>
+
+// The lyrics over the whole screen, as Spotify shows them: the sung line glides to the same height.
 component LyricsScreen
   props
     t: Track
@@ -229,6 +235,8 @@ component LyricsScreen
     close: action
     toggle: action
     seekTo: action
+    shown: bool
+    drop: number
   state scrubbing = false
   state scrubAt = 0
   action scrub(v: number)
@@ -238,33 +246,41 @@ component LyricsScreen
     seekTo(v)
     scrubbing = false
   derive current = lineAt(lyrics.lines, at * 1000)
-  task center when lyrics.timed and current >= 0 key=current
-    after(1, centerLine)
-  action centerLine
-    scrollIntoView(`lyric-${current}`, block="center", behavior="smooth")
+  // A scroll glides in 0.3 s on Android, too short to read: the lines move together on a slow curve.
+  resource port = exactGeometry("lyrics-port") as shape Placed
+  resource sung = exactGeometry(`lyric-${max(0, current)}`, "node", "lyrics-col") as shape Placed
+  derive portHeight = match port.frame { case some(f) => f.height, case none => 0 }
+  derive sungMiddle = match sung.frame { case some(f) => f.y + f.height / 2, case none => 0 }
   view
     column position="absolute" inset=0 box-sizing="border-box" padding-top=top padding-bottom=bottom
-      background-color=`color-mix(in srgb, ${t.tone} 62%, #121212)` animation="lift 280ms cubic-bezier(0.32, 0.72, 0, 1) both"
-      testId="lyrics-screen"
+      background-color=`color-mix(in srgb, ${t.tone} 62%, #121212)` translate=`0px ${shown ? 0 : drop}px`
+      transition="translate 380ms cubic-bezier(0.32, 0.72, 0, 1)" testId="lyrics-screen"
       row align-items="center" gap=8 padding="8px 12px"
         button class=Tap press=close appearance="none" padding=8 color="ink" aria-label="Fermer les paroles" testId="lyrics-close"
           Icon(name="caret-down", size=26)
         column flex=1 min-width=0 margin-right=42 align-items="center"
           text t.title color="ink" font-size=15 font-weight=600 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
           text t.subtitle color="ink.soft" font-size=13 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
-      scroll scrollbar-width="none" flex=1 min-height=0 overflow-x="hidden" overscroll-behavior="contain"
-        column padding="24px 24px 45vh" gap=20
-          if lyricsFailed and lyrics.lines.length == 0
-            text "Les paroles ne se chargent pas pour l'instant." color="ink.soft" font-size=18
-          else if lyricsLoading and lyrics.lines.length == 0
-            progress aria-label="Chargement…"
-          else if lyrics.lines.length == 0
-            text "Pas encore de paroles pour ce morceau." color="ink.soft" font-size=18
-          else
+      if lyrics.timed and lyrics.lines.length > 0
+        view id="lyrics-port" flex=1 min-height=0 position="relative" overflow="hidden"
+          column id="lyrics-col" position="absolute" top=0 left=0 right=0 padding="0 24px" gap=20
+            translate=`0px ${portHeight * 0.38 - sungMiddle}px` transition="translate 700ms cubic-bezier(0.22, 1, 0.36, 1)"
             for l, i in lyrics.lines key=`${i}-${l.timeMs}`
-              button id=`lyric-${i}` class=Tap press=seekTo(l.timeMs / 1000) disabled=(not lyrics.timed) appearance="none" text-align="left"
-                text l.text font-size=26 font-weight=700 transition="color 300ms ease"
-                  color=(not lyrics.timed or i == current ? "ink" : i < current ? "ink.soft" : "muted")
+              button id=`lyric-${i}` class=Tap press=seekTo(l.timeMs / 1000) appearance="none" text-align="left"
+                text l.text font-size=26 font-weight=700 transition="color 450ms ease"
+                  color=(i == current ? "ink" : i < current ? "ink.soft" : "muted")
+      else
+        scroll scrollbar-width="none" flex=1 min-height=0 overflow-x="hidden" overscroll-behavior="contain"
+          column padding="24px 24px 48px" gap=20
+            if lyricsFailed and lyrics.lines.length == 0
+              text "Les paroles ne se chargent pas pour l'instant." color="ink.soft" font-size=18
+            else if lyricsLoading and lyrics.lines.length == 0
+              progress aria-label="Chargement…"
+            else if lyrics.lines.length == 0
+              text "Pas encore de paroles pour ce morceau." color="ink.soft" font-size=18
+            else
+              for l, i in lyrics.lines key=`${i}-${l.timeMs}`
+                text l.text color="ink" font-size=26 font-weight=700
       column padding="4px 20px 12px" gap=2
         input type="range" min=0 max=max(1, t.durationMs / 1000) step=0.25 value=(scrubbing ? scrubAt : at) input=scrub
           change=seekDone aria-label="Position dans le morceau" width="100%" testId="lyrics-seek"
@@ -281,9 +297,12 @@ component LyricsScreen
 component Ambient
   props
     t: Track
+    tone: string
     paused: bool
     scene: number
     seed: number
+    shown: bool
+    veil: bool
     width: number
     height: number
     top: number
@@ -293,17 +312,20 @@ component Ambient
     shift: action
   resource fx = exactSurface("shader") as shape ShaderState
   view
-    column position="absolute" inset=0 background-color="page" animation="lift 300ms cubic-bezier(0.32, 0.72, 0, 1) both"
+    column position="absolute" inset=0 background-color="page" opacity=(shown ? 1 : 0) transition="opacity 420ms ease"
       testId="ambient"
       if scene == 0
-        canvas surface=shader(src="assets/ambient/waves.wgsl", tone=t.tone, seed=seed, playing=(paused ? 0 : 1), maxFps=30,
+        canvas surface=shader(src="assets/ambient/waves.wgsl", tone=tone, seed=seed, playing=(paused ? 0 : 1), maxFps=30,
           renderScale=0.5, playbackRate=(paused ? 0.3 : 1)) position="absolute" top=0 left=0 width=width height=height aria-hidden=true
       else if scene == 1
-        canvas surface=shader(src="assets/ambient/metal.wgsl", tone=t.tone, seed=seed, playing=(paused ? 0 : 1), maxFps=30,
+        canvas surface=shader(src="assets/ambient/metal.wgsl", tone=tone, seed=seed, playing=(paused ? 0 : 1), maxFps=30,
           renderScale=0.4, playbackRate=(paused ? 0.3 : 1)) position="absolute" top=0 left=0 width=width height=height aria-hidden=true
       else
-        canvas surface=shader(src="assets/ambient/snow.wgsl", tone=t.tone, seed=seed, playing=(paused ? 0 : 1), maxFps=30,
+        canvas surface=shader(src="assets/ambient/snow.wgsl", tone=tone, seed=seed, playing=(paused ? 0 : 1), maxFps=30,
           renderScale=0.5, playbackRate=(paused ? 0.3 : 1)) position="absolute" top=0 left=0 width=width height=height aria-hidden=true
+      // Between two scenes the picture fades through black, as on the web.
+      view position="absolute" inset=0 background-color="black" opacity=(veil ? 1 : 0) transition="opacity 450ms ease"
+        pointer-events="none"
       column position="absolute" inset=0 box-sizing="border-box" padding-top=top padding-bottom=bottom justify-content="space-between"
         row align-items="center" justify-content="space-between" padding="8px 12px"
           button class=Tap press=close appearance="none" padding=8 color="ink" aria-label="Quitter le mode ambiance" testId="ambient-close"

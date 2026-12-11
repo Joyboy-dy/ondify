@@ -1,6 +1,6 @@
 import { useState, type MouseEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { CheckCircleIcon, CheckIcon } from "@phosphor-icons/react/ssr";
+import { ArrowCircleDownIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   formatDuration,
@@ -112,7 +112,7 @@ export function TrackList({
                 </span>
                 <span className="flex min-w-11 items-center justify-end gap-2 text-sm leading-5 text-muted">
                   {kept.has(track.id) && (
-                    <CheckCircleIcon
+                    <ArrowCircleDownIcon
                       weight="fill"
                       size={16}
                       role="img"

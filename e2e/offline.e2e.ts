@@ -43,9 +43,9 @@ test("écouter hors ligne", async ({ page, context }) => {
   await player.getByRole("button", { name: /^Ouvrir le lecteur/ }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "Télécharger ce morceau" }).click();
-  await expect(sheet.getByRole("button", { name: "Retirer ce morceau de l'appareil" })).toBeVisible(
-    { timeout: 15_000 },
-  );
+  await expect(sheet.getByRole("button", { name: "Sur cet appareil, retirer" })).toBeVisible({
+    timeout: 15_000,
+  });
   await page.keyboard.press("Escape");
   await expect
     .poll(() => page.evaluate(async () => (await caches.match("/hors-ligne")) !== undefined))

@@ -458,7 +458,7 @@ component CollectionScreen
               if page.tracks.length > 0
                 button class=Tap press=download(page.tracks) appearance="none" padding=8 color=(allKept ? "sable" : "ink")
                   aria-label=(allKept ? "Sur cet appareil" : "Télécharger") disabled=allKept testId="download-all"
-                  Icon(name=(allKept ? "check-circle-fill" : "download-simple"), size=24)
+                  Icon(name=(allKept ? "arrow-circle-down-fill" : "download-simple"), size=24)
               if page.kind == "playlist" and not page.mine
                 button class=Tap press=keep(page.id, not page.saved) appearance="none" padding=8 color=(page.saved ? "sable" : "ink")
                   aria-label=(page.saved ? "Retirer de ta bibliothèque" : "Ajouter à ta bibliothèque") testId="keep"
