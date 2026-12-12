@@ -8,8 +8,10 @@ import {
   SHELF_LIMIT,
   clampPage,
   listQuerySchema,
+  newsSince,
   parseLyrics,
   searchFold,
+  trackSubtitle,
   type ArtistPage,
   type Role,
   type ExplorePage,
@@ -21,6 +23,7 @@ import {
   type GenrePage,
   type GenreTile,
   type HomePage,
+  type NewsPage,
   type SearchPage,
   type Shelf,
   type ShelfCategory,
@@ -323,6 +326,40 @@ export const listenRoutes = new Elysia()
         : null,
     ]);
     return { recent, picks, ai, categories, genres, artists, shared };
+  })
+
+  // What was published since the phone last asked, for its notifications. Bounded by `until`, so a track
+  // published while the phone reads is told next time, once.
+  .get("/news", async ({ actor, query }): Promise<NewsPage> => {
+    const now = new Date();
+    const since = newsSince(query.since, now);
+    const until = now.toISOString();
+    if (!since) return { until, tracks: [], trackCount: 0, categories: [] };
+    const fresh = { AND: [listedFor(actor.role), { publishedAt: { gt: since, lte: now } }] };
+    const [tracks, trackCount, categories] = await Promise.all([
+      prisma.track.findMany({
+        where: fresh,
+        orderBy: { publishedAt: "desc" },
+        take: 5,
+        include: CARD,
+      }),
+      prisma.track.count({ where: fresh }),
+      prisma.category.findMany({
+        where: { createdAt: { gt: since, lte: now }, ...playable(actor.role) },
+        orderBy: { createdAt: "desc" },
+        // All of them, within reason: the phone counts them ("4 nouvelles catégories").
+        take: 20,
+        select: { id: true, name: true },
+      }),
+    ]);
+    return {
+      until,
+      tracks: tracks
+        .map(toCard)
+        .map((t) => ({ id: t.id, title: t.title, subtitle: trackSubtitle(t) })),
+      trackCount,
+      categories,
+    };
   })
 
   .get("/search", async ({ actor, query }): Promise<SearchPage> => {

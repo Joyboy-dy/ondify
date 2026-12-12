@@ -77,9 +77,27 @@ une construction `--release`.
   (mini-barre tirée vers le bas) ou se déconnecter l'efface.
 - **Notification de lecture.** Exact ne montre que lecture et pause. `tools/android-media-controls.mjs`
   ajoute précédent et suivant, l'artiste et l'album au code Android d'Exact le temps du build :
-  `apply` avant, `revert` après (voir plus bas). Le symbole blanc de la barre d'état vient de
+  `apply` avant, `revert` après (voir plus bas). La petite icône (la mer de la houle) vient de
   l'icône `monochrome` d'`app.json`, qui doit être carrée : Exact ignore sans rien dire une image
-  qui ne l'est pas (d'où `ondify-symbol-white-square.png`, le symbole officiel avec une marge).
+  qui ne l'est pas (d'où `ondify-app-icon-monochrome-432.png`, le fichier officiel du thème
+  Android). Exact en retire la marge et la cale dans les 22 dp de la notification. Android 12 la
+  teint lui-même dans la carte de lecture (couleur tirée du fond d'écran, `setColor` n'y change
+  rien) et ne met pas d'icône de lecture dans la barre d'état : c'est le système, pas l'appli.
+- **Nouveautés.** Android réveille l'appli toutes les 30 minutes environ (il choisit le moment,
+  appli fermée comprise) ; `news` (app.ts) demande à `/api/news` ce qui est arrivé depuis la
+  dernière fois et l'appli pose au plus deux notifications : les morceaux, les catégories. Le
+  premier réveil note seulement l'heure, et le serveur ne remonte jamais plus de 7 jours. Le
+  réglage est dans la feuille du compte ; Android 13 et plus demandent l'autorisation, une fois,
+  au moment de se connecter. Une notification push instantanée demanderait un projet Firebase.
+  Forcer un réveil : `adb shell cmd jobscheduler run -f com.obaxel.ondify <id>` (l'id avec
+  `adb shell dumpsys jobscheduler | grep ondify`).
+- **Icônes.** Lanceur : `assets/icon-1024.png`, la houle pleine page (le lanceur la découpe).
+  Lancement : la mer seule en Lin, `ondify-symbol-light-512.png`, à 112 dp, comme l'écran de
+  chargement qui suit. Tous viennent du dépôt de marque, jamais redessinés.
+- **Paroles et barre de lecture.** Les paroles ont leur propre défilement (`LyricLines`) : elles
+  suivent la ligne chantée, le doigt les reprend, et elles reviennent seules trois secondes
+  après. La barre de lecture ne réécrit jamais sa valeur pendant le glissement, et l'appli fige
+  le temps tant que le pouce est posé (`SeekBar`, `holdTime`) : sinon le curseur reculait.
 - **Mesurer.** Images affichées : `adb shell dumpsys SurfaceFlinger --frametimeline -all` (calque
   `com.obaxel.ondify`) après un `adb shell input swipe`. Temps de calcul : `adb shell simpleperf
   record --app com.obaxel.ondify --duration 3` (l'APK accepte le profilage), puis
@@ -137,4 +155,7 @@ désinstaller l'appli.
 - `icons.contract` : les icônes Phosphor du web, générées par
   `node tools/icons.mjs <@phosphor-icons/react>/dist/defs icons.contract`.
 - `app.forma` : les couleurs de la marque ; `assets/` : icône, symbole, police Manrope.
-- `app.test.contract` : les tests (`"$BUN" exact.mjs test android`).
+- `app.test.contract` : les tests (`"$BUN" exact.mjs test android`) ; `news.test.ts` les textes
+  des notifications de nouveautés (`bun test`, lancé par `bun run check`).
+- `strings/fr.json` : la table de textes de base, qui ne porte que la raison de l'autorisation
+  des notifications (Android ne l'affiche pas, Exact l'exige).

@@ -12,7 +12,7 @@ const want = {
   MusicNotesSimple: ['regular'], Eye: ['regular'], EyeSlash: ['regular'], LockSimple: ['regular'], ArrowUp: ['regular'], ArrowDown: ['regular'],
   ImageSquare: ['regular'], Copy: ['regular'], SpeakerHigh: ['regular'], SpeakerSlash: ['regular'], CheckSquare: ['fill'], Square: ['regular'],
   ListChecks: ['regular'], ShareNetwork: ['regular'], Minus: ['regular'],
-  ArrowsOutSimple: ['regular'], ArrowCircleDown: ['fill'],
+  ArrowsOutSimple: ['regular'], ArrowCircleDown: ['fill'], Bell: ['regular'],
 };
 const lines = ['// Phosphor icons (MIT, phosphoricons.com), the ones the web uses; generated, viewBox 0 0 256 256.', 'fn iconPath(name: string): string = match name {'];
 const arms = [];

@@ -3,6 +3,8 @@
 use Me, Reply, Made, Added, Track, Tile, Collection, Choice, Lyrics, Deal, Kept, Icon, Art, Face, Field, MenuRow, Filled, Outlined, media, noTrack, countText, roleLabel, Tap, LastPlay from "./parts.contract"
 use HomeScreen, SearchScreen, ExploreScreen, LibraryScreen, AllScreen, CollectionScreen, OfflineScreen from "./pages.contract"
 use MiniBar, FullPlayer, LyricsScreen from "./player.contract"
+use notificationStatus, requestNotificationPermission, showNotification, NotificationStatus from "@exact/notifications"
+use registerPeriodicSync, unregisterPeriodicSync, periodicSyncTags, periodicsync, SyncRegistration from "@exact/background"
 
 font "Manrope" = "assets/fonts/Manrope-variable.ttf"
 
@@ -39,6 +41,14 @@ shape Insets
 shape PageFacts
   onLine: bool
   visibilityState: string
+// A notification a look for news posts; an empty title posts none (app.ts `newsPosts`).
+shape Post
+  title: string
+  body: string
+  path: string
+shape News
+  tracks: Post
+  categories: Post
 shape Observed
   safeArea: option<Insets>
 shape Place
@@ -103,6 +113,38 @@ component Ondify
       case none
         online = online
     netTick = netTick + 1
+  // New tracks and categories: Android wakes the app every half hour or so, when it chooses, and app.ts asks
+  // the server what arrived since the last look. On wherever notifications are allowed; switched off, it stays off.
+  resource notify = notificationStatus() as shape NotificationStatus else empty()
+  resource newsTags = periodicSyncTags() as shape SyncRegistration[] else empty()
+  state newsOff = false persist
+  mutation allowed as shape NotificationStatus refreshes notify
+  mutation newsFound as shape News then announce
+  derive newsListed = newsTags.filter(r => r.tag == "news").length > 0
+  derive newsOn = newsListed and notify.state == "granted"
+  task newsStart when me.signedIn and not newsOff and notify.state == "granted" and current(newsTags) and not newsListed
+    after(1, listNews)
+  action listNews
+    registerPeriodicSync(tag="news", minInterval=1800000)
+  action setNews(on: bool)
+    newsOff = not on
+    if not on
+      unregisterPeriodicSync(tag="news")
+    else if notify.state == "prompt"
+      send allowed = requestNotificationPermission()
+  action newsDue(tag: string)
+    send newsFound = news()
+  action announce
+    match newsFound
+      case some(n)
+        if n.tracks.title != ""
+          showNotification(title=n.tracks.title, body=n.tracks.body, tag="news-tracks", navigate=n.tracks.path)
+        if n.categories.title != ""
+          showNotification(title=n.categories.title, body=n.categories.body, tag="news-categories", navigate=n.categories.path)
+      case none
+        newsOff = newsOff
+  action openSettings
+    openURL("app-settings:")
   resource time = exactTime() as shape Time
   resource screen = exactViewport() as shape Screen
   resource rootBox = exactGeometry("app-root") as shape Place
@@ -123,6 +165,8 @@ component Ondify
   state heldFor = ""
   // Set when a hidden app moves on before the end: the old track's last ticks are ignored until the new one starts.
   state lead = false
+  // The thumb is on the seek bar: the time holds still, so the bar stays under the finger and nothing redraws.
+  state thumbDown = false
   state shuffle = false
   state repeat = "off"
   state source = ""
@@ -222,6 +266,9 @@ component Ondify
   action signIn
     if email.trim() != "" and password != ""
       send signedIn = signIn(email, password)
+      // Android 13 and later post nothing until the person allows it, and only a press may ask.
+      if notify.state == "prompt" and not newsOff
+        send allowed = requestNotificationPermission()
   action afterSignIn
     password = ""
   action signOut
@@ -229,6 +276,7 @@ component Ondify
     paused = true
     queue = []
     qi = 0
+    unregisterPeriodicSync(tag="news")
     send signedOut = signOut()
   action afterSignOut
     lastUser = ""
@@ -397,8 +445,15 @@ component Ondify
     else
       lead = false
       heldFor = ""
-      if expanded or t < at or t - at >= 1
+      if not thumbDown and (expanded or t < at or t - at >= 1)
         at = t
+  action holdTime(on: bool)
+    thumbDown = on
+  // Should the bar go away under the thumb (the player closed mid-drag), the time moves again on its own.
+  task thumbLeft when thumbDown
+    after(10000, timeAgain)
+  action timeAgain
+    thumbDown = false
   action seekTo(s: number)
     lead = false
     held = s
@@ -688,12 +743,12 @@ component Ondify
     after(2600, hideToast)
 
   view
-    main id="app-root" navigationKey=`${top(nav).id}` navigate=follow navigationBack="system-back" width="100%" height="100%"
+    main id="app-root" navigationKey=`${top(nav).id}` navigate=follow navigationBack="system-back" periodicsync=newsDue width="100%" height="100%"
       box-sizing="border-box" padding-top=safeTop display="flex" flex-direction="column" background-color="page" color="ink" font-family="Manrope" accent-color="sable"
       button id="system-back" press=goBack position="absolute" width=1 height=1 opacity=0 aria-hidden=true aria-label="Retour"
       if not current(meRes) and not failed(meRes)
         column flex=1 align-items="center" justify-content="center"
-          image "assets/brand/ondify-symbol-white.svg" alt="Ondify" width=72 height=72
+          image "assets/brand/ondify-symbol-light.svg" alt="Ondify" width=112 height=58
       else if not me.signedIn and lastUser == ""
         scroll scrollbar-width="none" flex=1 min-height=0
           column padding="48px 24px" gap=20 max-width=440 margin="0 auto" width="100%" box-sizing="border-box"
@@ -796,11 +851,12 @@ component Ondify
               lyricsLoading=not current(lyrics), lyricsFailed=failed(lyrics), collapse=collapse, toggle=toggle, next=next,
               prev=prev, seekTo=seekTo, flipShuffle=flipShuffle, cycleRepeat=cycleRepeat, save=save(now),
               more=more(now, "", false, qi, queue.length), download=downloadOne, showPanel=showPanel, jump=jump,
-              moveUp=moveUp, moveDown=moveDown, openSource=openSource, openLyrics=openStage("lyrics"),
+              moveUp=moveUp, moveDown=moveDown, openSource=openSource, openLyrics=openStage("lyrics"), hold=holdTime,
               height=screen.height, top=safeTop, bottom=safeBottom, up=playerUp, opened=playerOpened, gone=dropPlayer)
         if expanded and now.id != "" and stage == "lyrics"
           LyricsScreen(t=now, at=at, paused=paused, lyrics=lyrics, lyricsLoading=not current(lyrics), lyricsFailed=failed(lyrics),
-            top=safeTop, bottom=safeBottom, close=closeStage, toggle=toggle, seekTo=seekTo, shown=stageShown, drop=screen.height)
+            top=safeTop, bottom=safeBottom, close=closeStage, toggle=toggle, seekTo=seekTo, shown=stageShown, drop=screen.height,
+            hold=holdTime)
 
       if sheet != ""
         column position="absolute" inset=0 justify-content="flex-end" testId="sheet"
@@ -822,6 +878,16 @@ component Ondify
                       column
                         text me.name color="ink" font-size=16 font-weight=600
                         text roleLabel(me.role) color="muted" font-size=13
+                    row align-items="center" gap=14 padding="10px 0"
+                      Icon(name="bell", size=22)
+                      column flex=1 min-width=0 gap=2
+                        text "Nouveautés" color="ink" font-size=15
+                        text (notify.state == "denied" ? "Coupées dans les réglages du téléphone" : "Une notification quand un morceau ou une catégorie arrive") color="muted" font-size=13
+                      if notify.state == "denied"
+                        button press=openSettings appearance="none" color="sable" font-size=14 font-weight=600 padding="10px 0" testId="news-settings"
+                          text "Réglages"
+                      else
+                        input type="checkbox" switch checked=newsOn change=setNews aria-label="Me prévenir des nouveautés" testId="news-switch"
                     button press=signOut class=MenuRow testId="sign-out"
                       Icon(name="sign-out", size=22)
                       text "Se déconnecter" font-size=15

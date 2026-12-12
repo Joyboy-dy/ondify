@@ -88,6 +88,7 @@ component FullPlayer
     moveDown: action
     openSource: action
     openLyrics: action
+    hold: action
     height: number
     top: number
     bottom: number
@@ -165,24 +166,12 @@ component FullPlayer
     shift = 0
     sheetUp = true
     atTop = true
-  // While the thumb drags the bar, the bar shows the thumb, not the playing time.
-  state scrubbing = false
-  state scrubAt = 0
-  action scrub(v: number)
-    scrubbing = true
-    scrubAt = v
-  action seekDone(v: number)
-    seekTo(v)
-    scrubbing = false
   derive current = lineAt(lyrics.lines, at * 1000)
   derive pausing = lyrics.timed and inPause(lyrics.lines, current, at * 1000)
-  // The sung line glides on the same slow curve as the full-screen lyrics. Inside the player's scroll,
-  // lines far below the panel stop being measured on Android, so a hidden copy outside it is measured.
+  // Inside the player's scroll, lines far below the panel stop being measured on Android, so a hidden copy of
+  // the lyrics outside it is measured (MiniLyrics).
   resource port = exactGeometry("mini-lyrics-port") as shape Placed
-  resource sung = exactGeometry(`mini-ruler-${max(0, current)}`, "node", "mini-ruler") as shape Placed
-  derive portHeight = match port.frame { case some(f) => f.height, case none => 0 }
   derive portWidth = match port.frame { case some(f) => f.width, case none => 0 }
-  derive sungMiddle = match sung.frame { case some(f) => f.y + f.height / 2, case none => 0 }
   view
     column position="absolute" left=0 right=0 top=0 height=height translate=`0px ${shift}px`
       transition=(gliding ? "translate 260ms cubic-bezier(0.32, 0.72, 0, 1)" : "none") testId="full-player"
@@ -226,12 +215,7 @@ component FullPlayer
                 button class=Tap press=save appearance="none" padding=8 color=(liked ? "sable" : "ink")
                   aria-label=(liked ? "Enregistrer dans une playlist" : "Ajouter aux titres likés") testId="player-save"
                   Icon(name=(liked ? "check-circle-fill" : "plus"), size=26)
-              column gap=4
-                input type="range" min=0 max=max(1, t.durationMs / 1000) step=0.25 value=(scrubbing ? scrubAt : at) input=scrub
-                  change=seekDone aria-label="Position dans le morceau" width="100%" testId="seek"
-                row justify-content="space-between"
-                  text clock((scrubbing ? scrubAt : at) * 1000) color="ink.soft" font-size=12 font-variant-numeric="tabular-nums"
-                  text `−${clock(max(0, t.durationMs - (scrubbing ? scrubAt : at) * 1000))}` color="ink.soft" font-size=12 font-variant-numeric="tabular-nums"
+              SeekBar(at=at, durationMs=t.durationMs, seekTo=seekTo, hold=hold, testId="seek")
               row align-items="center" justify-content="space-between"
                 button class=Tap press=flipShuffle appearance="none" padding=8 color=(shuffle ? "sable" : "ink")
                   aria-label=(shuffle ? "Désactiver la lecture aléatoire" : "Lecture aléatoire") testId="shuffle"
@@ -259,35 +243,8 @@ component FullPlayer
                     aria-label="À suivre" testId="panel-queue"
                     Icon(name="queue", size=24)
               if panel == "lyrics"
-                column padding=20 border-radius=14 background-color=`color-mix(in srgb, ${t.tone} 60%, #121212)` gap=14 testId="lyrics"
-                  row align-items="center" justify-content="space-between"
-                    text "Paroles" color="ink" font-size=15 font-weight=700
-                    if lyrics.lines.length > 0
-                      button class=Tap press=openLyrics appearance="none" padding=6 margin="-6px" color="ink"
-                        aria-label="Afficher les paroles en plein écran" testId="lyrics-full"
-                        Icon(name="arrows-out-simple", size=20)
-                  if lyricsFailed and lyrics.lines.length == 0
-                    text "Les paroles ne se chargent pas pour l'instant." color="ink.soft"
-                  else if lyricsLoading and lyrics.lines.length == 0
-                    progress aria-label="Chargement…"
-                  else if lyrics.lines.length == 0
-                    text "Pas encore de paroles pour ce morceau." color="ink.soft"
-                  else if not lyrics.timed
-                    for l, i in lyrics.lines key=`${i}`
-                      text l.text color="ink" font-size=20 font-weight=600
-                  else
-                    row gap=8 height=8 opacity=(pausing ? 1 : 0) transition="opacity 300ms ease" aria-hidden=(not pausing)
-                      aria-label="Pause dans les paroles"
-                      for d in [0, 1, 2] key=`${d}`
-                        view width=8 height=8 border-radius=4 background-color="ink" opacity=0.5
-                    view id="mini-lyrics-port" height=300 position="relative" overflow="hidden"
-                      mask-image="linear-gradient(to bottom, transparent 0%, #000 8%, #000 87%, transparent 100%)"
-                      column id="mini-lyrics-col" position="absolute" top=0 left=0 right=0 gap=14 padding="12px 0 120px"
-                        translate=`0px ${min(0, portHeight * 0.3 - sungMiddle)}px` transition="translate 700ms cubic-bezier(0.22, 1, 0.36, 1)"
-                        for l, i in lyrics.lines key=`${i}-${l.timeMs}`
-                          button class=Tap press=seekTo(l.timeMs / 1000) appearance="none" text-align="left"
-                            text l.text font-size=22 font-weight=700 transition="color 450ms ease"
-                              color=(i == current ? "ink" : i < current ? "ink.soft" : "muted")
+                MiniLyrics(lyrics=lyrics, current=current, pausing=pausing, tone=t.tone, lyricsLoading=lyricsLoading,
+                  lyricsFailed=lyricsFailed, seekTo=seekTo, openLyrics=openLyrics, trackId=t.id)
               else
                 column gap=4 testId="queue"
                   text "En cours" color="ink" font-size=15 font-weight=700
@@ -313,8 +270,9 @@ component FullPlayer
                         Icon(name="arrow-down", size=18)
       // The status bar keeps the colour of the sheet's top while the sheet is up, scrolled or not; pulled down, the
       // band goes with the sheet's own top.
-      view position="absolute" left=0 right=0 top=0 height=top pointer-events="none"
-        opacity=(still ? 1 : 0) background-color=`color-mix(in srgb, ${t.tone} 75%, #121212)`
+      // The same gradient as the one behind the sheet, cut to the band: a plain colour would end on a step there.
+      view position="absolute" left=0 right=0 top=0 height=top pointer-events="none" overflow="hidden" opacity=(still ? 1 : 0)
+        view height=height background-image=`linear-gradient(to bottom, color-mix(in srgb, ${t.tone} 75%, #121212), #121212 75%)`
     // The phone's buttons keep the page's colour.
     view position="absolute" left=0 right=0 bottom=0 height=bottom pointer-events="none" background-color="page"
 
@@ -343,24 +301,20 @@ component LyricsScreen
     seekTo: action
     shown: bool
     drop: number
-  state scrubbing = false
-  state scrubAt = 0
-  action scrub(v: number)
-    scrubbing = true
-    scrubAt = v
-  action seekDone(v: number)
-    seekTo(v)
-    scrubbing = false
+    hold: action
   derive current = lineAt(lyrics.lines, at * 1000)
-  // A scroll glides in 0.3 s on Android, too short to read: the lines move together on a slow curve.
   resource port = exactGeometry("lyrics-port") as shape Placed
-  resource sung = exactGeometry(`lyric-${max(0, current)}`, "node", "lyrics-col") as shape Placed
-  derive portHeight = match port.frame { case some(f) => f.height, case none => 0 }
-  derive sungMiddle = match sung.frame { case some(f) => f.y + f.height / 2, case none => 0 }
+  derive portWidth = match port.frame { case some(f) => f.width, case none => 0 }
   view
     column position="absolute" inset=0 box-sizing="border-box" padding-top=top padding-bottom=bottom
       background-color=`color-mix(in srgb, ${t.tone} 62%, #121212)` translate=`0px ${shown ? 0 : drop}px`
       transition="translate 380ms cubic-bezier(0.32, 0.72, 0, 1)" testId="lyrics-screen"
+      if lyrics.timed and portWidth > 0
+        column id="full-ruler" position="absolute" top=0 left=0 width=portWidth box-sizing="border-box" padding="0 24px"
+          gap=20 opacity=0 pointer-events="none" aria-hidden=true
+          for l, i in lyrics.lines key=`${i}-${l.timeMs}`
+            view id=`full-ruler-${i}`
+              text l.text font-size=26 font-weight=700
       row align-items="center" gap=8 padding="8px 12px"
         button class=Tap press=close appearance="none" padding=8 color="ink" aria-label="Fermer les paroles" testId="lyrics-close"
           Icon(name="caret-down", size=26)
@@ -368,13 +322,8 @@ component LyricsScreen
           text t.title color="ink" font-size=15 font-weight=600 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
           text t.subtitle color="ink.soft" font-size=13 white-space="nowrap" overflow="hidden" text-overflow="ellipsis"
       if lyrics.timed and lyrics.lines.length > 0
-        view id="lyrics-port" flex=1 min-height=0 position="relative" overflow="hidden"
-          column id="lyrics-col" position="absolute" top=0 left=0 right=0 padding="0 24px" gap=20
-            translate=`0px ${portHeight * 0.38 - sungMiddle}px` transition="translate 700ms cubic-bezier(0.22, 1, 0.36, 1)"
-            for l, i in lyrics.lines key=`${i}-${l.timeMs}`
-              button id=`lyric-${i}` class=Tap press=seekTo(l.timeMs / 1000) appearance="none" text-align="left"
-                text l.text font-size=26 font-weight=700 transition="color 450ms ease"
-                  color=(i == current ? "ink" : i < current ? "ink.soft" : "muted")
+        LyricLines(lines=lyrics.lines, current=current, trackId=t.id, seekTo=seekTo, portId="lyrics-port",
+          rulerId="full-ruler", size=26, gap=20, head=0, side=24, anchor=0.38, fill=true, fade="none")
       else
         scroll scrollbar-width="none" flex=1 min-height=0 overflow-x="hidden" overscroll-behavior="contain"
           column padding="24px 24px 48px" gap=20
@@ -387,13 +336,177 @@ component LyricsScreen
             else
               for l, i in lyrics.lines key=`${i}-${l.timeMs}`
                 text l.text color="ink" font-size=26 font-weight=700
-      column padding="4px 20px 12px" gap=2
-        input type="range" min=0 max=max(1, t.durationMs / 1000) step=0.25 value=(scrubbing ? scrubAt : at) input=scrub
-          change=seekDone aria-label="Position dans le morceau" width="100%" testId="lyrics-seek"
-        row align-items="center" justify-content="space-between"
-          text clock((scrubbing ? scrubAt : at) * 1000) color="ink.soft" font-size=12 font-variant-numeric="tabular-nums" width=48
+      column padding="4px 20px 12px" gap=6
+        SeekBar(at=at, durationMs=t.durationMs, seekTo=seekTo, hold=hold, testId="lyrics-seek")
+        row justify-content="center"
           button press=toggle appearance="none" width=56 height=56 border-radius=28 background-color="ink" color="page"
             display="flex" align-items="center" justify-content="center" aria-label=(paused ? "Lecture" : "Pause") testId="lyrics-toggle"
             Icon(name=(paused ? "play-fill" : "pause-fill"), size=28)
-          text `−${clock(max(0, t.durationMs - (scrubbing ? scrubAt : at) * 1000))}` color="ink.soft" font-size=12
-            font-variant-numeric="tabular-nums" width=48 text-align="right"
+
+// The bar the thumb drags. Its value is the playing time, never what the drag writes: a value written at each move
+// was shown back once the screen caught up, behind the finger, and the thumb stepped back before going on. While the
+// thumb is down the app holds the time still, and the times beside the bar move by whole seconds.
+component SeekBar
+  props
+    at: number
+    durationMs: number
+    seekTo: action
+    hold: action
+    testId: string
+  state scrubbing = false
+  state scrubAt = 0
+  state lifted = false
+  action scrub(v: number)
+    if not scrubbing
+      scrubbing = true
+      lifted = false
+      hold(true)
+    scrubAt = floor(v)
+  action seekDone(v: number)
+    seekTo(v)
+    scrubbing = false
+    hold(false)
+  // A drag that ends where it began sends no `change`: the lift lets the time go a moment later.
+  action liftedUp
+    lifted = true
+  task unstick when scrubbing and lifted
+    after(500, unhold)
+  action unhold
+    scrubbing = false
+    hold(false)
+  // Whole seconds on both sides, playing or dragged: the two times change together, and not on letting go.
+  derive shown = scrubbing ? scrubAt : floor(at)
+  view
+    column gap=4
+      input type="range" min=0 max=max(1, durationMs / 1000) step=0.25 value=at input=scrub change=seekDone
+        pointerup=liftedUp pointercancel=liftedUp aria-label="Position dans le morceau" width="100%" testId=testId
+      row justify-content="space-between"
+        text clock(shown * 1000) color="ink.soft" font-size=12 font-variant-numeric="tabular-nums"
+        text `−${clock(max(0, durationMs - shown * 1000))}` color="ink.soft" font-size=12 font-variant-numeric="tabular-nums"
+
+// The lyrics card under the player.
+component MiniLyrics
+  props
+    lyrics: Lyrics
+    current: number
+    pausing: bool
+    tone: string
+    lyricsLoading: bool
+    lyricsFailed: bool
+    seekTo: action
+    openLyrics: action
+    trackId: string
+  view
+    column padding=20 border-radius=14 background-color=`color-mix(in srgb, ${tone} 60%, #121212)` gap=14 testId="lyrics"
+      row align-items="center" justify-content="space-between"
+        text "Paroles" color="ink" font-size=15 font-weight=700
+        if lyrics.lines.length > 0
+          button class=Tap press=openLyrics appearance="none" padding=6 margin="-6px" color="ink"
+            aria-label="Afficher les paroles en plein écran" testId="lyrics-full"
+            Icon(name="arrows-out-simple", size=20)
+      if lyricsFailed and lyrics.lines.length == 0
+        text "Les paroles ne se chargent pas pour l'instant." color="ink.soft"
+      else if lyricsLoading and lyrics.lines.length == 0
+        progress aria-label="Chargement…"
+      else if lyrics.lines.length == 0
+        text "Pas encore de paroles pour ce morceau." color="ink.soft"
+      else if not lyrics.timed
+        for l, i in lyrics.lines key=`${i}`
+          text l.text color="ink" font-size=20 font-weight=600
+      else
+        row gap=8 height=8 opacity=(pausing ? 1 : 0) transition="opacity 300ms ease" aria-hidden=(not pausing)
+          aria-label="Pause dans les paroles"
+          for d in [0, 1, 2] key=`${d}`
+            view width=8 height=8 border-radius=4 background-color="ink" opacity=0.5
+        LyricLines(lines=lyrics.lines, current=current, trackId=trackId, seekTo=seekTo, portId="mini-lyrics-port",
+          rulerId="mini-ruler", size=22, gap=14, head=12, side=0, anchor=0.3, fill=false,
+          fade="linear-gradient(to bottom, transparent 0%, #000 8%, #000 87%, transparent 100%)")
+
+// Timed lyrics in a scroll of their own, which hands nothing on (a drag here never moves the player). They follow the
+// sung line at `anchor` of the way down, and the finger takes them back or ahead; left alone three seconds, they
+// glide back to it. While they follow, the scroll rests 400 points into a room above the lines and only the lines
+// move, since a scroll position may not follow the layout. The finger's first move turns that move into the scroll's
+// own place, so the drag and its fling are the phone's, in either direction. A hidden copy of the lines outside any
+// scroll (`rulerId`) is what is measured: lines far down a scroll stop being measured on Android.
+component LyricLines
+  props
+    lines: Line[]
+    current: number
+    trackId: string
+    seekTo: action
+    portId: string
+    rulerId: string
+    size: number
+    gap: number
+    head: number
+    side: number
+    anchor: number
+    fill: bool
+    fade: string
+  state freeFor = ""
+  state held = false
+  state place = 0
+  state rests = 0
+  state returning = false
+  resource port = exactGeometry(portId) as shape Placed
+  resource sung = exactGeometry(`${rulerId}-${max(0, current)}`, "node", rulerId) as shape Placed
+  derive portHeight = match port.frame { case some(f) => f.height, case none => 0 }
+  derive sungMiddle = match sung.frame { case some(f) => f.y + f.height / 2, case none => 0 }
+  derive target = max(0, sungMiddle - portHeight * anchor)
+  // Room below for the last line to come up to its place, and for the 400 points above.
+  derive foot = max(290, portHeight)
+  // Another track's lyrics follow again on their own.
+  derive browsing = freeFor != "" and freeFor == trackId
+  // Back from the finger, the lines first stay where it left them, then glide to the sung line.
+  derive lift = browsing ? 0 : (returning ? 0 - place : 0 - target)
+  action grabbed
+    held = true
+    if not browsing
+      let shift = returning ? place : target
+      match scrollMetrics(portId)
+        case some(m)
+          place = max(0, m.scrollTop - 400 + shift)
+        case none
+          place = shift
+      freeFor = trackId
+      returning = false
+  action letGo
+    held = false
+  action rested
+    if browsing
+      match scrollMetrics(portId)
+        case some(m)
+          place = m.scrollTop
+        case none
+          place = place
+      rests = rests + 1
+  task resume when browsing and not held key=`${rests}`
+    after(3000, followAgain)
+  action followAgain
+    freeFor = ""
+    returning = true
+  task arrive when returning
+    after(34, arrived)
+  action arrived
+    returning = false
+  action pickLine(v: number)
+    if browsing
+      match scrollMetrics(portId)
+        case some(m)
+          place = m.scrollTop
+        case none
+          place = place
+      freeFor = ""
+      returning = true
+    held = false
+    seekTo(v)
+  view
+    scroll id=portId flex-grow=(fill ? 1 : 0) flex-shrink=(fill ? 1 : 0) min-height=0 height=(fill ? "auto" : "300px")
+      overflow-x="hidden" overscroll-behavior="contain" scrollbar-width="none" mask-image=fade
+      scrollTop=(browsing ? place : 400) scrolldragstart=grabbed scrolldragend=letGo scrollend=rested
+      column gap=gap padding=`${browsing ? head : head + 400}px ${side}px ${foot}px` translate=`0px ${lift}px`
+        transition=(browsing or returning ? "none" : "translate 700ms cubic-bezier(0.22, 1, 0.36, 1)")
+        for l, i in lines key=`${i}-${l.timeMs}`
+          button class=Tap press=pickLine(l.timeMs / 1000) appearance="none" text-align="left"
+            text l.text font-size=size font-weight=700 transition="color 450ms ease"
+              color=(i == current ? "ink" : i < current ? "ink.soft" : "muted")

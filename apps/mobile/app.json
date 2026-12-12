@@ -9,6 +9,9 @@
   "userInterfaceStyle": "dark",
   "background_color": "#121212",
   "theme_color": "#121212",
+  "strings": {
+    "base": "fr"
+  },
   "env": [
     "API_BASE_URL"
   ],
@@ -18,7 +21,7 @@
       "purpose": "any maskable"
     },
     {
-      "src": "assets/brand/ondify-symbol-white-square.png",
+      "src": "assets/brand/ondify-app-icon-monochrome-432.png",
       "purpose": "monochrome"
     }
   ],
@@ -30,8 +33,8 @@
     "web": {},
     "android": {
       "launchImage": {
-        "src": "assets/brand/ondify-symbol-white-512.png",
-        "width": 96
+        "src": "assets/brand/ondify-symbol-light-512.png",
+        "width": 112
       }
     }
   },

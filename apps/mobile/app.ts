@@ -10,13 +10,19 @@ const OFFLINE_DIR = 'app:/data/offline';
 const INDEX = `${OFFLINE_DIR}/index.json`;
 const PLAYER_DIR = 'app:/data/player';
 const LAST_PLAY = `${PLAYER_DIR}/last.json`;
+const NEWS_DIR = 'app:/data/news';
+const NEWS_SINCE = `${NEWS_DIR}/since.txt`;
 
 export const grants = `net.fetch ${API}
 secret.keep session
 fs.read app:/data/offline
 fs.write app:/data/offline
 fs.read app:/data/player
-fs.write app:/data/player`;
+fs.write app:/data/player
+fs.read app:/data/news
+fs.write app:/data/news
+device.notifications purpose.notifications
+device.periodic-background-sync`;
 
 const FALLBACK = 'Une erreur est survenue. Réessaie dans un instant.';
 const NO_SERVER = 'Le serveur ne répond pas. Vérifie ta connexion puis réessaie.';
@@ -32,6 +38,41 @@ export function toneFor(seed: string): string {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
   return TONES[hash % TONES.length] ?? TONES[0]!;
+}
+
+// --- New tracks and categories, told by a notification (the periodic wake's `news`) ---
+/** GET /api/news, as packages/shared/src/listen.ts types it. */
+type NewsPage = {
+  until: string;
+  tracks: { id: string; title: string; subtitle: string }[];
+  trackCount: number;
+  categories: { id: string; name: string }[];
+};
+const noPost = { title: '', body: '', path: '' };
+/** "A", "A et B", "A, B et C", "A, B, C et 4 autres". */
+function names(list: string[], total: number) {
+  const shown = list.slice(0, 3);
+  const rest = total - shown.length;
+  if (rest > 0) return `${shown.join(', ')} et ${rest} ${rest === 1 ? 'autre' : 'autres'}`;
+  return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')} et ${shown.at(-1)}`;
+}
+/** The two notifications a look posts, one for the tracks and one for the categories; an empty title posts none. */
+export function newsPosts(page: NewsPage) {
+  const [track] = page.tracks;
+  const [category] = page.categories;
+  const many = page.categories.length;
+  return {
+    tracks: !track
+      ? noPost
+      : page.trackCount === 1
+        ? { title: 'Nouveau morceau', body: `${track.title} · ${track.subtitle}`, path: '/' }
+        : { title: `${page.trackCount} nouveaux morceaux`, body: names(page.tracks.map((t) => t.title), page.trackCount), path: '/' },
+    categories: !category
+      ? noPost
+      : many === 1
+        ? { title: 'Nouvelle catégorie', body: category.name, path: `/c/category/${category.id}` }
+        : { title: `${many} nouvelles catégories`, body: names(page.categories.map((c) => c.name), many), path: '/' },
+  };
 }
 
 const trackCount = (n: number) => (n === 0 ? 'Aucun morceau' : n === 1 ? '1 morceau' : `${n} morceaux`);
@@ -231,7 +272,22 @@ const sources: Sources = {
     store.forget(SESSION);
     await clearOffline(storage);
     await storage.fs.rm(PLAYER_DIR).catch(() => undefined);
+    await storage.fs.rm(NEWS_DIR).catch(() => undefined);
     return { ok: true, error: '' };
+  },
+
+  /** What arrived since the last look, as notifications to post. The first look on a phone only notes the time,
+   * so signing in does not announce the whole library. */
+  news: async (_args, store, storage) => {
+    if (!store.get(SESSION)) return { tracks: noPost, categories: noPost };
+    const since = await storage.fs
+      .readFile(NEWS_SINCE)
+      .then((b) => new TextDecoder().decode(b))
+      .catch(() => '');
+    const page = await call<NewsPage>(store, `/news${since ? `?since=${encodeURIComponent(since)}` : ''}`);
+    await storage.fs.mkdir(NEWS_DIR);
+    await storage.fs.atomicWriteFile(NEWS_SINCE, new TextEncoder().encode(page.until));
+    return newsPosts(page);
   },
 
   shelf: async (_args, store) => {

@@ -73,6 +73,27 @@ export type HomePage = {
   shared: PlaylistRow[];
 };
 
+/** What was published since the phone last asked: it then asks again from `until`. */
+export type NewsPage = {
+  until: string;
+  /** The newest few, and how many in all. */
+  tracks: { id: string; title: string; subtitle: string }[];
+  trackCount: number;
+  /** Up to 20, newest first. */
+  categories: { id: string; name: string }[];
+};
+
+/** How far back the news reach: a phone that did not ask for a week only hears the last one. */
+export const NEWS_REACH_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The time the news start from, or null for a first ask, which only sets where the next one starts. */
+export function newsSince(raw: string | undefined, now: Date): Date | null {
+  if (!raw) return null;
+  const since = new Date(raw);
+  if (Number.isNaN(since.getTime()) || since > now) return null;
+  return new Date(Math.max(since.getTime(), now.getTime() - NEWS_REACH_MS));
+}
+
 /** What a search found, the closest first. `best` is set only for a clear match, never for a
  *  remix or a beat. */
 export type SearchPage = {
