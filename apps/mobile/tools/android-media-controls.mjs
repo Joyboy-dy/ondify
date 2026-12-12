@@ -1,6 +1,7 @@
 // Exact's Android host shows a playback notification with play/pause only, and never hands the system's
 // previous/next to the app's `previoustrack`/`nexttrack` handlers. This patch adds both, for the notification,
-// the lock screen and headset buttons, and shows the artist and the playlist. It edits the Exact checkout for one
+// the lock screen and headset buttons, and shows the artist and the playlist. A passing loss of the sound (a voice
+// note, a call) pauses the music and plays it on afterwards, where Exact only pauses it. It edits the Exact checkout for one
 // build: `apply` before `bun exact.mjs android --release`, `revert` right after (see docs/mobile.md).
 // shortcut: a build-time patch, drop it once Exact forwards media session actions on Android.
 import { execFileSync } from 'node:child_process';
@@ -77,6 +78,23 @@ const edits = {
       'playback = claimPlayback.invoke(TrackPlayer(coveredPlayer ?: exo) { projection.event(it, "0 0 0") }) {'],
     // "Next" while paused loads a source that has not played yet: keep the notification instead of dropping it.
     ['if (!playedCurrentSource) { closePlayback(); return }', 'if (!playedCurrentSource && playback == null) return'],
+    // A passing loss of the sound (a voice note, a call) keeps the claim, so Android says when it ends and the music
+    // plays on, as Android asks of a media app; a lasting loss still stops it and lets the claim go.
+    ['    private var claim: AudioClaim? = null\n',
+      '    private var claim: AudioClaim? = null\n    private var interrupted = false\n'],
+    ['            if (change == "focus" || change == "focus-transient") pause(author = false)\n',
+      '            when (change) {\n' +
+      '                "focus-transient" -> if (!projection.paused) { interrupted = true; projection.pause(); exo.playWhenReady = false }\n' +
+      '                "focus-gained" -> if (interrupted) { interrupted = false; play(Ask.RULE) }\n' +
+      '                "focus" -> { interrupted = false; pause(author = false) }\n' +
+      '            }\n'],
+    // The page's echo of that pause must not let the claim go, or the end of the loss is never heard.
+    ['    private fun pause(author: Boolean) {\n',
+      '    private fun pause(author: Boolean) {\n        if (author && interrupted && projection.paused) return\n'],
+    ['        if (ask == Ask.AUTHOR) { overridden = true; resumes = false }\n',
+      '        if (ask == Ask.AUTHOR) { overridden = true; resumes = false; interrupted = false }\n'],
+    ['resumes = false; overridden = false; speed = 1f; inView = false; timed = false',
+      'resumes = false; overridden = false; speed = 1f; inView = false; timed = false; interrupted = false'],
   ],
   service: [
     ['            val loader = if (player is CoverPlayer) {\n                FallbackArtwork(player, artwork,',

@@ -42,6 +42,11 @@ une construction `--release`.
 - **Arrière-plan.** Android libère le lecteur dès qu'un morceau finit quand l'appli est cachée,
   avant qu'elle ait pu donner le suivant : cachée, elle passe donc au suivant une demi-seconde
   avant la fin. « Répéter le morceau » passe par la boucle du lecteur.
+- **Son interrompu.** Un vocal WhatsApp, un appel ou une autre appli qui prend le son un moment
+  met la musique en pause, puis elle reprend seule à la fin. Exact lâchait le son à
+  la moindre interruption, si bien qu'Android ne disait jamais qu'elle était finie :
+  `tools/android-media-controls.mjs` le garde pendant une interruption passagère. Une appli qui
+  prend le son pour de bon (une autre musique) arrête Ondify sans reprise.
 - **Défilement.** Une page qui défile glisse sans être redessinée tant qu'aucun calque ne
   l'entoure (animation restée posée, opacité ou transformation sur un parent). Sinon chaque image
   attend le moteur : 30 images par seconde au lieu de 60. L'animation d'entrée d'un écran est donc
@@ -89,8 +94,8 @@ une construction `--release`.
   premier réveil note seulement l'heure, et le serveur ne remonte jamais plus de 7 jours. Le
   réglage est dans la feuille du compte ; Android 13 et plus demandent l'autorisation, une fois,
   au moment de se connecter. Une notification push instantanée demanderait un projet Firebase.
-  Forcer un réveil : `adb shell cmd jobscheduler run -f com.obaxel.ondify <id>` (l'id avec
-  `adb shell dumpsys jobscheduler | grep ondify`).
+  Un réveil ne se force pas : WorkManager, qui porte celui d'Exact, remet à plus tard une
+  exécution demandée avant l'heure (`adb shell cmd jobscheduler run -f` compris).
 - **Icônes.** Lanceur : `assets/icon-1024.png`, la houle pleine page (le lanceur la découpe).
   Lancement : la mer seule en Lin, `ondify-symbol-light-512.png`, à 112 dp, comme l'écran de
   chargement qui suit. Tous viennent du dépôt de marque, jamais redessinés.
@@ -159,3 +164,7 @@ désinstaller l'appli.
   des notifications de nouveautés (`bun test`, lancé par `bun run check`).
 - `strings/fr.json` : la table de textes de base, qui ne porte que la raison de l'autorisation
   des notifications (Android ne l'affiche pas, Exact l'exige).
+- `gradle.lockfile`, `gradle-verification.xml` : les bibliothèques Maven verrouillées, exigées
+  depuis que le réveil périodique apporte `androidx.work`. À réécrire avec
+  `"$BUN" exact.mjs android --write-locks` quand un module en change (il construit et tente
+  aussi une installation, refusée si le téléphone a un numéro de build plus haut).
