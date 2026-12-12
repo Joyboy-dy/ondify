@@ -48,14 +48,33 @@ une construction `--release`.
   retirée dès qu'elle a joué.
 - **Lecteur plein écran.** Il est construit dès qu'un morceau est chargé et attend sous l'écran,
   non dessiné (`visibility`). Un toucher (mini-barre, flèche) le fait glisser : une translation, que
-  le téléphone dessine sans recalculer l'écran. Le doigt, lui, fait défiler sa propre zone, posée sous
-  un vide transparent de la hauteur de l'écran : le téléphone suit le doigt (59 images par seconde
-  mesurées) et l'aimant (`scroll-snap`) le repose sur le lecteur ou sur le vide, qui le ferme.
-  Changer sa hauteur à chaque image recalculait tout l'écran (10 à 15 images par seconde au doigt),
-  et `scrollIntoView(…, behavior="smooth")` plafonne à 30. Au toucher, l'ouverture et la fermeture
+  le téléphone dessine sans recalculer l'écran. Le doigt, lui, fait défiler une seule zone, posée sous
+  un vide transparent de la hauteur de l'écran : tirée vers le bas depuis son haut, la feuille suit le
+  doigt (59 images par seconde mesurées) ; lâchée bas ou lancée vers le bas, elle glisse hors de
+  l'écran, sinon elle remonte (elle saute en haut sous une translation aussi longue que la chute, qui
+  s'efface en 260 ms). Pas d'aimant (`scroll-snap`) : sur Android il remplace l'élan du doigt par une
+  glissade de 600 ms au plus, et le contenu défilait mal rythmé. Une fois le contenu défilé et posé,
+  le vide est retiré (position réécrite dans la même image) : un lancer vers le haut s'arrête en haut
+  au lieu de filer dans le vide. La place de la feuille s'écrit par `scrollTop`. La zone touche le
+  haut et le bas de l'écran : Exact lui donne alors les barres du téléphone comme marge intérieure,
+  qui s'ajoutait à celle de la feuille (lecteur une barre d'état plus bas que dans la 1.0, barre
+  d'état noire avec `scrollIntoView`) ; elle la refuse (`-exact-safe-area-ignore="container"`).
+  Changer sa hauteur à chaque image recalculait
+  tout l'écran (10 à 15 images par seconde au doigt), et `scrollIntoView(…, behavior="smooth")`
+  plafonne à 30. Au toucher, l'ouverture et la fermeture
   commencent par deux images plus lentes (33 ms chacune, le temps qu'Exact recalcule l'écran), puis
-  tournent à 60 images par seconde. Son fond dégradé est en position absolue : le contenu doit être positionné aussi
+  tournent à 60 images par seconde. Feuille en haut, son contenu défile sur un dégradé fixe, sous une
+  bande de sa couleur qui couvre la barre d'état, comme dans la 1.0 ; tirée vers le bas, elle prend son
+  propre dégradé, qui la suit. Chaque décision (vide retiré ou remis, retour en haut) dit elle-même
+  que la feuille est en haut : attendre l'événement de défilement suivant laissait la barre d'état
+  noire une ou deux images, ou redessinait le lecteur pendant qu'il remonte (une image de 84 ms).
+  Ces fonds sont en position absolue : le contenu doit être positionné aussi
   (`position="relative"`), sinon le fond se peint par-dessus, comme en CSS.
+- **Reprise.** Le morceau en cours, sa file, sa source et sa position sont gardés dans
+  `app:/data/player/last.json`, pour un seul compte : à chaque changement, quand l'appli passe en
+  arrière-plan, et toutes les 15 s pendant la lecture. Au lancement, l'appli lit ce fichier avant
+  d'y écrire quoi que ce soit, puis remet le morceau en pause là où il était. Arrêter la lecture
+  (mini-barre tirée vers le bas) ou se déconnecter l'efface.
 - **Notification de lecture.** Exact ne montre que lecture et pause. `tools/android-media-controls.mjs`
   ajoute précédent et suivant, l'artiste et l'album au code Android d'Exact le temps du build :
   `apply` avant, `revert` après (voir plus bas). Le symbole blanc de la barre d'état vient de

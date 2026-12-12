@@ -122,6 +122,19 @@ shape Kept
   tracks: Track[]
   bytes: number
 
+// The queue that was playing when the app went away, kept on the phone for one account.
+shape LastPlay
+  user: string
+  queue: Track[]
+  unshuffled: Track[]
+  qi: number
+  at: number
+  shuffle: bool
+  repeat: string
+  source: string
+  sourceKind: string
+  sourceId: string
+
 // The web's text field: 52 high, rounded, an edge line over the field colour.
 style Field
   width="100%" height=52 padding="0 16px" box-sizing="border-box" border-radius=12 border="1px solid #64625e"

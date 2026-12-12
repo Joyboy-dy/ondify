@@ -1,6 +1,6 @@
 // Ondify on Android: the listening space only, as the web draws it on a phone. No admin entry,
 // whatever the account's role. app.ts answers every read and write from the Ondify API.
-use Me, Reply, Made, Added, Track, Tile, Collection, Choice, Lyrics, Deal, Kept, Icon, Art, Face, Field, MenuRow, Filled, Outlined, media, noTrack, countText, roleLabel, Tap from "./parts.contract"
+use Me, Reply, Made, Added, Track, Tile, Collection, Choice, Lyrics, Deal, Kept, Icon, Art, Face, Field, MenuRow, Filled, Outlined, media, noTrack, countText, roleLabel, Tap, LastPlay from "./parts.contract"
 use HomeScreen, SearchScreen, ExploreScreen, LibraryScreen, AllScreen, CollectionScreen, OfflineScreen from "./pages.contract"
 use MiniBar, FullPlayer, LyricsScreen from "./player.contract"
 
@@ -129,17 +129,44 @@ component Ondify
   state sourceKind = ""
   state sourceId = ""
   state expanded = false
-  // The full player slides in and out (a translation, which the phone draws cheaply). A drag down scrolls it away
-  // instead (player.contract), with the phone's own glide; it then hides at once, already out of sight.
+  // The full player slides in and out (a translation, which the phone draws cheaply). A drag down scrolls it
+  // first (player.contract), with the phone's own glide, and it slides out from where the finger left it.
   state playerUp = false
   state playerDropped = false
   state playerClosing = false
+  state playerOpened = 0
   state panel = "lyrics"
   // Over the full player: "lyrics" for the lyrics on the whole screen.
   state stage = ""
   state stageShown = false
   state stageClosing = false
   derive now = match queue.at(qi) { case some(t) => onPhone(t, keptRes), case none => noTrack() }
+  // What plays, with its queue and source, is kept on the phone: reopened, the app has it back, paused where it
+  // was. Written on each change, when the app is hidden and every 15 s while it plays; nothing is written before
+  // the saved one is read, so a launch never wipes it.
+  state restored = false
+  resource saved = lastPlay(lastUser) when lastUser != "" and not restored as shape LastPlay else empty()
+  mutation noted as shape Reply queue
+  task restore when not restored and lastUser != "" and (current(saved) or failed(saved)) key=lastUser
+    after(1, resume)
+  action resume
+    restored = true
+    if queue.length == 0 and saved.queue.length > 0
+      queue = saved.queue
+      unshuffled = saved.unshuffled.length > 0 ? saved.unshuffled : saved.queue
+      qi = min(max(0, saved.qi), saved.queue.length - 1)
+      at = saved.at
+      seek = saved.at
+      paused = true
+      shuffle = saved.shuffle
+      repeat = saved.repeat
+      source = saved.source
+      sourceKind = saved.sourceKind
+      sourceId = saved.sourceId
+  task note when restored and lastUser != "" key=`${lastUser}-${now.id}-${qi}-${queue.length}-${paused}-${shuffle}-${repeat}-${pageFacts.visibilityState}-${floor(at / 15)}`
+    after(500, noteNow)
+  action noteNow
+    send noted = keepPlay(lastUser, queue, unshuffled, qi, at, shuffle, repeat, source, sourceKind, sourceId)
   // Fetched with the track, not when the player opens: arriving mid-slide, they would cost a frame.
   resource lyrics = lyrics(now.id) when now.id != "" and (panel == "lyrics" or stage == "lyrics") as shape Lyrics else empty()
   mutation dealt as shape Deal then afterDeal
@@ -406,7 +433,7 @@ component Ondify
     playerDropped = false
     expanded = true
     playerUp = true
-    scrollIntoView("player-sheet")
+    playerOpened = playerOpened + 1
   action expandLyrics
     panel = "lyrics"
     expand()
@@ -421,8 +448,6 @@ component Ondify
     expanded = false
     playerUp = false
     playerClosing = false
-    // Out of sight, the player goes back to rest on its sheet for the next opening.
-    scrollIntoView("player-sheet")
   action dropPlayer
     playerDropped = true
     hidePlayer()
@@ -772,7 +797,7 @@ component Ondify
               prev=prev, seekTo=seekTo, flipShuffle=flipShuffle, cycleRepeat=cycleRepeat, save=save(now),
               more=more(now, "", false, qi, queue.length), download=downloadOne, showPanel=showPanel, jump=jump,
               moveUp=moveUp, moveDown=moveDown, openSource=openSource, openLyrics=openStage("lyrics"),
-              height=screen.height, top=safeTop, bottom=safeBottom, gone=dropPlayer)
+              height=screen.height, top=safeTop, bottom=safeBottom, up=playerUp, opened=playerOpened, gone=dropPlayer)
         if expanded and now.id != "" and stage == "lyrics"
           LyricsScreen(t=now, at=at, paused=paused, lyrics=lyrics, lyricsLoading=not current(lyrics), lyricsFailed=failed(lyrics),
             top=safeTop, bottom=safeBottom, close=closeStage, toggle=toggle, seekTo=seekTo, shown=stageShown, drop=screen.height)

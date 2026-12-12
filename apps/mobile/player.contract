@@ -91,18 +91,80 @@ component FullPlayer
     height: number
     top: number
     bottom: number
+    up: bool
+    opened: number
     gone: action
-  // The player sits under a clear gap as tall as the screen, in one scroll: pulling it down scrolls, with the
-  // phone's own glide, and coming to rest on the gap closes it. A changing height or a translation fed by the finger
-  // would lay out the whole screen again on every frame.
-  state low = false
-  state inside = false
+  // The player sits under a clear gap as tall as the screen, in one scroll the phone moves on its own: pulling the
+  // sheet down from its top scrolls into the gap, and let go low or thrown down it closes, else it glides back up.
+  // The scroll never snaps, so its content flings as any list does; once it rests scrolled, the gap goes, so a
+  // fling back up stops at the top. A changing height or a translation fed by the finger would lay out the whole
+  // screen again on every frame.
+  state gap = true
+  state rest = 0
+  state ask = 0
+  // Two thresholds, not the offset itself: a state that changed on every frame would redraw the player on every frame.
+  state sheetUp = true
+  state atTop = true
+  state fromTop = false
+  state thrown = 0
+  state shift = 0
+  state gliding = false
+  // Written only when it changes: the gap's place, a rest inside the content, or a nudge to say it again.
+  derive portTop = (gap ? height : 0) + rest + ((ask + opened) % 2) * 0.25
+  // The sheet up, its content scrolls over a still gradient and under a band of its colour, as before the gap.
+  derive still = not gap or sheetUp
   action scrolled(left: number, top: number)
-    low = top < height * 0.5
-    inside = top > height + 1
+    sheetUp = top > height - 1
+    atTop = top < height + 2
+  // Only a drag begun with the sheet up may close it; a fling that only overran the top glides back.
+  action grabbed
+    fromTop = gap and atTop
+  // Kept only for that drag: a state changed at every lift would redraw the player as the content flings.
+  action released(e: ScrollDragEvent)
+    if fromTop
+      thrown = e.velocityY < -0.4 ? -1 : (e.velocityY > 0.4 ? 1 : 0)
   action rested
-    if low
-      gone()
+    match scrollMetrics("player-port")
+      case some(m)
+        settle(m.scrollTop)
+      case none
+        thrown = 0
+  action settle(y: number)
+    if gap and y < height - 1
+      if fromTop and (thrown < 0 or (thrown == 0 and y < height * 0.6))
+        collapse()
+      else
+        // Back on top at once, under a translation as long as the drop, which then glides away. Said here, not by
+        // the scroll event the write brings: that one would redraw the player as it glides.
+        gliding = false
+        shift = height - y
+        ask = ask + 1
+        sheetUp = true
+        atTop = true
+    else if gap and y > height + 1
+      gap = false
+      rest = y - height
+    else if not gap and y < 0.5
+      // Said at once: the next scroll event would come a frame or two late, the band hidden meanwhile.
+      gap = true
+      rest = 0
+      sheetUp = true
+      atTop = true
+    thrown = 0
+  task glideBack when shift > 0 and not gliding key=`${shift}`
+    after(34, rise)
+  action rise
+    gliding = true
+    shift = 0
+  // Closed, the player goes back to its sheet's top out of sight; the next opening writes that place again.
+  task park when not up and (not gap or rest > 0 or shift > 0) key=`${up}`
+    after(360, home)
+  action home
+    gap = true
+    rest = 0
+    shift = 0
+    sheetUp = true
+    atTop = true
   // While the thumb drags the bar, the bar shows the thumb, not the playing time.
   state scrubbing = false
   state scrubAt = 0
@@ -122,21 +184,28 @@ component FullPlayer
   derive portWidth = match port.frame { case some(f) => f.width, case none => 0 }
   derive sungMiddle = match sung.frame { case some(f) => f.y + f.height / 2, case none => 0 }
   view
-    column position="absolute" left=0 right=0 top=0 height=height testId="full-player"
+    column position="absolute" left=0 right=0 top=0 height=height translate=`0px ${shift}px`
+      transition=(gliding ? "translate 260ms cubic-bezier(0.32, 0.72, 0, 1)" : "none") testId="full-player"
       if panel == "lyrics" and lyrics.timed and portWidth > 0
         column id="mini-ruler" position="absolute" top=0 left=0 width=portWidth gap=14 padding-top=12 opacity=0
           pointer-events="none" aria-hidden=true
           for l, i in lyrics.lines key=`${i}-${l.timeMs}`
             view id=`mini-ruler-${i}`
               text l.text font-size=22 font-weight=700
+      column position="absolute" left=0 right=0 top=0 height=height pointer-events="none" opacity=(still ? 1 : 0)
+        background-image=`linear-gradient(to bottom, color-mix(in srgb, ${t.tone} 75%, #121212), #121212 75%)`
+      // A scroller at the screen's top and bottom takes the phone's bars as a margin of its own: the sheet pads
+      // itself, so the margin is refused (taken, it put the sheet a status bar lower than before the gap).
       scroll id="player-port" scrollbar-width="none" position="absolute" inset=0 overflow-x="hidden" overscroll-behavior="contain"
-        scroll-snap-type="y mandatory" scroll=scrolled scrollend=rested
+        -exact-safe-area-ignore="container"
+        scrollTop=portTop scroll=scrolled scrolldragstart=grabbed scrolldragend=released scrollend=rested
         column
           // A tap on the gap closes too, should the player ever rest there without closing.
-          view id="player-gap" height=height flex-shrink=0 scroll-snap-align="start" press=gone
+          view id="player-gap" height=(gap ? height : 0) flex-shrink=0 press=gone
           column id="player-sheet" position="relative" min-height=height box-sizing="border-box" flex-shrink=0
-            padding-top=top padding-bottom=bottom background-color="page" scroll-snap-align="start" scroll-snap-stop="always"
-            column position="absolute" left=0 right=0 top=0 height=height
+            padding-top=top padding-bottom=bottom background-color=(still ? "transparent" : "page")
+            // Its own gradient only while it is pulled down: it then goes with the sheet.
+            column position="absolute" left=0 right=0 top=0 height=height opacity=(still ? 0 : 1)
               background-image=`linear-gradient(to bottom, color-mix(in srgb, ${t.tone} 75%, #121212), #121212 75%)`
             // Positioned, so it paints above the gradient (an absolute box paints over the boxes in flow).
             column position="relative" padding="8px 20px 32px" gap=16
@@ -242,10 +311,12 @@ component FullPlayer
                       button class=Tap press=moveDown(index + 1 + i) disabled=(index + 1 + i >= queue.length - 1) appearance="none" padding=6
                         color="muted" aria-label="Descendre"
                         Icon(name="arrow-down", size=18)
-      // The status bar keeps the player's colour once the player scrolls under it; the phone's buttons, the page's.
-      view position="absolute" left=0 right=0 top=0 height=top pointer-events="none" opacity=(inside ? 1 : 0)
-        background-color=`color-mix(in srgb, ${t.tone} 75%, #121212)`
-      view position="absolute" left=0 right=0 bottom=0 height=bottom pointer-events="none" background-color="page"
+      // The status bar keeps the colour of the sheet's top while the sheet is up, scrolled or not; pulled down, the
+      // band goes with the sheet's own top.
+      view position="absolute" left=0 right=0 top=0 height=top pointer-events="none"
+        opacity=(still ? 1 : 0) background-color=`color-mix(in srgb, ${t.tone} 75%, #121212)`
+    // The phone's buttons keep the page's colour.
+    view position="absolute" left=0 right=0 bottom=0 height=bottom pointer-events="none" background-color="page"
 
 // A box as the layout placed it, read to glide the sung line to its place.
 shape Frame

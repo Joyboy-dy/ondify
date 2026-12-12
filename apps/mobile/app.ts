@@ -8,11 +8,15 @@ const API = import.meta.env.API_BASE_URL ?? 'https://ondify.obaxel.com';
 const SESSION = 'session';
 const OFFLINE_DIR = 'app:/data/offline';
 const INDEX = `${OFFLINE_DIR}/index.json`;
+const PLAYER_DIR = 'app:/data/player';
+const LAST_PLAY = `${PLAYER_DIR}/last.json`;
 
 export const grants = `net.fetch ${API}
 secret.keep session
 fs.read app:/data/offline
-fs.write app:/data/offline`;
+fs.write app:/data/offline
+fs.read app:/data/player
+fs.write app:/data/player`;
 
 const FALLBACK = 'Une erreur est survenue. Réessaie dans un instant.';
 const NO_SERVER = 'Le serveur ne répond pas. Vérifie ta connexion puis réessaie.';
@@ -226,6 +230,7 @@ const sources: Sources = {
     await call(store, '/auth/sign-out', 'POST', {}).catch(() => undefined);
     store.forget(SESSION);
     await clearOffline(storage);
+    await storage.fs.rm(PLAYER_DIR).catch(() => undefined);
     return { ok: true, error: '' };
   },
 
@@ -529,6 +534,24 @@ const sources: Sources = {
           : 'Le téléchargement s’est interrompu. Relance-le.',
       };
     }
+  },
+
+  /** The queue that was playing when the app went away, for this account only; an unreadable file is none. */
+  lastPlay: async ([user], _store, storage) => {
+    const none = { user, queue: [], unshuffled: [], qi: 0, at: 0, shuffle: false, repeat: 'off', source: '', sourceKind: '', sourceId: '' };
+    try {
+      const last = JSON.parse(new TextDecoder().decode(await storage.fs.readFile(LAST_PLAY))) as Partial<typeof none>;
+      return last.user === user && Array.isArray(last.queue) ? { ...none, ...last } : none;
+    } catch {
+      return none;
+    }
+  },
+
+  keepPlay: async ([user, queue, unshuffled, qi, at, shuffle, repeat, source, sourceKind, sourceId], _store, storage) => {
+    await storage.fs.mkdir(PLAYER_DIR);
+    const last = { user, queue, unshuffled, qi, at, shuffle, repeat, source, sourceKind, sourceId };
+    await storage.fs.atomicWriteFile(LAST_PLAY, new TextEncoder().encode(JSON.stringify(last)));
+    return { ok: true, error: '' };
   },
 
   removeDownload: async ([id], _store, storage) => {
